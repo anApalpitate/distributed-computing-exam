@@ -1,0 +1,15 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.md]
+# 保留 Markdown 行尾双空格所表示的换行
+trim_trailing_whitespace = false
+
+[*.code-workspace]
+indent_style = space
+indent_size = 2

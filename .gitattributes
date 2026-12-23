@@ -1,0 +1,17 @@
+* text=auto
+
+# 中文笔记和可编辑图形使用统一的换行符
+*.md              text eol=lf
+*.svg             text eol=lf
+*.code-workspace  text eol=lf
+.editorconfig     text eol=lf
+.gitignore        text eol=lf
+.gitattributes    text eol=lf
+
+# 保留文献和位图的原始字节
+*.pdf  binary
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.webp binary
+*.gif  binary
