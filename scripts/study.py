@@ -1,0 +1,167 @@
+"""Generate the review copies from three Markdown sources, using fixed IDs."""
+
+import html
+import os
+import re
+import sys
+from pathlib import Path
+from urllib.parse import unquote
+
+from markdown_it import MarkdownIt
+
+ROOT = Path(__file__).resolve().parents[1]
+os.chdir(ROOT)
+
+
+def read(p):
+    return p.read_text(encoding="utf8")
+
+
+def fail(condition, msg):
+    if not condition:
+        raise ValueError(msg)
+
+
+def sources(name):
+    return [read(Path(d) / name) for d in ("notes", "questions", "answers")]
+
+
+def sections(s, idpat, name):
+    blocks = re.split(r'(?m)^<a id="(' + idpat + r')"></a>\n', s)[1:]
+    result = {}
+    for i, b in zip(blocks[::2], blocks[1::2]):
+        fail(i not in result, name + " 重号 " + i)
+        result[i] = b.strip()
+    return result
+
+
+def merge(name, ns, qs, ans):
+    n = name[:2]
+    q = sections(qs, n + "-q[0-9]+", name)
+    a = sections(ans, n + "-a[0-9]+", name)
+    k = sections(ns, n + "-k[0-9]+", name)
+    for text, letter, ids in ((ns, "k", k), (qs, "q", q), (ans, "a", a)):
+        actual = re.findall(r'<a id="([^"]+)"></a>', text)
+        fail(
+            actual == list(ids)
+            and all(re.fullmatch(n + "-" + letter + r"\d{2}", x) for x in ids),
+            name + " 编号格式错误 " + str(actual),
+        )
+    fail(
+        len(k) > 0 and ns.count("## 第一层") == ns.count("## 第二层") == 1,
+        name + " 笔记层次或知识点缺失",
+    )
+    fail(5 <= len(q) <= 8, name + " 题量异常")
+    missing = set(q) ^ {i.replace("-a", "-q") for i in a}
+    fail(not missing, name + " 题目或解析缺失 " + str(missing))
+    title, body = ns.split("\n", 1)
+    body = body.split("<!-- navigation -->")[0].strip()
+    out = [
+        title,
+        "<!-- 自动整合稿。修改 notes、questions、answers 中的源文件。 -->",
+        f"[全部资料](../README.md) · [英文阅读版](../markdown/{name}) · [跳到自测](#quiz) · [独立练习](../questions/{name})",
+        body,
+        '<a id="quiz"></a>\n\n## 第三层　考点自测',
+        "每题单选。先尝试解释另外三个选项，再展开解析。",
+    ]
+    for id, stem in q.items():
+        aid = id.replace("-q", "-a")
+        fail(f"../answers/{name}#{aid}" in stem, name + " 题号跳转错误 " + id)
+        stem = stem.split("\n\n[核对")[0].rstrip()
+        options = re.findall(r"^- ([A-D])\. (.+)$", stem, re.MULTILINE)
+        fail(
+            [x for x, y in options] == list("ABCD")
+            and len({y for x, y in options}) == 4,
+            name + " 选项异常 " + id,
+        )
+        answer = a[aid]
+        fail(
+            len(re.findall(r"\*\*答案[　 ]+[ABCD]\*\*", answer)) == 1
+            and "第 " in answer
+            and " 页" in answer,
+            name + " 缺答案或页码 " + aid,
+        )
+        fail(
+            f"### {id}　" in answer and f"../questions/{name}#{id}" in answer,
+            name + " 题号跳转错误 " + id,
+        )
+        ref = re.search(r"\[原文第 (\d+).*?\]\(\.\./markdown/([^#]+)#p(\d+)\)", answer)
+        fail(ref and ref[1] == ref[3] and ref[2] == name, name + " 原文定位错误 " + aid)
+        fail(
+            any(f"../notes/{name}#{kid})" in answer for kid in k),
+            name + " 未关联本篇知识点 " + aid,
+        )
+        answer = answer.replace(f"../notes/{name}#", "#").replace(
+            f"../questions/{name}#", "#"
+        )
+        out.append(
+            f'<a id="{id}"></a>\n\n{stem}\n\n<details>\n<summary>查看答案与依据 · {id}</summary>\n\n{answer}\n\n</details>'
+        )
+    out.append("[返回自测](#quiz) · [全部资料](../README.md)")
+    return "\n\n".join(out) + "\n"
+
+
+def links(documents):
+    parser = MarkdownIt("commonmark", {"html": True}).enable("table")
+    for path, s in documents.items():
+        markup = parser.render(s)
+        for url in re.findall(r'(?:href|src)="([^"]+)"', markup):
+            t, _, a = unquote(html.unescape(url)).partition("#")
+            if re.match(r"^\w+:", t):
+                continue
+            dest = (path.parent / t).resolve() if t else path
+            fail(dest in documents or dest.exists(), f"{path.name} 失效链接 {url}")
+            if a and dest.suffix == ".md":
+                doc = documents[dest] if dest in documents else read(dest)
+                fail(
+                    doc.count(f'id="{a}"') == 1 or ("## " + a + "\n") in doc,
+                    f"{path.name} 锚点异常 {url}",
+                )
+
+
+def build(names, check=False):
+    review = {}
+    docs = {}
+    for name in names:
+        notes, q, a = sources(name)
+        for d, s in zip(("notes", "questions", "answers"), (notes, q, a)):
+            docs[ROOT / d / name] = s
+        review[ROOT / "review" / name] = merge(name, notes, q, a)
+    links({**review, **docs})
+    if not check:
+        Path("review").mkdir(exist_ok=True)
+    for p, s in review.items():
+        if check:
+            fail(p.exists() and read(p) == s, "整合稿过期 " + p.name)
+        elif not p.exists() or read(p) != s:
+            tmp = p.with_suffix(".tmp")
+            tmp.write_text(s, encoding="utf8", newline="\n")
+            tmp.replace(p)
+    print(
+        "review:",
+        len(review),
+        "questions:",
+        sum(x.count("<summary>查看答案") for x in review.values()),
+    )
+
+
+if __name__ == "__main__":
+    args = [int(x) for x in sys.argv[1:] if x.isnumeric()]
+    files = sorted(
+        p.name
+        for p in Path("notes").glob("[0-9][0-9]-*.md")
+        if not args or int(p.name[:2]) in args
+    )
+    numbers = {int(name[:2]) for name in files}
+    fail(
+        len(numbers) == len(files) and numbers == set(args or range(1, 23)),
+        "存在重号或缺少笔记",
+    )
+    for sub in ("answers", "questions"):
+        actual = {
+            p.name
+            for p in Path(sub).glob("[0-9][0-9]-*.md")
+            if not args or int(p.name[:2]) in args
+        }
+        fail(actual == set(files), sub + " 文件不匹配 " + str(actual ^ set(files)))
+    build(files, "--check" in sys.argv)

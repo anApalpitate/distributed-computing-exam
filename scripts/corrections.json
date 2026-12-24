@@ -1,0 +1,172 @@
+{
+  "2.4.12": "image",
+  "2.9.0": "| Experiment (tablet servers) | 1 | 50 | 250 | 500 |\n|---|---:|---:|---:|---:|\n| random reads |1212|593|479|241|\n| random reads (mem) |10811|8511|8000|6250|\n| random writes |8850|3745|3425|2000|\n| sequential reads |4425|2463|2625|2469|\n| sequential writes |8547|3623|2451|1905|\n| scans |15385|10526|9524|7843|",
+  "2.10.0": "| # of tablet servers | # of clusters |\n|---|---:|\n|0 .. 19|259|\n|20 .. 49|47|\n|50 .. 99|20|\n|100 .. 499|50|\n|>500|12|",
+  "3.7.5": "$$\n\\begin{aligned}s_1 &<t_{abs}(e_1^{commit})&&\\text{(commit wait)}\\\\ t_{abs}(e_1^{commit})&<t_{abs}(e_2^{start})&&\\text{(assumption)}\\\\ t_{abs}(e_2^{start})&\\le t_{abs}(e_2^{server})&&\\text{(causality)}\\\\ t_{abs}(e_2^{server})&\\le s_2&&\\text{(start)}\\\\s_1&<s_2&&\\text{(transitivity)}\\end{aligned}\n$$",
+  "6.7.2": "$$\nC_{total}\\leftarrow C_{total}+\\mathcal{A}\\tag{1}\n$$",
+  "6.7.4": "$$\nC_{total}\\leftarrow C_{total}\\cdot\\max(1.0-\\beta\\cdot\\frac{d_m-d_t}{d_t},0.5)\\tag{2}\n$$",
+  "6.7.12": "$$\n\\mathcal{A}=\\max(\\alpha\\cdot n_c,1)\\tag{3}\n$$",
+  "6.7.14": "$$\nC_{oc}=\\max(\\frac{C_{total}-C_{issued}}{n_c},1)\\tag{4}\n$$",
+  "6.8.10": "$$\nc_x^{new}=\\min(demand_x+C_{oc},c_x+C_{avail})\\tag{5}\n$$",
+  "6.8.12": "$$\nc_x^{new}=\\min(demand_x+C_{oc},c_x-1)\\tag{6}\n$$",
+  "7.6.4": "$$\nE[\\hat N_q]=C_k(A)\\frac{A}{k-A}\\tag{1}\n$$",
+  "7.6.6": "$$\n\\text{Deterministic: }P[X=\\bar S]=1\n$$",
+  "7.6.7": "$$\n\\begin{aligned}\\text{Exponential: } &P[X]=\\lambda e^{-\\lambda x}\\quad(\\bar S=1/\\lambda)\\\\\\text{Bimodal: }&P[X=\\bar S/2]=0.9,\\ P[X=5.5\\times\\bar S]=0.1\\end{aligned}\n$$",
+  "7.13.10": "$$\nMR_{buf}=1-\\min\\left(\\frac{LLC\\ capacity}{Recv.\\ buf.\\ size},1\\right)\\tag{2}\n$$",
+  "10.3.2": "$$\nP(x)=P(x_1)\\cdot P(x_2\\mid x_1)\\cdots P(x_n\\mid x_1,\\ldots,x_{n-1}).\\tag{1}\n$$",
+  "10.3.4": "$$\nq_i=W_qx_i,\\quad k_i=W_kx_i,\\quad v_i=W_vx_i.\\tag{2}\n$$",
+  "10.3.6": "$$\na_{ij}=\\frac{\\exp(q_i^\\top k_j/\\sqrt d)}{\\sum_{t=1}^{i}\\exp(q_i^\\top k_t/\\sqrt d)},\\qquad o_i=\\sum_{j=1}^{i}a_{ij}v_j.\\tag{3}\n$$",
+  "10.5.12": "$$\nA_{ij}=\\frac{\\exp(q_i^\\top K_j/\\sqrt d)}{\\sum_{t=1}^{\\lceil i/B\\rceil}\\exp(q_i^\\top K_t\\mathbf{1}/\\sqrt d)},\\qquad o_i=\\sum_{j=1}^{\\lceil i/B\\rceil}V_j A_{ij}^\\top.\\tag{4}\n$$",
+  "11.7.8": "$$\nW_{pipeline}=D_s+\\frac{\\lambda D_m^2}{2(1-\\lambda D_m)}.\n$$",
+  "11.7.11": "$$\nW_{simple}=D+\\frac{\\lambda D^2}{4-2\\lambda D},\\quad W_{pipeline}=D+\\frac{\\lambda D^2}{8-4\\lambda D}.\n$$",
+  "11.7.13": "$$\nL_Q=\\frac{\\lambda_0 D}{2(1-\\lambda_0 D)},\\qquad W=D+L_QD=D+\\frac{\\lambda_0D^2}{2(1-\\lambda_0 D)}.\n$$",
+  "11.7.16": "$$\nW_{simple}=D+\\frac{p^2\\lambda D^2}{2(1-p\\lambda D)}+\\frac{(1-p)^2\\lambda D^2}{2(1-(1-p)\\lambda D)}.\n$$",
+  "11.8.13": "$$\nF(s,k)=\\min_{1\\le i\\le k}\\{\\max\\{F(s-1,i-1),latency(i,k)\\}\\},\n$$",
+  "12.4.9": "$$\n\\operatorname{Attention}(Q,K,V)=\\operatorname{softmax}\\left(\\frac{QK^T}{\\sqrt{d_k}}\\right)V\\tag{1}\n$$",
+  "12.5.2": "$$\n\\begin{aligned}\\operatorname{MultiHead}(Q,K,V)&=\\operatorname{Concat}(\\mathrm{head}_1,\\ldots,\\mathrm{head}_h)W^O\\\\\\text{where }\\mathrm{head}_i&=\\operatorname{Attention}(QW_i^Q,KW_i^K,VW_i^V)\\end{aligned}\n$$",
+  "12.5.12": "$$\n\\operatorname{FFN}(x)=\\max(0,xW_1+b_1)W_2+b_2\\tag{2}\n$$",
+  "12.6.5": "$$\n\\begin{aligned}PE_{(pos,2i)}&=\\sin(pos/10000^{2i/d_{\\mathrm{model}}})\\\\PE_{(pos,2i+1)}&=\\cos(pos/10000^{2i/d_{\\mathrm{model}}})\\end{aligned}\n$$",
+  "12.7.11": "$$\nlrate=d_{\\mathrm{model}}^{-0.5}\\cdot\\min(step\\_num^{-0.5},step\\_num\\cdot warmup\\_steps^{-1.5})\\tag{3}\n$$",
+  "13.3.4": "$$\n\\begin{aligned}p_{\\text{RAG-Sequence}}(y|x)&\\approx\\sum_{z\\in\\mathrm{top}\\text{-}k(p(\\cdot|x))}p_\\eta(z|x)p_\\theta(y|x,z)\\\\&=\\sum_{z\\in\\mathrm{top}\\text{-}k(p(\\cdot|x))}p_\\eta(z|x)\\prod_i^N p_\\theta(y_i|x,z,y_{1:i-1})\\end{aligned}\n$$",
+  "13.3.6": "$$\np_{\\text{RAG-Token}}(y|x)\\approx\\prod_i^N\\sum_{z\\in\\mathrm{top}\\text{-}k(p(\\cdot|x))}p_\\eta(z|x)p_\\theta(y_i|x,z,y_{1:i-1})\n$$",
+  "13.3.10": "$$\np_\\eta(z|x)\\propto\\exp(\\mathbf{d}(z)^\\top\\mathbf{q}(x)),\\quad\\mathbf{d}(z)=\\mathrm{BERT}_d(z),\\quad\\mathbf{q}(x)=\\mathrm{BERT}_q(x)\n$$",
+  "17.9.2": "$$\nU(x,y)=\\frac{A_U x+B_U y+C_U}{A_W x+B_W y+C_W}\n$$",
+  "22.22.3": "$$\n\\text{buffer\\_size}=\\text{rank\\_num}\\times\\text{max\\_tokens}\\times\\text{msg\\_size},\\tag{1}\n$$",
+  "22.22.5": "$$\n\\text{max\\_tokens}=\\text{local\\_batch}\\times\\min(\\text{topK},\\text{experts\\_per\\_die})\\tag{2}\n$$",
+  "22.37.8": "$$\ns^*=\\arg\\min_s\\mathcal L(s),\\quad\\mathcal L(s)=\\lVert Q(W\\cdot s)(s^{-1}\\cdot X)-WX\\rVert\\tag{3}\n$$",
+  "22.38.4": "$$\n\\arg\\min_\\alpha\\lVert\\mathrm{Block}(X;W)-\\mathrm{Block}(X;Q(W;\\alpha))\\rVert\\tag{4}\n$$",
+  "3.5.10": "|Method|Returns|\n|---|---|\n|TT.now()|TTinterval: [earliest, latest]|\n|TT.after(t)|true if t has definitely passed|\n|TT.before(t)|true if t has definitely not arrived|",
+  "4.11.9": "|Loss rate|10⁻⁷|10⁻⁶|10⁻⁵|10⁻⁴|10⁻³|\n|---|---:|---:|---:|---:|---:|\n|Bandwidth (Gbps)|73|71|57|18|2.5|",
+  "3.11.6": "| # fragments | # directories |\n|---|---:|\n|1|>100M|\n|2–4|341|\n|5–9|5336|\n|10–14|232|\n|15–99|34|\n|100–500|7|",
+  "5.4.0": "|Transport|SEND/RECV|WRITE|READ/ATOMIC|\n|---|---|---|---|\n|RC|✓|✓|✓|\n|UC|✓|✓|✗|\n|UD|✓|✗|✗|",
+  "4.6.10": "image",
+  "22.2.2": "image",
+  "22.3.2": "image",
+  "22.29.2": "image",
+  "18.12.7": "image",
+  "7.6.2": "|Distribution|Max Load @ SLO|99th% Q. Depth @ SLO|\n|---|---:|---:|\n|Deterministic|0.999|54|\n|Exponential|0.995|319|\n|Bimodal|0.940|410|",
+  "8.7.5": "|Latency (µs)|UV|SHM|CXL|\n|---|---:|---:|---:|\n|Avg|29.579|10.535|13.004|\n|P90|30.258|11.086|13.338|\n|P95|30.717|13.222|13.470|",
+  "8.6.2": "|Transport|Solution|AVG Latency|P95 Latency|P99 Latency|\n|---|---|---:|---:|---:|\n|RDMA|gRPC|100 µs|130 µs|380 µs|\n|RDMA|mRPC|7.60 µs|8.31 µs|9.22 µs|\n|RDMA|RDMA-RPC|5.10 µs|5.45 µs|5.74 µs|\n|CXL|Load/Store|300 ns|–|–|\n|CXL|HydraRPC|1.47 µs|1.73 µs|2.00 µs|",
+  "15.7.2": "|Type|Error Rate|\n|---|---:|\n|32-bit floating-point|0.0311|\n|16-bit fixed-point|0.0337|",
+  "15.7.8": "|Type|Area (µm²)|Power (µW)|\n|---|---:|---:|\n|16-bit truncated fixed-point multiplier|1309.32|576.90|\n|32-bit floating-point multiplier|7997.76|4229.60|",
+  "4.11.11": "image",
+  "12.9.1": "image",
+  "20.7.19": "image",
+  "1.10.7": "|Metric|Value|\n|---|---|\n|Number of jobs|29,423|\n|Average job completion time|634 secs|\n|Machine days used|79,186 days|\n|Input data read|3,288 TB|\n|Intermediate data produced|758 TB|\n|Output data written|193 TB|\n|Average worker machines per job|157|\n|Average worker deaths per job|1.2|\n|Average map tasks per job|3,351|\n|Average reduce tasks per job|55|\n|Unique *map* implementations|395|\n|Unique *reduce* implementations|269|\n|Unique *map/reduce* combinations|426|",
+  "21.20.28": "image",
+  "21.23.21": "image",
+  "21.24.14": "image",
+  "21.24.16": "image",
+  "21.25.17": "image",
+  "21.25.18": "image",
+  "21.27.14": "image",
+  "21.27.27": "image",
+  "21.27.31": "image",
+  "21.28.2": "image",
+  "11.11.0": "|Name|Size|Latency (ms)|S1|S2|S3|S4|\n|---|---|---:|---:|---:|---:|---:|\n|BERT-1.3B|2.4 GB|151|32|0|10|0|\n|BERT-2.7B|5.4 GB|238|0|0|10|0|\n|BERT-6.7B|13.4 GB|395|0|32|10|0|\n|BERT-104B|208 GB|4600|0|0|0|4|\n|MoE-1.3B|2.6 GB|150|0|0|10|0|\n|MoE-2.4B|4.8 GB|171|0|0|10|0|\n|MoE-5.3B|10.6 GB|234|0|0|10|0|\n\n|SLO Scale|Selective Replication (Real System)|Selective Replication (Simulator)|AlpaServe (Real System)|AlpaServe (Simulator)|\n|---|---:|---:|---:|---:|\n|0.5x|00.0%|00.0%|33.3%|33.3%|\n|1x|00.0%|00.0%|53.5%|53.2%|\n|1.5x|29.7%|30.2%|64.1%|64.7%|\n|2x|36.9%|36.8%|79.0%|80.6%|\n|3x|49.5%|48.5%|91.4%|92.1%|\n|4x|58.6%|57.8%|96.4%|96.5%|\n|5x|64.9%|64.0%|97.6%|97.9%|\n|10x|83.1%|82.6%|100.0%|99.7%|",
+  "12.4.14": "> ⁴ To illustrate why the dot products get large, assume that the components of $q$ and $k$ are independent random variables with mean 0 and variance 1. Then their dot product, $q\\cdot k=\\sum_{i=1}^{d_k}q_i k_i$, has mean 0 and variance $d_k$.",
+  "13.4.0": "minimize the negative marginal log-likelihood of each target, $\\sum_j -\\log p(y_j\\mid x_j)$ using stochastic gradient descent with Adam [28]. Updating the document encoder $\\mathrm{BERT}_d$ during training is costly as it requires the document index to be periodically updated as REALM does during pre-training [20]. We do not find this step necessary for strong performance, and keep the document encoder (and index) fixed, only fine-tuning the query encoder $\\mathrm{BERT}_q$ and the BART generator.",
+  "13.4.3": "**RAG-Token** The RAG-Token model can be seen as a standard, autoregressive seq2seq generator with transition probability: $p^\\prime_\\theta(y_i\\mid x,y_{1:i-1})=\\sum_{z\\in\\mathrm{top}\\text{-}k(p(\\cdot\\mid x))}p_\\eta(z_i\\mid x)p_\\theta(y_i\\mid x,z_i,y_{1:i-1})$. To decode, we can plug $p^\\prime_\\theta(y_i\\mid x,y_{1:i-1})$ into a standard beam decoder.",
+  "19.4.3": "|Features|Tesla M40|Tesla P100|\n|---|---|---|\n|GPU/architecture|GM200/Maxwell|GP100/Pascal|\n|Streaming multiprocessors (SMs)|24|56|\n|FP16 flops/clock/SM|—|256|\n|FP32 flops/clock/SM|256|128|\n|FP64 flops/clock/SM|8|64|\n|GPU base clock|948 MHz|1,328 MHz|\n|GPU boost clock|1,114 MHz|1,480 MHz|\n|Peak FP16 Tflops\\*|—|21.2|\n|Peak FP32 Tflops\\*|6.8|10.6|\n|Peak FP64 Tflops\\*|0.2|5.3|\n|Memory interface|384-bit GDDR5|4,096-bit HBM2|\n|Memory size|Up to 24 Gbytes|16 Gbytes|\n|L2 cache size|3,072 Kbytes|4,096 Kbytes|\n|Register file size/SM|256 Kbytes|256 Kbytes|\n|Register file size/GPU|6,144 Kbytes|14,336 Kbytes|\n|TDP (board power)|250 W|300 W|\n|Transistors|8 billion|15.3 billion|\n|GPU die size|601 mm²|610 mm²|\n|Manufacturing process|28 nm|16-nm FinFET|",
+  "14.20.4": "image",
+  "14.21.1": "image",
+  "14.21.3": "image",
+  "14.22.1": "image",
+  "14.22.3": "image",
+  "14.23.1": "image",
+  "14.23.3": "image",
+  "14.29.3": "image",
+  "17.9.0": "|Function|Input interval|Accuracy (good bits)|ULP\\* error|% exactly rounded|Monotonic|\n|---|---|---:|---:|---:|---|\n|$1/x$|[1, 2)|24.02|0.98|87|Yes|\n|$1/\\sqrt{x}$|[1, 4)|23.40|1.52|78|Yes|\n|$2^x$|[0, 1)|22.51|1.41|74|Yes|\n|$\\log_2 x$|[1, 2)|22.57|N/A\\*\\*|N/A|Yes|\n|sin/cos|$[0,\\pi/2)$|22.47|N/A|N/A|No|\n\n\\* ULP: unit-in-the-last-place.\n\n\\*\\* N/A: not applicable.",
+  "17.11.1": "image",
+  "13.8.1": "|Assessment|Factuality|Specificity|\n|---|---:|---:|\n|BART better|7.1%|16.8%|\n|RAG better|**42.7%**|**37.4%**|\n|Both good|11.7%|11.8%|\n|Both poor|17.7%|6.9%|\n|No majority|20.8%|20.1%|\n\n|Model|MSMARCO|Jeopardy QGen|\n|---|---:|---:|\n|Gold|89.6%|90.0%|\n|BART|70.7%|32.4%|\n|RAG-Token|77.8%|46.8%|\n|RAG-Seq.|83.5%|53.8%|",
+  "13.6.2": "image",
+  "15.11.2": "image",
+  "21.3.15": "image",
+  "12.5.3": "Where the projections are parameter matrices $W_i^Q\\in\\mathbb{R}^{d_{\\mathrm{model}}\\times d_k}$, $W_i^K\\in\\mathbb{R}^{d_{\\mathrm{model}}\\times d_k}$, $W_i^V\\in\\mathbb{R}^{d_{\\mathrm{model}}\\times d_v}$ and $W^O\\in\\mathbb{R}^{hd_v\\times d_{\\mathrm{model}}}$.",
+  "20.5": [
+    [
+      "### **Figure 3. TPUv2 chip floor plan.**",
+      "### **Figure 3. TPUv2 chip floor plan.**\n\n> It has two TensorCores: Node fabric data and NF controller move on-chip data."
+    ]
+  ],
+  "3.12.0": "|Operation|Latency mean (ms)|Latency std dev (ms)|Count|\n|---|---|---|---|\n|all reads|8.7|376.4|21.5B|\n|single-site commit|72.3|112.8|31.2M|\n|multi-site commit|103.0|52.2|32.1M|",
+  "9.13.4": "|Method|Latency|Memory|Throughput|\n|---|---|---|---|\n|copy|74 µs|1x|83.11 Gbps|\n|shadow|24 µs|2x|50.41 Gbps|\n|lazy (0%)|22 µs|1x|83.31 Gbps|\n|lazy (1%)|23 µs|1x|64.75 Gbps|\n|lazy (10%)|30 µs|1x|34.82 Gbps|",
+  "20.3.15": "|MLP0|MLP1|CNN0|CNN1|RNN0|RNN1|\n|---|---|---|---|---|---|\n|475|117|63|115|77|147|",
+  "20.3": [
+    [
+      "|MLP0|",
+      "**Table 1. Days to train production programs on one TPUv2 chip.**\n\n|MLP0|"
+    ]
+  ],
+  "22.40.3": "|Method|Batch Size|Input Length|Throughput (tokens/s)|Throughput per TFLOPS|\n|---|---|---|---|---|\n|DeepSeek on H800 (Blog)|N/A|N/A|4,026|2.03|\n|SGLang on H100 (Default)|16,384|4,096|6,288|3.18|\n|CloudMatrix-Infer (Default)|16,384|4,096|5,655|3.76|\n|DeepSeek on H800 (Profile)|16,384|4,096|**7,839**|3.96|\n|SGLang on H100 (Perfect EPLB)|16,384|4,096|7,417|3.75|\n|CloudMatrix-Infer (Perfect EPLB)|16,384|4,096|6,688|**4.45**|",
+  "22.40.7": "|Method|Batch Size|KV Cache Length|TPOT (ms)|Throughput (tokens/s)|Throughput per TFLOPS|\n|---|---|---|---|---|---|\n|DeepSeek (Blog) on H800|N/A|4,989|∼50.0|1,850|0.93|\n|DeepSeek (Profile) on H800|128|4,096|∼50.2|**2,325**|1.17|\n|SGLang (Simu. MTP) on H100|128|4,000|∼55.6|2,172|1.10|\n|CloudMatrix-Infer|96|4,096|49.4|1,943|**1.29**|",
+  "21.5.3": "image",
+  "8.7.1": "Figure 4: Performance comparisons w/ different RPC size.\n\nFigure 5: HydraRPC with different sliding window size.",
+  "8.7.2": "Figure 6: The scalability of HydraRPC.\n\nFigure 7: The server-side CPU utilization of HydraRPC.",
+  "9.13.1": "Figure 11: Overflow Ratio vs. Throughput\n\nFigure 12: Caching Policy Comparison",
+  "13.8.0": "Table 4: Human assessments for the Jeopardy Question Generation Task.\n\nTable 5: Ratio of distinct to total tri-grams for generation tasks.",
+  "5.4.8": "|Cluster|Configuration|\n|---|---|\n|CX3|Mellanox ConnectX-3 (1x 56 Gb/s InfiniBand ports), PCIe 3.0 x8, Intel® Xeon® E5-2450 CPU (8 cores, 2.1 GHz), 16 GB DRAM|\n|CIB|Mellanox Connect-IB (2x 56 Gb/s InfiniBand ports), PCIe 3.0 x16, Intel® Xeon® E5-2683-v3 CPU (14 cores, 2 GHz), 192 GB DRAM|\n\n> Table 2: Measurement clusters",
+  "9.16.11": "|OP|Semantics|\n|---|---|\n|MAX|`stream.value = max(stream.value, para)`|\n|MIN|`stream.value = min(stream.value, para)`|\n|ADD|`stream.value += para`|\n|ASSIGN|`stream.value = para`|\n|SHIFTL|`stream.value <<= para`|\n|SHIFTR|`stream.value >>= para`|\n|BAND|`stream.value &= para`|\n|BOR|`stream.value \\|= para`|\n|BNOT|`stream.value = ~stream.value`|\n|BXOR|`stream.value ^= para`|",
+  "19.4": [
+    [
+      "|Features|Tesla",
+      "> Table 1. Feature comparison between M40 and P100.\n\n|Features|Tesla"
+    ]
+  ],
+  "12.6.1": "|Layer Type|Complexity per Layer|Sequential Operations|Maximum Path Length|\n|---|---|---|---|\n|Self-Attention|$O(n^2\\cdot d)$|$O(1)$|$O(1)$|\n|Recurrent|$O(n\\cdot d^2)$|$O(n)$|$O(n)$|\n|Convolutional|$O(k\\cdot n\\cdot d^2)$|$O(1)$|$O(\\log_k(n))$|\n|Self-Attention (restricted)|$O(r\\cdot n\\cdot d)$|$O(1)$|$O(n/r)$|",
+  "4.12.8": "|Measurement|System|Median|99%|\n|---|---|---:|---:|\n|Measured at client|NetChain|9.7 µs|N/A|\n|Measured at client|eRPC|5.5 µs|6.3 µs|\n|Measured at leader|ZabFPGA|3.0 µs|3.0 µs|\n|Measured at leader|eRPC|3.1 µs|3.4 µs|",
+  "22.36.2": "|Scenario|Metric|No Cache (OBS Load)|Local DRAM Cache|EMS|\n|---|---|---:|---:|---:|\n|Model Load|Cold Start Latency (Initial OBS to NPU, s)|∼2,560<sup>1</sup>|∼2,560<sup>1</sup>|∼320|\n|Model Load|Warm Start Latency (DRAM to NPU, s)|N/A|∼5|∼5|\n|Model Load|DRAM Capacity Overhead (× Model Size)|0|8 ×|1 ×|\n|Model Switch|Cache Hit Rate (%)|0|12.5%|100%<sup>2</sup>|\n|Model Switch|Average Latency to Switch (s)|∼320|∼281|∼5|",
+  "17.9": [
+    [
+      "|Function|Input interval",
+      "> Table 1. Function approximation statistics.\n\n|Function|Input interval"
+    ]
+  ],
+  "9.6": [
+    [
+      "then forward(tgt)else drop",
+      "then forward(tgt) else drop"
+    ]
+  ],
+  "9.11": [
+    [
+      "VotingDelay(_µ_s)",
+      "Voting Delay (µs)"
+    ]
+  ],
+  "6.13": [
+    [
+      "../assets/papers/06/p13-00.png)",
+      "../assets/papers/06/p13-00.png)\n\n> Figure 8: Goodput, message overhead, and drop rate with demand speculation and demand synchronization in Breakwater"
+    ]
+  ],
+  "9.12": [
+    [
+      "../assets/papers/09/p12-00.png)",
+      "../assets/papers/09/p12-00.png)\n\n> Figure 6: Deep Learning Training Speed\n\n> Figure 7: End-to-end Performance of Paxos Systems."
+    ]
+  ],
+  "10.10": [
+    [
+      "../assets/papers/10/p10-00.png)",
+      "../assets/papers/10/p10-00.png)\n\n> Figure 12. Single sequence generation with OPT models on the ShareGPT and Alpaca dataset"
+    ]
+  ],
+  "15.3": [
+    [
+      "../assets/papers/15/p03-00.png)",
+      "../assets/papers/15/p03-00.png)\n\n> Figure 3. Convolutional layer tiling."
+    ]
+  ],
+  "19.1.1": "THIS ARTICLE INTRODUCES NVIDIA’S LATEST HIGH-PERFORMANCE PASCAL GPU. GP100 FEATURES IN-PACKAGE HIGH-BANDWIDTH MEMORY, SUPPORT FOR EFFICIENT FP16 OPERATIONS, UNIFIED MEMORY, AND INSTRUCTION PREEMPTION, AND INCORPORATES NVIDIA’S NVLINK I/O FOR HIGH-BANDWIDTH CONNECTIONS BETWEEN GPUS AND CPUS.",
+  "19.1.2": "skip",
+  "19.1.3": "skip",
+  "19.1.4": "skip",
+  "18.1.0": "### Scalable Parallel Programming with CUDA",
+  "17.1": [
+    [
+      "PROCESSORS IS\n\nMASSIVELY",
+      "PROCESSORS IS MASSIVELY"
+    ]
+  ]
+}

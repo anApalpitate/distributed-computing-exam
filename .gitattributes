@@ -2,6 +2,9 @@
 
 # 中文笔记和可编辑图形使用统一的换行符
 *.md              text eol=lf
+*.py              text eol=lf
+*.json            text eol=lf
+requirements.txt  text eol=lf
 *.svg             text eol=lf
 *.code-workspace  text eol=lf
 .editorconfig     text eol=lf

@@ -1,0 +1,7 @@
+# Python 3.12. Reading the Markdown files does not require these packages.
+markdown-it-py==4.4.0
+pymupdf==2.3
+pymupdf-layout==2.3
+pymupdf4llm==2.3
+pillow==13.0.0
+onnxruntime==1.32.0
