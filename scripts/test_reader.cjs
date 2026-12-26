@@ -35,6 +35,11 @@ async function inventory(p,offline){
     for(const q of questions){
       const el=document.getElementById(q.id);
       if(!el || el.querySelector('.prompt strong').textContent!==q.name) errors.push(q.id+' stem');
+      const link=document.querySelector('#toc [data-jump="'+q.id+'"]');
+      if(el?.querySelector('[data-favorite]')?.dataset.favorite!==q.id ||
+         link?.querySelector('[data-saved]')?.dataset.saved!==q.id) errors.push(q.id+' bookmark');
+      if(el?.querySelector(':scope > [data-noted]')?.dataset.noted!==q.id ||
+         link?.querySelector('[data-noted]')?.dataset.noted!==q.id) errors.push(q.id+' note markers');
       if(el.querySelector('.result:not([hidden])')) errors.push(q.id+' spoiler');
       if(!q.choices) continue;
       const inputs=[...el.querySelectorAll('.choices input')];
@@ -407,6 +412,112 @@ async function lessons(browser,url,mobile=false){
   await ctx.close();
   console.log(mobile?'Phone':'Desktop',ids.length,'recitations, 105 step links, review and empty filters passed');
 }
+async function collections(browser,url,phone=false){
+  const ctx=await browser.newContext(phone?
+    {viewport:{width:360,height:820},isMobile:true,hasTouch:true,deviceScaleFactor:1}:
+    {viewport:{width:1360,height:920},offline:url.startsWith('file:')});
+  const p=await ctx.newPage();
+  inspect(p);
+  const click=s=>phone?p.locator(s).first().tap():p.locator(s).first().click();
+  const star=id=>click('[data-favorite="'+id+'"]');
+  const marked=(id,on)=>{
+    const flag='[data-noted="'+id+'"]:not([hidden])';
+    return Promise.all(['#toc ','#reader '].map(async root=>
+      assert.equal(await p.locator(root+flag).count(),on?1:0,id+' note in '+root)));
+  };
+  async function note(id,text){
+    await click('[data-note="'+id+'"]');
+    await p.fill('[id="note-'+id+'"] textarea',text);
+    await marked(id,!!text.trim());
+    await click('[data-note-close="'+id+'"]');
+  }
+  const q='01-q01', klass='class-q15';
+  await p.goto(url+'#01');
+  await click('#favorites');
+  assert.equal(await p.locator('.savedEntry').count(),0);
+  await click('#close');
+  await note('01-k01','术语的区别');
+  await click('[id="01-k01-core"] summary');
+  await marked('01-k01',true);
+  await click('[id="01-k01-work"] summary');
+  await star(q);
+  await click('[data-pick="01-q01"][value="D"]');
+  await click('[data-check="01-q01"]');
+  await note(q,'补记一个前提');
+  assert.equal(await p.locator('[data-favorite="01-q01"][aria-pressed=true]').count(),1);
+  assert.ok(!await p.isChecked('[data-mark="01-q01"]'));
+  await p.goto(url+'#class');
+  await star(klass);
+  await note(klass,'原图只到 C');
+  await click('[data-mark="class-q15"]');
+  await p.reload();
+  assert.equal(await p.innerText('#favoriteCount'),'2');
+  assert.equal(await p.innerText('#noteCount'),'3');
+  await marked(klass,true);
+  const row='#toc [data-jump="class-q15"]';
+  assert.equal(await p.locator(row+' use[href="#i-star"]').count(),1);
+  assert.equal(await p.locator(row+' .savedIcon:not([hidden])').count(),1);
+  assert.ok(await p.isChecked('[data-mark="class-q15"]'));
+  const fill=await p.locator('[data-favorite="class-q15"] svg').evaluate(el=>getComputedStyle(el).fill);
+  assert.notEqual(fill,'none');
+  await click('#favorites');
+  assert.equal(await p.locator('.favoritesPanel h3').count(),2);
+  await noOverflow(p);
+  await snap(p,phone?'saved-list-phone':'saved-list');
+  await click('[data-go="01-q01"]');
+  assert.ok(await p.locator('[data-pick="01-q01"][value=D]').isChecked());
+  assert.ok(await p.locator('[id="01-q01"] .prompt strong').isVisible());
+  await marked('01-k01',true);
+  await marked(q,true);
+  await p.goto(url+'#rpc');
+  await star('rpc-q01');
+  await p.goto(url+'#extra');
+  await star('more-q01');
+  await click('#favorites');
+  await click('#reviewSaved');
+  assert.equal(await p.locator('.question').count(),4);
+  assert.equal(await p.locator('.work[open]').count(),4);
+  await click('#filter');
+  await p.selectOption('[name=range]','0');
+  await click('[name=status][value=todo]');
+  await click('[name=source][value=mock]');
+  assert.ok(await p.isChecked('[name=collection][value=saved]'));
+  await click('#filterForm .primary');
+  assert.equal(await p.locator('.question').count(),1);
+  await click('[data-check="01-q01"]');
+  await click('[data-note="01-q01"]');
+  const top=()=>p.locator('#reader').evaluate(el=>el.scrollTop);
+  await p.locator('[data-favorite="01-q01"]').scrollIntoViewIfNeeded();
+  const before=await top();
+  await snap(p,phone?'saved-phone':'saved');
+  await star(q);
+  assert.equal(await top(),before);
+  assert.equal(await p.innerText('#favoriteCount'),'3');
+  assert.equal(await p.locator('.question').count(),1);
+  assert.ok(await p.isVisible('.result.analysis'));
+  assert.ok(await p.isVisible('[id="note-01-q01"] textarea'));
+  assert.equal(await p.inputValue('[id="note-01-q01"] textarea'),'补记一个前提');
+  assert.equal(await p.locator('#toc .savedIcon:not([hidden])').count(),0);
+  await p.fill('[id="note-01-q01"] textarea','  \n ');
+  await marked(q,false);
+  await click('[data-refresh]');
+  assert.equal(await p.locator('.question').count(),0);
+  await p.goto(url+'#favorites');
+  assert.equal(await p.locator('.question').count(),3);
+  await p.reload();
+  assert.equal(await p.locator('.question').count(),3);
+  await marked(klass,true);
+  await p.goto(url+'#01');
+  await marked(q,false);
+  await note('01-k01','');
+  await p.reload();
+  await marked('01-k01',false);
+  assert.equal(await p.innerText('#noteCount'),'1');
+  assert.equal(await p.innerText('#favoriteCount'),'3');
+  await noOverflow(p);
+  await ctx.close();
+  console.log(phone?'Phone':'Desktop','bookmarks, combined filters, note dots, jumps and deferred removal passed');
+}
 async function upgrade(browser,url){
   const ctx=await browser.newContext();
   const p=await ctx.newPage();
@@ -415,7 +526,7 @@ async function upgrade(browser,url){
   const old=fs.readFileSync(process.argv[2]);
   await p.route(url,route=>route.fulfill({contentType:'text/html; charset=utf-8',body:old}),{times:1});
   await p.goto(url);
-  assert.equal(await p.locator('.flowRow').count(),0);
+  assert.equal(await p.locator('#favorites').count(),0);
   await p.click('#settings');
   for(const name of ['core','recap']) await p.click('[name='+name+'][value=hide]');
   await p.click('#displayForm .primary');
@@ -431,6 +542,7 @@ async function upgrade(browser,url){
   await p.waitForTimeout(300);
   await p.reload();
   await p.waitForSelector('[aria-current][data-jump="01-q03"]');
+  assert.equal(await p.locator('[data-noted="01-k03"]:not([hidden])').count(),2);
   await p.click('[data-full="01"]');
   assert.equal(await p.locator('.flowRow').count(),5);
   assert.equal(await p.locator('.core[open]').count(),5);
@@ -453,6 +565,8 @@ async function run(){
     await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
     const url='http://127.0.0.1:'+server.address().port+base;
     if(process.argv[2]) await upgrade(browser,url);
+    await collections(browser,pathToFileURL(file).href);
+    await collections(browser,url,true);
     await lessons(browser,pathToFileURL(file).href);
     await lessons(browser,url,true);
     await desktop(browser,pathToFileURL(file).href);

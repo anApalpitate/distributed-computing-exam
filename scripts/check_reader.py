@@ -48,7 +48,7 @@ def check():
     fail(len(names) == 22 and names == [c["file"] for c in papers], "论文目录不符")
     routes = re.findall(r"\]\(\./index.html#([^)]+)\)", read(ROOT / "README.md"))
     expected = {c["id"] for c in papers} | {f"group-{i}" for i in range(1, 6)}
-    fail(set(routes) == expected | {"all", "mock", "class", "rpc", "extra"}, "README 入口不全")
+    fail(set(routes) == expected | {"all", "mock", "class", "rpc", "extra", "favorites"}, "README 入口不全")
     fail(sum(len(c["topics"]) for c in papers) == 105, "知识点总数异常")
     total = 0
     for c in papers:
