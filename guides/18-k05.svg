@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 324" width="760" height="324" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-size="16" fill="#233455">
+  <title>十个输入 · 两阶段归约</title>
+  <rect width="760" height="324" rx="12" fill="white"/>
+  <text x="380" y="34" font-size="20" font-weight="bold">十个输入 · 两阶段归约</text>
+  <path d="M144 100V128 M380 100V128 M616 100V128 M144 166V197H616V166 M380 166V220" stroke="#8395b4" stroke-width="2" fill="none"/>
+  <rect x="44" y="60" width="200" height="40" rx="7" fill="#eaf0ff" stroke="#3452b5" stroke-opacity=".25"/>
+  <text x="144" y="86" fill="#3452b5" font-weight="600">1　2　3　4</text>
+  <rect x="44" y="126" width="200" height="40" rx="7" fill="#dff7f1" stroke="#097566" stroke-opacity=".25"/>
+  <text x="144" y="152" fill="#097566" font-weight="600">块 0 · 部分和 10</text>
+  <rect x="280" y="60" width="200" height="40" rx="7" fill="#eaf0ff" stroke="#3452b5" stroke-opacity=".25"/>
+  <text x="380" y="86" fill="#3452b5" font-weight="600">5　6　7　8</text>
+  <rect x="280" y="126" width="200" height="40" rx="7" fill="#dff7f1" stroke="#097566" stroke-opacity=".25"/>
+  <text x="380" y="152" fill="#097566" font-weight="600">块 1 · 部分和 26</text>
+  <rect x="516" y="60" width="200" height="40" rx="7" fill="#eaf0ff" stroke="#3452b5" stroke-opacity=".25"/>
+  <text x="616" y="86" fill="#3452b5" font-weight="600">9　10　0　0</text>
+  <rect x="516" y="126" width="200" height="40" rx="7" fill="#dff7f1" stroke="#097566" stroke-opacity=".25"/>
+  <text x="616" y="152" fill="#097566" font-weight="600">块 2 · 部分和 19</text>
+  <rect x="246" y="220" width="268" height="40" rx="7" fill="#f0eaff" stroke="#673ea5" stroke-opacity=".25"/>
+  <text x="380" y="246" fill="#673ea5" font-weight="600">下一阶段　10 + 26 + 19 = 55</text>
+  <text x="380" y="304" fill="#596886">最后两个槽位用 0 补齐。三个块都写出结果以后，下一次 kernel 才读取部分和。</text>
+</svg>

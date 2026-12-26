@@ -21,7 +21,7 @@ for(const {id} of chapters.flatMap(noteItems)){
 const types = {recap:'考前速记', core:'核心知识', explain:'详解与实例', map:'图表与公式',
   prompt:'题干与选项', answer:'参考答案', analysis:'答题分析', ref:'原文出处'};
 const defaults = Object.fromEntries(Object.keys(types).map(k => [k,
-  ['recap','core','prompt'].includes(k) ? 'open' : 'fold']));
+  ['recap','core','explain','map','prompt'].includes(k) ? 'open' : 'fold']));
 const states = {all:'全部', todo:'未掌握', done:'已掌握'};
 const sources = {all:'全部题目', mock:'模拟单选', class:'课堂单选', rpc:'RPC 简答', extra:'补充辨析'};
 const groups = [...new Set(chapters.map(c=>c.group))];
@@ -31,8 +31,9 @@ const byId=new Map(bank.map(q=>[q.id,q]));
 const local=location.protocol==='file:';
 const routes = new Map([
   ...keys.map(id=>[id,{ids:[id]}]),
+  ['practice',{ids:keys,drill:true}],
   ...groups.map((name,i)=>['group-'+(i+1),{ids:inGroup(name)}]),
-  ...['all','mock','class','extra'].map(source=>[source,{ids:keys,source}])
+  ...['all','mock','class','extra'].map(source=>[source,{ids:keys,source,drill:source!=='all'}])
 ]);
 // Persist only the selected letters. Verification and individual folds last for this view.
 const checked=new Set();
@@ -57,7 +58,9 @@ function save(){
 }
 function scope(){ return chapters.filter(c => state.ids.includes(c.id)); }
 function preferenceKey(){ return state.ids.length === 1 ? state.ids[0] : 'multi'; }
-function options(){ return {...defaults, ...state.prefs[preferenceKey()]}; }
+let fullReading=false;
+function options(){ return {...defaults, ...state.prefs[preferenceKey()],
+  ...(fullReading?{core:'open',explain:'open',map:'open',recap:'open'}:{})}; }
 function filtered(){ return state.source !== 'all' || state.status !== 'all'; }
 function matches(q){
   return (state.status==='all' || Boolean(state.marks[q.id])===(state.status==='done')) &&
@@ -109,7 +112,7 @@ function results(q){
   if(q.figure && !hidden('map')) data.map=preview('rpc',q.figure);
   const fields=['map','answer','analysis','ref'].filter(k=>
     (!q.choices || tested) && data[k] && !hidden(k));
-  const show=k=>opened(k) || (tested && k!=='ref' && !state.prefs[preferenceKey()]?.[k]);
+  const show=k=>(k==='map' && q.source==='rpc'?state.prefs[preferenceKey()]?.map==='open':opened(k)) || (tested && k!=='ref' && !state.prefs[preferenceKey()]?.[k]);
   const label=k=>k==='map'?'流程图':types[k];
   const actions=fields.map(k=>`<button class="${k}" data-show="${k}" aria-controls="${id}-${k}" aria-expanded="${show(k)}">${label(k)}${icon('down')}</button>`).join('');
   const bodies=fields.map(k=>`<div class="copy result ${k}" id="${id}-${k}" ${show(k)?'':'hidden'}><b class="resultName">${label(k)}</b>${data[k]}</div>`).join('');
@@ -123,17 +126,82 @@ function question(q){
     ${hidden('prompt')?`<div class="short">${title}</div>`:fragment(q.id+'-prompt',title,'prompt',prompt)}
     <div class="review">${results(q)}</div></section>`;
 }
+function flowRow(t){
+  return `<button class="flowRow" data-jump="${t.id}">
+    <span class="stepLabel"><b>${t.step}</b>${esc(t.label)}</span>
+    <span class="routeNodes">${t.nodes.map(v=>`<span>${esc(v)}</span>`).join(icon('arrow'))}</span>
+  </button>`;
+}
+function lessonStart(c){
+  if(!c.file) return '';
+  if(state.drill) return `<button class="fullRead" data-full="${c.id}">${icon('book')}读完整篇</button>`;
+  const limited=['core','explain','map','recap'].some(k=>!opened(k));
+  return `<div class="readingTools">
+    ${limited?`<button class="fullRead" data-full="${c.id}">${icon('book')}读完整篇</button>`:`<button data-jump="${c.topics[0].id}">${icon('book')}开始阅读</button>`}
+    <button data-recite="${c.id}">${icon('bulb')}闭卷复述</button>
+    <button data-drill="${c.id}">${icon('file')}只看练习</button>
+    </div>
+    <div class="scenario"><small>贯穿案例 · 示例数据用于演示</small><h2>${esc(c.caseTitle)}</h2><p>${esc(c.case)}</p></div>
+    ${fragment(c.id+'-flow',icon('map')+'分步图解 · 点选步骤读原理','map',
+      `<div class="flow">${c.topics.map(flowRow).join('')}</div>`)}`;
+}
+function lessonBody(t){
+  const title=`<span class="knum">${t.step||t.num}</span>${esc(t.label||t.name)}`;
+  if(!t.lesson || state.drill) return `<h2>${title}</h2>`;
+  const core=fragment(t.id+'-core',title,'core',t.lesson) || `<h2>${title}</h2>`;
+  const notes=t.blocks.map(([kind,text],i)=>fragment(t.id+'-'+i,
+    kind==='map'?icon('layers')+'示例表格':icon('book')+(i?'进一步辨析':esc(t.name)),kind,text));
+  if(t.figure) notes.push(fragment(t.id+'-fig',icon('map')+esc(t.figure),'map',preview(t.id,t.figure,t.formula)));
+  return core+notes.join('');
+}
 function topic(t){
-  const title=`<span class="knum">${t.num}</span>${esc(t.name)}`;
-  const hasCore=t.blocks.some(([k])=>k==='core') && !hidden('core');
-  // Some notes start with a table. Keep the topic heading above it.
-  const blocks=[...t.blocks].sort(([a],[b])=>Number(b==='core')-Number(a==='core')).map(([kind,text],i)=>fragment(t.id+'-'+i,
-    kind==='core'?title:kind==='map'?icon('layers')+'示例表格':icon('book')+types.explain,kind,text));
-  if(!hasCore) blocks.unshift(`<h2>${title}</h2>`);
-  if(t.figure) blocks.push(fragment(t.id+'-fig',icon('map')+esc(t.figure),'map',preview(t.id,t.figure,t.formula)));
+  const practice=t.questions.length?`<details class="work" id="${t.id}-work" ${!t.lesson||state.drill||filtered()?'open':''}>
+    <summary>${icon('file')}配套练习 · ${t.questions.length} 题${icon('down')}</summary>
+    ${t.questions.map(question).join('')}</details>`:'';
   return `<section id="${t.id}" class="topic" data-point>
-    ${blocks.join('')}<div class="topicTools">${noteButton(t.id)}</div>${noteBox(t.id)}
-    ${t.questions.map(question).join('')}</section>`;
+    ${lessonBody(t)}<div class="topicTools">${noteButton(t.id)}</div>${noteBox(t.id)}
+    ${practice}</section>`;
+}
+function recapEnd(c){
+  if(!c.file||state.drill) return '';
+  return `<section class="finish" id="${c.id}-finish" data-point>
+    <h2>回顾 · ${esc(c.caseTitle)}</h2>
+    ${fragment(c.id+'-compare',icon('layers')+'关键对照 · 教学示意','map',c.comparison)}
+    ${fragment(c.id+'-recap',icon('bulb')+'考前速记','recap',c.intro)}
+    <p>${esc(c.recall)}</p>
+    <div class="readingTools"><button data-recite="${c.id}">${icon('bulb')}闭卷复述</button>
+    <button data-drill="${c.id}">开始练习 ${icon('arrow')}</button></div></section>`;
+}
+function recite(id){
+  const c=chapters.find(c=>c.id===id);
+  const rows=c.topics.map(t=>`<details class="checkpoint">
+    <summary>核对第 ${t.step} 步 ${icon('down')}</summary>
+    <h3>${esc(t.label)}</h3><p>${esc(t.keypoint)}</p>
+    <button data-reread="${t.id}">回看这一步 ${icon('arrow')}</button></details>`).join('');
+  $('panel').dataset.chapter=id;
+  dialog('recitePanel',c.name+' · 闭卷复述',`<div id="reciteList">
+    <h3>${esc(c.caseTitle)}</h3><p>${esc(c.case)}</p>
+    <p class="cue">先口述或画出完整过程。每一步是谁在处理，改变了什么，为什么需要它？讲完再核对。</p>
+    ${rows}
+    <details class="transfer checkpoint"><summary>换一个条件再试 ${icon('down')}</summary><p>${esc(c.variation)}</p>
+    <details class="checkpoint"><summary>核对推理 ${icon('down')}</summary><p>${esc(c.solution)}</p></details></details>
+    <p class="hint">对照每一步想一想，哪些能独立讲清，哪些需要提示，哪些仍讲不清？复述不改变习题掌握记录。</p>
+    ${footer('<button data-again>重新复述</button><button class="primary" data-finish>返回阅读</button>')}
+    </div><div id="reread" hidden></div>`);
+}
+let checkPosition=0;
+function reread(id){
+  const c=chapters.find(c=>c.id===owner.get(id));
+  const t=c.topics.find(t=>t.id===id);
+  checkPosition=$('options').scrollTop;
+  $('reciteList').hidden=true;
+  $('reread').innerHTML=`<button data-back>‹ 返回核对</button><h3>${t.step}　${esc(t.label)}</h3>
+    <div class="routeNodes">${t.nodes.map(v=>`<span>${esc(v)}</span>`).join(icon('arrow'))}</div>
+    <div class="copy">${t.lesson}${t.blocks.map(b=>b[1]).join('')}</div>
+    <button data-back>‹ 返回核对</button>`;
+  $('reread').hidden=false;
+  $('options').scrollTop=0;
+  $('reread').querySelector('button').focus({preventScroll:true});
 }
 function chapterName(c){ return (c.file?c.id+'　':'')+c.name; }
 function chapter(c){
@@ -149,12 +217,12 @@ function chapter(c){
         ${c.pages?`<span>${icon('book')}原文 ${c.pages} 页</span>`:''}</div>
         ${$('art').innerHTML}
       </div>
-      ${fragment(c.id+'-recap',icon('bulb')+'考前速记','recap',c.intro)}
+      ${lessonStart(c)}
       ${fragment(c.id+'-ref',icon('book')+'原文出处','ref',c.citation)}
     </div>
     ${c.topics.map(topic).join('')}
+    ${recapEnd(c)}
     <div class="end">
-      ${c.recall?`<p class="recall">合上笔记想一想　${esc(c.recall)}</p>`:''}
       <div class="links"><button data-jump="${c.id}">回到篇首</button>
       ${state.ids.length===1 && c.id!==keys.at(-1)?`<button data-next>下一篇 ${icon('arrow')}</button>`:''}</div>
     </div></article>`;
@@ -163,12 +231,13 @@ function toc(c){
   return `<div class="tocGroup" data-chapter="${c.id}">
     <button class="navChapter" data-jump="${c.id}">${state.ids.length>1?esc(chapterName(c)):c.file?'篇首 · '+esc(c.name):esc(c.name)}</button>
     ${c.topics.map(t=>`<div class="navTopic">
-      <button class="topicLink" data-jump="${t.id}"><span>${t.num}</span>${esc(t.name)}</button>
+      <button class="topicLink" data-jump="${t.id}"><span>${t.step||t.num}</span>${esc(t.label||t.name)}</button>
       ${t.questions.map(q=>`<button class="qLink" data-jump="${q.id}" title="${esc(q.name)}">
         <span class="dot">${icon('check')}</span><span class="qNo">${q.num}</span>
         <span class="qName">${hidden('prompt')?'练习':esc(q.name)}</span>
         ${q.source==='class'?icon('star'):q.source==='extra'?'<span class="plus">+</span>':''}</button>`).join('')}
-      </div>`).join('')}</div>`;
+      </div>`).join('')}
+      ${c.file&&!state.drill?`<button class="navRecap" data-jump="${c.id}-finish">${icon('bulb')}回顾与闭卷复述</button>`:''}</div>`;
 }
 function updateProgress(){
   const list=scope().flatMap(questions).filter(q=>state.source==='all' || state.source===q.source);
@@ -233,7 +302,7 @@ function renderResult(id){
 function highlight(){
   frame=0;
   const edge=reader.getBoundingClientRect().top+65;
-  const point=anchors.findLast(el=>el.getBoundingClientRect().top<=edge) || anchors[0];
+  const point=anchors.findLast(el=>el.offsetHeight && el.getBoundingClientRect().top<=edge) || anchors[0];
   const key=point?.id || '';
   if(active===key) return;
   active=key;
@@ -259,19 +328,34 @@ function scrollToPoint(top){
   reader.scrollTop=top;
   highlight();
 }
+function reveal(el){
+  if(!el) return;
+  const work=el.closest('.work');
+  if(work) work.open=true;
+}
 function restore(point){
   const el=point && $(point.id);
+  reveal(el);
   scrollToPoint(el ? el.offsetTop+Math.min(point.offset,Math.max(0,el.offsetHeight-48)) : 0);
 }
 function remember(){
   clearTimeout(saveTimer);
   const p=position();
-  if(p) state.places[state.ids.join(',')]=p;
+  if(p) state.places[(state.drill?'practice:':'')+state.ids.join(',')]=p;
   save();
 }
 function jump(id){
   const el=$(id);
   if(!el) return;
+  reveal(el);
+  if(el.matches('.topic')) {
+    const core=el.querySelector('details.core');
+    if(core) core.open=true;
+  }
+  if(el.matches('.question')) {
+    const prompt=el.querySelector('.prompt');
+    if(prompt) prompt.open=true;
+  }
   if(el.tagName==='DETAILS') el.open=true;
   scrollToPoint(el.offsetTop-14);
 }
@@ -280,7 +364,7 @@ function draw(point=null, refresh=true){
   if(refresh){
     checked.clear();
     visible=scope().map(c=>({...c,topics:c.topics.map(t=>({...t,
-      questions:t.questions.filter(matches)})).filter(t=>!filtered() || t.questions.length)})).filter(c=>c.topics.length);
+      questions:t.questions.filter(matches)})).filter(t=>(!state.drill && c.file) || t.questions.length)})).filter(c=>c.topics.length);
   }
   const first=scope()[0], num=visible.flatMap(questions).length;
   const group=groups.find(g=>inGroup(g).join()===state.ids.join());
@@ -291,7 +375,8 @@ function draw(point=null, refresh=true){
   const hint=[state.status!=='all'?states[state.status]:'',state.source!=='all'?sources[state.source]:''].filter(Boolean);
   const bar=filtered()?`<div class="filterBar"><b>${hint.join(' · ')}　${num} 题</b>
     <button data-refresh>重新筛选</button><button data-reset>清除筛选</button></div>`:'';
-  paper.innerHTML=bar+(num?visible.map(chapter).join(''):`<div class="empty"><h2>没有符合条件的习题</h2><p>试试其他题目来源，或切换到全部内容。</p><p><button data-widen>在全部内容中筛选</button></p></div>`);
+  const mode=state.drill?'<div class="drillBar">练习中 <button data-full="">返回论文讲解</button></div>':'';
+  paper.innerHTML=mode+bar+visible.map(chapter).join('')+(num?'':`<div class="empty"><h2>没有符合条件的习题</h2><p>试试其他题目来源，或切换到全部内容。</p><p><button data-widen>在全部内容中筛选</button></p></div>`);
   all('article',paper).forEach(linkSources);
   nav.innerHTML=visible.map(toc).join('');
   active='';
@@ -305,12 +390,16 @@ function draw(point=null, refresh=true){
 function setScope(ids){
   remember();
   state.ids=ids;
+  if(state.drill) state.source=state.status='all';
+  state.drill=false;
+  fullReading=false;
   panel.close();
   draw(state.places[ids.join(',')]);
 }
 
 function dialog(name,title,html){
   closeDrawer();
+  if(name!=='recitePanel') delete panel.dataset.chapter;
   panel.className=name;
   $('panelTitle').textContent=title;
   $('options').innerHTML=html;
@@ -368,7 +457,7 @@ function toggleNote(id,open=$('note-'+id).hidden){
   box.scrollIntoView({block:'nearest'});
 }
 function noteTitle(item){
-  return (item.questions?'知识点 ':'习题 ')+item.num+'　'+item.name;
+  return (item.questions?'知识点 ':'习题 ')+(item.step||item.num)+'　'+(item.label||item.name);
 }
 function showNotebook(){
   const groups=chapters.map(c=>{
@@ -400,10 +489,12 @@ function exportNotes(){
 }
 function findNote(id){
   panel.close();
-  if(!$(id)){
+  if(!$(id) || (state.drill && id.includes('-k'))){
     remember();
     if(!state.ids.includes(owner.get(id))) state.ids=[owner.get(id)];
     state.source=state.status='all';
+    state.drill=false;
+    fullReading=false;
     draw();
   }
   jump(id);
@@ -456,6 +547,10 @@ let restoreDefaults=false;
 function applyPrefs(next){
   // 仅改变设置涉及的类别。保留其余模块在本次阅读中的开合状态。
   const point=position(), before=prefs;
+  if(fullReading && resetKinds.size){
+    for(const k of ['core','explain','map','recap']) resetKinds.add(k);
+    fullReading=false;
+  }
   const toggles=all('details',paper).map(e=>[e.id,e.dataset.kind,e.open]);
   const expanded=all('[data-show]',paper).map(e=>[e.getAttribute('aria-controls'),e.dataset.show,e.ariaExpanded==='true']);
   const key=preferenceKey();
@@ -482,6 +577,7 @@ panel.addEventListener('submit',e=>{
   if(e.target.id==='displayForm') applyPrefs(data);
   else {
     remember();
+    if(data.range) {state.drill=false;fullReading=false;}
     if(data.range) state.ids=data.range==='all'?keys:inGroup(groups[+data.range]);
     state.source=data.source;
     state.status=data.status;
@@ -497,6 +593,13 @@ panel.addEventListener('click',e=>{
     return;
   }
   if(btn.id==='close') panel.close();
+  else if(btn.dataset.reread) reread(btn.dataset.reread);
+  else if(btn.hasAttribute('data-back')){
+    $('reread').hidden=true;
+    $('reciteList').hidden=false;
+    $('options').scrollTop=checkPosition;
+  }else if(btn.hasAttribute('data-again')) recite(panel.dataset.chapter);
+  else if(btn.hasAttribute('data-finish')) panel.close();
   else if(btn.dataset.find) findNote(btn.dataset.find);
   else if(btn.id==='exportNotes') exportNotes();
   else if(btn.classList.contains('zoom')) btn.classList.toggle('full');
@@ -527,10 +630,11 @@ panel.addEventListener('change',e=>{
   if(e.target.form?.id==='displayForm') resetKinds.add(e.target.name);
 });
 $('scope').onclick=chooseScope;
+$('papers').onclick=chooseScope;
 $('notebook').onclick=showNotebook;
 $('filter').onclick=chooseFilter;
 $('settings').onclick=settings;
-$('overview').onclick=()=>visit('all');
+$('overview').onclick=()=>visit('practice');
 for(const btn of all('footer [data-route]')) btn.onclick=()=>visit(btn.dataset.route);
 $('scrim').onclick=closeDrawer;
 document.addEventListener('keydown',e=>{
@@ -584,13 +688,30 @@ paper.addEventListener('click',e=>{
   if(link){
     e.preventDefault();
     const id=link.hash.slice(1);
-    if(!$(id)) visit(id);
+    if(state.drill || !$(id) || hidden('core')) visit(id);
     else jump(id);
     return;
   }
   const btn=e.target.closest('button');
   if(!btn) return;
-  if(btn.dataset.check){
+  if(btn.dataset.recite) recite(btn.dataset.recite);
+  else if(btn.hasAttribute('data-full')){
+    remember();
+    fullReading=true;
+    state.drill=false;
+    state.status=state.source='all';
+    draw();
+    if(btn.dataset.full) jump(btn.dataset.full);
+    remember();
+  }else if(btn.dataset.drill){
+    remember();
+    state.ids=[btn.dataset.drill];
+    state.drill=true;
+    state.status=state.source='all';
+    fullReading=false;
+    draw();
+    remember();
+  }else if(btn.dataset.check){
     const id=btn.dataset.check;
     if(!picks[id]) return;
     checked.add(id);
@@ -631,6 +752,8 @@ function visit(key){
   if(panel.open) panel.close();
   closeDrawer();
   state.ids=route.ids;
+  state.drill=!!route.drill;
+  fullReading=!state.drill && key!=='rpc' && key!=='more';
   state.source=route.source||'all';
   state.status='all';
   draw();
@@ -645,4 +768,4 @@ function openRoute(){
   return true;
 }
 window.addEventListener('hashchange',openRoute);
-if(!openRoute()) draw(state.places[state.ids.join(',')]);
+if(!openRoute()) draw(state.places[(state.drill?'practice:':'')+state.ids.join(',')]);

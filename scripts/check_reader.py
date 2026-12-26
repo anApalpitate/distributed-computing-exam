@@ -16,6 +16,28 @@ def plain(html):
     return " ".join(unescape(re.sub("<[^>]+>", "", html)).split())
 
 
+def check_guide(c, blocks):
+    name = c["id"]
+    raw = read(ROOT / "guides" / (name + ".md"))
+    keys = re.findall(r"^## (\d+-k\d+) ", raw, re.M)
+    fail(keys == [t["id"] for t in c["topics"]] and sorted(keys) == sorted(blocks),
+         name + " 知识点缺失、重号或讲解顺序不符")
+    fail(c["caseTitle"] in raw and c["case"] in raw, name + " 缺案例")
+    fail("<table>" in c["comparison"] and
+         plain(c["comparison"]) == plain(md.render(raw.split("## 对照\n")[1].split("## 变式")[0])),
+         name + " 缺对照表")
+    fail(c["variation"].endswith("？") and c["solution"] and
+         raw.strip().endswith(c["variation"] + "\n\n" + c["solution"]), name + " 变式不符")
+    for i, t in enumerate(c["topics"], 1):
+        key = t["id"]
+        section = raw.split("## " + key + " ")[1].split("\n## ")[0].strip()
+        title, text, route, point = section.split("\n\n")
+        fail(t["step"] == f"{i:02}" and title == t["label"] and
+             plain(md.render(text)) == plain(t["lesson"]) and "data-page" in t["lesson"] and
+             route == "> " + " → ".join(t["nodes"]) and point == "- " + t["keypoint"],
+             key + " 图文、出处或复述要点不符")
+
+
 def check():
     page = read(ROOT / "index.html")
     fail(not re.search(r"软件安全|SoftwareSecurity|software-security|file:/|<script src=|[A-Z]:\\", page), "检查课程名和路径")
@@ -27,6 +49,7 @@ def check():
     routes = re.findall(r"\]\(\./index.html#([^)]+)\)", read(ROOT / "README.md"))
     expected = {c["id"] for c in papers} | {f"group-{i}" for i in range(1, 6)}
     fail(set(routes) == expected | {"all", "mock", "class", "rpc", "extra"}, "README 入口不全")
+    fail(sum(len(c["topics"]) for c in papers) == 105, "知识点总数异常")
     total = 0
     for c in papers:
         file = c["file"]
@@ -35,7 +58,7 @@ def check():
         blocks = sections(notes, r"\d+-k\d+", file)
         questions = sections(qs, r"\d+-q\d+", file)
         answers = sections(ans, r"\d+-a\d+", file)
-        fail(list(blocks) == [t["id"] for t in c["topics"]], file)
+        check_guide(c, blocks)
         fail(plain(c["intro"]) == plain(md.render(notes.split("考前速记\n")[1].split("## 第二层")[0])), file)
         fail((ROOT / unquote(c["pdf"])).is_file(), file)
         count = 0
@@ -78,7 +101,7 @@ def check():
     for i in (1, 2):
         q = extra[f"more-q{i:02}"]
         fail(q["name"] in related and plain(q["answer"]) in related, q["id"])
-    print(f"{len(papers)} papers, {sum(len(c['topics']) for c in papers)} topics, "
+    print(f"{len(papers)} guides, {sum(len(c['topics']) for c in papers)} topics, "
           f"{total} mock questions, {len(extra)} classroom and extension exercises matched.")
 
 

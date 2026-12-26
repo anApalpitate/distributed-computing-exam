@@ -6,6 +6,7 @@ from base64 import b64encode
 from html import escape
 from pathlib import Path
 from urllib.parse import unquote
+from xml.etree import ElementTree
 
 from markdown_it import MarkdownIt
 
@@ -69,16 +70,44 @@ def choice(key, raw, correct, analysis, source, ref=""):
 def topic(key, name, text=""):
     # Keep the original paragraph order, including tables between examples.
     blocks = []
-    used_core = False
     for paragraph in text.split("\n\n") if text else []:
-        kind = "map" if paragraph.startswith("|") else "explain" if used_core else "core"
-        used_core |= kind == "core"
+        kind = "map" if paragraph.startswith("|") else "explain"
         if blocks and blocks[-1][0] == kind:
             blocks[-1][1] += "\n\n" + paragraph
         else:
             blocks.append([kind, paragraph])
     return dict(id=key, num=key[-2:], name=name, questions=[],
                 blocks=[[kind, render(s)] for kind, s in blocks])
+
+
+def guide(data, topics):
+    """Bind a worked example, figure and self-check to each stable note ID."""
+    n = data["id"]
+    raw = read(ROOT / "guides" / f"{n}.md").strip()
+    main, variation = raw.split("\n\n## 变式\n\n")
+    main, table = main.split("\n\n## 对照\n\n")
+    header, *steps = main.split("\n\n## ")
+    name, case = header.split("\n\n")
+    fail(name.startswith("# " + n + " ") and table.startswith("|"), n + " 案例格式异常")
+    ordered = []
+    for index, step in enumerate(steps, 1):
+        title, body, diagram, keypoint = step.split("\n\n")
+        key, label = title.split(" ", 1)
+        fail(key in topics and "step" not in topics[key], key + " 步骤编号异常")
+        nodes = diagram.removeprefix("> ").split(" → ")
+        fail(diagram.startswith("> ") and len(nodes) == 3 and all(nodes), key + " 图解异常")
+        fail(keypoint.startswith("- ") and len(keypoint) > 8, key + " 缺复述要点")
+        ref = re.search(r"〔第 ([\d、–]+) 页[^〕]*〕$", body)
+        fail(ref and all(1 <= int(p) <= data["pages"] for p in re.findall(r"\d+", ref[1])),
+             key + " 讲解页码异常")
+        t = topics[key]
+        t.update(step=f"{index:02}", label=label, nodes=nodes, lesson=render(body),
+                 keypoint=keypoint[2:])
+        ordered.append(t)
+    fail(len(ordered) == len(topics), n + " 漏知识点")
+    prompt, solution = variation.split("\n\n")
+    return dict(caseTitle=name[5:], case=case, comparison=render(table),
+                variation=prompt, solution=solution, topics=ordered)
 
 
 def paper(data, images):
@@ -94,6 +123,12 @@ def paper(data, images):
         heading, text = raw.split("\n\n", 1)
         name = re.fullmatch(r"### \d+\. (.+)", heading)[1]
         t = topics[key] = topic(key, name, text)
+        illustration = ROOT / "guides" / f"{key}.svg"
+        if illustration.exists():
+            caption = ElementTree.parse(illustration).findtext("{http://www.w3.org/2000/svg}title")
+            fail(caption and key not in FIGURES, key + " 图示标题缺失或重复")
+            images[key] = image(illustration)
+            t["figure"] = caption
         if key in FIGURES:
             crop, caption = FIGURES[key]
             path = Path("assets/papers") / n / crop
@@ -123,7 +158,7 @@ def paper(data, images):
         )
     return dict(**data, title=title[5:], pdf=pdf, intro=render(intro),
                 citation=render(citation).replace('href="../', 'href="'),
-                topics=list(topics.values()))
+                **guide(data, topics))
 
 
 def extras(chapters, images):

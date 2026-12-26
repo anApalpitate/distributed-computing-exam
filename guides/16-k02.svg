@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 324" width="760" height="324" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-size="16" fill="#233455">
+  <title>双缓冲 · 算 A 的同时预取 B</title>
+  <rect width="760" height="324" rx="12" fill="white"/>
+  <text x="380" y="34" font-size="20" font-weight="bold">双缓冲 · 算 A 的同时预取 B</text>
+  <text x="95" y="96" fill="#394f73" font-weight="600">串行执行</text>
+  <rect x="175" y="70" width="192" height="40" rx="7" fill="#eaf0ff" stroke="#3452b5" stroke-opacity=".25"/>
+  <text x="271" y="96" fill="#3452b5" font-weight="600">算 A · 4</text>
+  <rect x="367" y="70" width="336" height="40" rx="7" fill="#dff7f1" stroke="#097566" stroke-opacity=".25"/>
+  <text x="535" y="96" fill="#097566" font-weight="600">搬 B · 7</text>
+  <path d="M40 132H720" stroke="#d9e3ef"/>
+  <text x="95" y="174" fill="#394f73" font-weight="600">计算线程</text>
+  <rect x="175" y="148" width="192" height="40" rx="7" fill="#eaf0ff" stroke="#3452b5" stroke-opacity=".25"/>
+  <text x="271" y="174" fill="#3452b5" font-weight="600">算 A · 4</text>
+  <rect x="367" y="148" width="144" height="40" rx="7" fill="#fff1d8" stroke="#99570e" stroke-opacity=".25"/>
+  <text x="439" y="174" fill="#99570e" font-weight="600">等 B · 3</text>
+  <rect x="511" y="148" width="192" height="40" rx="7" fill="#eaf0ff" stroke="#3452b5" stroke-opacity=".25"/>
+  <text x="607" y="174" fill="#3452b5" font-weight="600">可开始算 B</text>
+  <text x="95" y="228" fill="#394f73" font-weight="600">异步拷贝</text>
+  <rect x="175" y="202" width="336" height="40" rx="7" fill="#dff7f1" stroke="#097566" stroke-opacity=".25"/>
+  <text x="343" y="228" fill="#097566" font-weight="600">搬 B · 7</text>
+  <path d="M511 140V250" stroke="#087566" stroke-width="2" stroke-dasharray="5 4"/>
+  <text x="175" y="272" fill="#394f73" font-weight="600">0</text>
+  <text x="367" y="272" fill="#394f73" font-weight="600">4</text>
+  <text x="511" y="272" fill="#394f73" font-weight="600">7</text>
+  <text x="703" y="272" fill="#394f73" font-weight="600">11</text>
+  <text x="380" y="304" fill="#596886">自拟时间单位。忽略额外开销，开始算 B 的时刻从 11 提前到 7。</text>
+</svg>

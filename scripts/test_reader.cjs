@@ -85,8 +85,10 @@ async function desktop(browser,url){
   await click('#toggle');
   assert.ok(await p.locator('#sidebar').isHidden());
   await click('#toggle');
+  assert.equal(await count('.explain[open]'),5);
+  assert.equal(await count('.work[open]'),0);
   await click('.explain summary');
-  assert.equal(await count('.explain[open]'),1);
+  assert.equal(await count('.explain[open]'),4);
   await click('[data-jump="01-q01"]');
   await click('[data-pick="01-q01"][value="B"]');
   assert.equal(await count('.result'),0);
@@ -117,6 +119,7 @@ async function desktop(browser,url){
   await click('[data-note="01-k01"]');
   await p.fill('textarea','重算条件\n本地文件');
   await p.keyboard.press('Control+Enter');
+  await click('[data-jump="01-q01"]');
   await click('[data-note="01-q01"]');
   await p.fill('[id="note-01-q01"] textarea','<A> & B');
   await click('#notebook');
@@ -132,7 +135,7 @@ async function desktop(browser,url){
   await p.reload();
   assert.ok(Math.abs(saved-await lastOffset())<=1,'restore scroll position');
   assert.equal(await count('[aria-current][data-jump="01-q05"]'),1);
-  assert.equal(await count('.explain[open]'),0);
+  assert.equal(await count('.explain[open]'),5);
   assert.equal(await count('.choices :checked'),1);
   assert.equal(await count('.result'),0);
   await click('#settings');
@@ -146,11 +149,11 @@ async function desktop(browser,url){
   assert.equal(await count('article'),2);
   assert.ok(await count('details.map')>0);
   await click('#settings');
-  await click('[name=explain][value=open]');
+  await click('[name=explain][value=fold]');
   await click('#displayForm .primary');
   await click('#scope');
   await click('[data-all]');
-  assert.equal(await count('details.explain:not([open])'),0);
+  assert.equal(await count('details.explain[open]'),0);
   await click('#filter');
   await p.selectOption('select','0');
   await click('[name=source][value=mock]');
@@ -183,11 +186,11 @@ async function mobile(browser,url){
   await tap('#toggle');
   await tap('[data-jump="10-k02"]');
   assert.ok(await p.locator('#sidebar').isHidden());
-  await tap('[id="10-k02"] .map summary');
+  assert.ok(await p.locator('[id="10-k02"] .map .tableScroll').isVisible());
   assert.ok(await p.locator('[id="10-k02"] .tableScroll').evaluate(el=>el.scrollWidth>el.clientWidth));
   await noOverflow(p);
   await snap(p,'mobile-table');
-  await tap('[id="10-k02-fig"] summary');
+  assert.ok(await p.locator('[id="10-k02-fig"] img').isVisible());
   await tap('[data-zoom="10-k02"]');
   await tap('.zoom');
   assert.ok(await p.locator('.zoom.full img').evaluate(el=>el.naturalWidth>0));
@@ -248,12 +251,126 @@ async function web(browser,url){
   await p.goto(url+'#extra');
   assert.equal(await p.locator('.question').count(),2);
   await p.goto(url+'#12-k02');
-  await p.click('[id="12-k02-fig"] summary');
+  assert.ok(await p.locator('[id="12-k02-fig"] img').isVisible());
   await p.waitForFunction(()=>document.querySelector('.formula img')?.naturalWidth>0);
   await snap(p,'web-formula');
   await noOverflow(p);
   await ctx.close();
   console.log('Desktop HTTP, deep links, scroll tracking, formula and protected answers passed');
+}
+async function lessons(browser,url,mobile=false){
+  const ctx=await browser.newContext(mobile?
+    {viewport:{width:360,height:780},isMobile:true,hasTouch:true,deviceScaleFactor:1}:
+    {viewport:{width:1280,height:810},offline:url.startsWith('file:')});
+  const p=await ctx.newPage();
+  inspect(p);
+  const click=async s=>mobile?p.locator(s).first().tap():p.locator(s).first().click();
+  await p.goto(url+'#all');
+  assert.equal(await p.locator('.flow').count(),22);
+  await p.waitForFunction(()=>Array.from(document.querySelectorAll('.topic>.map .preview img')).every(img=>img.naturalWidth>0));
+  assert.equal(await p.locator('.topic>.map .preview img').count(),7);
+  if(!mobile){
+    for(const id of ['03-k03','10-k03','16-k02','18-k05']){
+      await p.locator('[data-zoom="'+id+'"]').screenshot({path:path.join(output,id+'.png')});
+    }
+  }
+  assert.equal(await p.locator('.flowRow').count(),105);
+  assert.equal(await p.locator('.finish').count(),22);
+  assert.equal(await p.locator('.core[open]').count(),105);
+  assert.equal(await p.locator('.work:not([open])').count(),105);
+  await noOverflow(p);
+  const problems=await p.evaluate(()=>{
+    const bad=[];
+    const buttons=[...document.querySelectorAll('.flowRow')];
+    for(const button of buttons){
+      const id=button.dataset.jump;
+      button.click();
+      const target=document.getElementById(id);
+      if(!target.querySelector('.core[open] .copy') ||
+         document.querySelector('#toc [aria-current]')?.dataset.jump!==id) bad.push(id);
+    }
+    return bad;
+  });
+  assert.deepEqual(problems,[]);
+  const ids=mobile?['01','10','21']:Array.from({length:22},(_,i)=>String(i+1).padStart(2,'0'));
+  for(const id of ids){
+    await p.goto(url+'#'+id);
+    await p.waitForSelector('article[data-chapter="'+id+'"] .scenario');
+    const n=await p.locator('.flowRow').count();
+    if(['01','10','21'].includes(id)) await snap(p,'lecture-'+id+(mobile?'-phone':''));
+    await click('[data-recite]');
+    assert.equal(await p.locator('#reciteList>.checkpoint:not(.transfer)').count(),n);
+    assert.equal(await p.locator('.checkpoint[open]').count(),0);
+    assert.ok(await p.locator('.checkpoint h3').first().isHidden());
+    assert.ok(await p.locator('.transfer p').first().isHidden());
+    await noOverflow(p);
+    await click('.checkpoint summary');
+    const label=await p.locator('.checkpoint h3').first().innerText();
+    await click('[data-reread]');
+    assert.ok((await p.innerText('#reread h3')).includes(label));
+    assert.ok(await p.locator('#reciteList').isHidden());
+    await noOverflow(p);
+    await click('[data-back]');
+    assert.equal(await p.locator('.checkpoint[open]').count(),1);
+    await click('.transfer>summary');
+    await click('.transfer details summary');
+    assert.ok(await p.locator('.transfer details p').isVisible());
+    await click('[data-again]');
+    assert.equal(await p.locator('.checkpoint[open]').count(),0);
+    await click('[data-finish]');
+    assert.equal(await p.locator('.mark :checked').count(),0);
+  }
+  await p.goto(url+'#01');
+  await click('.readingTools [data-jump]');
+  assert.equal(await p.locator('[aria-current][data-jump="01-k01"]').count(),1);
+  await click('[data-drill]');
+  assert.equal(await p.locator('.core').count(),0);
+  assert.equal(await p.locator('.work[open]').count(),5);
+  await click('[data-full="01"]');
+  assert.equal(await p.locator('.core[open]').count(),5);
+  await click('#filter');
+  await click('[name=status][value=done]');
+  await click('#filterForm .primary');
+  assert.equal(await p.locator('.question').count(),0);
+  assert.equal(await p.locator('.core[open]').count(),5);
+  assert.equal(await p.locator('.topicLink').count(),5);
+  await ctx.close();
+  console.log(mobile?'Phone':'Desktop',ids.length,'recitations, 105 step links, review and empty filters passed');
+}
+async function upgrade(browser,url){
+  const ctx=await browser.newContext();
+  const p=await ctx.newPage();
+  inspect(p);
+  // Install only the old application response in this isolated context.
+  const old=fs.readFileSync(process.argv[2]);
+  await p.route(url,route=>route.fulfill({contentType:'text/html; charset=utf-8',body:old}),{times:1});
+  await p.goto(url);
+  assert.equal(await p.locator('.flowRow').count(),0);
+  await p.click('#settings');
+  for(const name of ['core','recap']) await p.click('[name='+name+'][value=hide]');
+  await p.click('#displayForm .primary');
+  await p.click('#filter');
+  await p.click('[name=source][value=mock]');
+  await p.click('#filterForm .primary');
+  await p.click('[data-note="01-k03"]');
+  await p.fill('textarea','旧版笔记\n磁盘失联');
+  await p.keyboard.press('Control+Enter');
+  await p.click('[data-jump="01-q03"]');
+  await p.check('[data-pick="01-q03"][value="D"]');
+  await p.check('[data-mark="01-q03"]');
+  await p.waitForTimeout(300);
+  await p.reload();
+  await p.waitForSelector('[aria-current][data-jump="01-q03"]');
+  await p.click('[data-full="01"]');
+  assert.equal(await p.locator('.flowRow').count(),5);
+  assert.equal(await p.locator('.core[open]').count(),5);
+  assert.ok(await p.isChecked('[data-mark="01-q03"]'));
+  assert.ok(await p.isChecked('[data-pick="01-q03"][value="D"]'));
+  await p.click('#notebook');
+  await p.click('[data-find="01-k03"]');
+  assert.equal(await p.inputValue('textarea'),'旧版笔记\n磁盘失联');
+  await ctx.close();
+  console.log('Old page → current page, hidden settings, filtered position, marks, picks, notes passed');
 }
 async function run(){
   const server=http.createServer((req,res)=>{
@@ -265,6 +382,9 @@ async function run(){
   try{
     await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
     const url='http://127.0.0.1:'+server.address().port+base;
+    if(process.argv[2]) await upgrade(browser,url);
+    await lessons(browser,pathToFileURL(file).href);
+    await lessons(browser,url,true);
     await desktop(browser,pathToFileURL(file).href);
     await web(browser,url+'index.html');
     await mobile(browser,url);

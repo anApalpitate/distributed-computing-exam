@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 324" width="760" height="324" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-size="16" fill="#233455">
+  <title>提交等待 · 最早可能时间何时越过 108？</title>
+  <rect width="760" height="324" rx="12" fill="white"/>
+  <text x="380" y="34" font-size="20" font-weight="bold">提交等待 · 最早可能时间何时越过 108？</text>
+  <path d="M190 70H740 M190 63V77 M390 63V77 M590 63V77 M690 63V77" stroke="#8b99b4" stroke-width="2"/>
+  <text x="190" y="91" fill="#394f73" font-weight="600">100</text>
+  <text x="390" y="91" fill="#394f73" font-weight="600">104</text>
+  <text x="590" y="91" fill="#394f73" font-weight="600">108</text>
+  <text x="690" y="91" fill="#394f73" font-weight="600">110</text>
+  <text x="95" y="130" fill="#394f73" font-weight="600">选定 s = 108</text>
+  <rect x="190" y="104" width="400" height="40" rx="7" fill="#eaf0ff" stroke="#3452b5" stroke-opacity=".25"/>
+  <text x="390" y="130" fill="#3452b5" font-weight="600">[100, 108]</text>
+  <text x="95" y="187" fill="#99570e" font-weight="600">仍需等待</text>
+  <rect x="490" y="161" width="200" height="40" rx="7" fill="#fff1d8" stroke="#99570e" stroke-opacity=".25"/>
+  <text x="590" y="187" fill="#99570e" font-weight="600">[106, 110]</text>
+  <text x="95" y="244" fill="#097566" font-weight="600">满足时间条件</text>
+  <rect x="640" y="218" width="100" height="40" rx="7" fill="#dff7f1" stroke="#097566" stroke-opacity=".25"/>
+  <text x="690" y="244" fill="#097566" font-weight="600">[109, 111]</text>
+  <path d="M590 94V163 M590 200V269" stroke="#af4557" stroke-width="2" stroke-dasharray="5 5"/>
+  <text x="380" y="304" fill="#596886">自拟时间区间。虚线表示 s，整个区间移到虚线右边时，才能确认 s 已过去。</text>
+</svg>
