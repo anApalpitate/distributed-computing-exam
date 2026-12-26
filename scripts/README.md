@@ -69,6 +69,36 @@ $py = ".\.venv\Scripts\python.exe"
 
 单篇或全部生成时先检查输入，全部通过后按文件替换整合版。输入有误时上次整合稿不会被覆盖。只校验可加 `--check`。不要直接修改 [review/](../review/)。
 
+<a id="reader"></a>
+
+## 沉浸式复习网站
+
+[打开阅读器](../index.html) · [生成脚本](./build_html.py) · [模板和交互](./reader/) · [内容校对](./check_reader.py)
+
+从仓库根目录执行。只生成网站时用 Python 3.12 和 `markdown-it-py==4.4.0` 即可。生成器会先检查整合稿，若改过三份源文件，请先按上一节重新生成整合稿。
+
+```powershell
+& $py scripts/build_html.py
+& $py scripts/build_html.py --check
+& $py scripts/check_reader.py
+```
+
+- [复习目录](../README.md)决定专题、篇名、回忆问题和题量。保留目录表格的论文链接及顺序。按知识点首段显示核心，其余段落作为详解，表格另行开合。题目位置取自解析里的「回看原理」，不靠题号排序。修改布局请编辑 `scripts/reader/`，生成后替换根目录的 `index.html`。
+- [任务文档](../任务文档.md)提供课堂四题、RPC 题干、流程图与十步讲解。[首轮记录](../notes/试处理复核记录.md)提供第 1、15 题依据，[关联知识](../notes/关联知识.md)提供第 2、14 题依据和两道补充辨析。课堂照片及排版附件缺失，按现存文字保留第 15 题三个可见选项。共 117 道单选、1 道简答和 2 道辨析。新增题目后同步更新校验基线。
+- `index.html` 内嵌正文、表格、RPC 图和三处英文阅读版局部图像。选图与页码在生成脚本的 `FIGURES` 维护。原文第 1 页指 PDF 首页，页码范围跳到首个所列页。本地 PDF 跳转依赖相邻的 `essays/`，单独复制网页仍可阅读和答题。静态 HTTP 版只显示出处及页码，不请求课程 PDF。RDD 和 Dynamo 两篇外部参考资料需联网。公开分享前需另行确认资料与插图的分发权限。
+- 无片段地址续读，`#01` 至 `#22`、`#group-1` 至 `#group-5`、`#all`、`#mock`、`#class`、`#rpc`、`#extra` 和稳定条目 ID 均可直接定位。指定入口生效一次，清除原筛选并保留个人记录。范围与来源可在「筛选」中一起调整。掌握进度按当前范围和来源计算，勾选后点「重新筛选」更新题目列表。
+- 单篇各自保存显示设置，多篇共用另一套。选项、掌握、续读位置和笔记保存在当前浏览器的 `distributed-computing.exam.reader.v1` 命名空间。单次核对和临时开合不持久化。笔记输入即保存，Ctrl + Enter 收起，清空文字即删除。私密浏览、禁用存储、清除数据或移动文件可能影响记录。Markdown 导出只含笔记。
+
+### 浏览器回归
+
+如已安装 Chrome 和 Node.js，可选用 [Playwright 检查](./test_reader.cjs)。下面将依赖装到忽略目录。脚本新建隔离浏览器上下文，先离线打开成品，再在回环地址的项目子路径仅提供这份 HTML。测试结束自动关闭，截图保存在 `tmp/reader-qa/output/playwright/`。手机检查使用 Chrome 触控模拟。
+
+```powershell
+npm install --prefix ./tmp/reader-qa --no-save playwright-core
+$env:NODE_PATH = (Resolve-Path ./tmp/reader-qa/node_modules).Path
+node scripts/test_reader.cjs
+```
+
 ## 重新提取论文
 
 只改题库时无需执行。以下步骤会重写英文阅读版和对照图，先检查工作树。原始 PDF 不变时可直接使用现有成果。新 PDF、版式引擎或依赖版本变化后，需要重新定位校正块。

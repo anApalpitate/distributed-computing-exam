@@ -1,0 +1,212 @@
+"""Build the self-contained reader from the checked Markdown sources."""
+import argparse
+import json
+import re
+from base64 import b64encode
+from html import escape
+from pathlib import Path
+from urllib.parse import unquote
+
+from markdown_it import MarkdownIt
+
+from study import ROOT, build, fail, read, sections, sources
+
+READER = ROOT / "scripts/reader"
+OUT = ROOT / "index.html"
+MD = MarkdownIt("commonmark", {"html": False}).enable("table")
+# Only selected crops referenced in the English reading copies, never whole pages.
+FIGURES = {
+    "01-k02": ("p03-00.png", "第 3 页 · 图 1　MapReduce 执行流程"),
+    "10-k02": ("p06-00.png", "第 6 页 · 图 6　vLLM 块表映射"),
+    "12-k02": ("p04-09.png", "第 4 页 · 式 (1)　缩放点积注意力"),
+}
+
+
+def render(source):
+    html = MD.render(source).strip()
+    html = re.sub(r"〔第 (\d+)[^〕]*页[^〕]*〕",
+                  lambda m: f'<span data-page="{m[1]}">{m[0]}</span>', html)
+    html = re.sub(r'href="\.\./review/[^"#]+#', 'href="#', html)
+    html = html.replace('<a href="https:', '<a target="_blank" rel="noopener noreferrer" href="https:')
+    return html.replace("<table>", '<div class="tableScroll" tabindex="0"><table>').replace(
+        "</table>", "</table></div>"
+    )
+
+
+def image(path):
+    kind = {".svg": "svg+xml", ".png": "png"}[path.suffix]
+    return f"data:image/{kind};base64," + b64encode(path.read_bytes()).decode("ascii")
+
+
+def catalog():
+    papers = {}
+    for group in re.split(r"(?m)^## ", read(ROOT / "README.md")):
+        for match in re.finditer(
+            r"\| \[(\d\d) (.+?)\]\(\./review/(.+?\.md)\) \| (.*?) \| \[(\d+) 题\].*?\[(\d+) 页\]",
+            group, re.M,
+        ):
+            n, name, file, recall, count, pages = match.groups()
+            fail(n not in papers and file.startswith(n + "-"), file)
+            papers[n] = dict(id=n, name=name, group=group.splitlines()[0],
+                             file=file, recall=recall, count=int(count), pages=int(pages))
+    fail(list(papers) == [f"{i:02}" for i in range(1, 23)], "README 篇目编号异常")
+    fail(sum(p["pages"] for p in papers.values()) == 413, "页数异常")
+    return papers
+
+
+def choice(key, raw, correct, analysis, source, ref=""):
+    head, options = raw.strip().split("\n\n", 1)
+    number, name = re.fullmatch(r"\*\*(\d+)\. (.+)\*\*", head).groups()
+    opts = dict(re.findall(r"^- ([A-D])\. (.+)$", options, re.M))
+    letters = "ABC" if key == "class-q15" else "ABCD"
+    fail("".join(opts) == letters and correct in opts and
+         len(options.splitlines()) == len(opts), key + " 选项或答案异常")
+    num = key[:2] + "-" + number if source == "mock" else "第 " + number + " 题"
+    return dict(id=key, name=name, num=num, choices=opts, correct=correct,
+                source=source, analysis=render(analysis), ref=ref)
+
+
+def topic(key, name, text=""):
+    # Keep the original paragraph order, including tables between examples.
+    blocks = []
+    used_core = False
+    for paragraph in text.split("\n\n") if text else []:
+        kind = "map" if paragraph.startswith("|") else "explain" if used_core else "core"
+        used_core |= kind == "core"
+        if blocks and blocks[-1][0] == kind:
+            blocks[-1][1] += "\n\n" + paragraph
+        else:
+            blocks.append([kind, paragraph])
+    return dict(id=key, num=key[-2:], name=name, questions=[],
+                blocks=[[kind, render(s)] for kind, s in blocks])
+
+
+def paper(data, images):
+    file, n = data["file"], data["id"]
+    notes, qs, ans = sources(file)
+    header, body = notes.split("## 第一层　考前速记\n", 1)
+    intro, body = body.split("## 第二层　原理讲解\n", 1)
+    title, citation = header.strip().split("\n\n")
+    pdf = re.search(r'href="\.\./(essays/[^"]+)"', render(citation))[1]
+    fail((ROOT / unquote(pdf)).is_file(), pdf)
+    topics = {}
+    for key, raw in sections(body.split("<!-- navigation -->")[0], n + r"-k\d+", file).items():
+        heading, text = raw.split("\n\n", 1)
+        name = re.fullmatch(r"### \d+\. (.+)", heading)[1]
+        t = topics[key] = topic(key, name, text)
+        if key in FIGURES:
+            crop, caption = FIGURES[key]
+            path = Path("assets/papers") / n / crop
+            english = read(ROOT / "markdown" / file)
+            fail("../" + path.as_posix() in english, str(path))
+            images[key] = image(path)
+            t["figure"] = caption
+            if key == "12-k02":
+                t["formula"] = english.split("[对照原图](../" + path.as_posix() + ")")[0].split("$$")[-2].strip()
+                fail("softmax" in t["formula"], key)
+    answers = sections(ans, n + r"-a\d+", file)
+    questions = sections(qs, n + r"-q\d+", file)
+    fail(len(questions) == data["count"], file + " 与目录题量不符")
+    for key, raw in questions.items():
+        answer = answers[key.replace("-q", "-a")]
+        head, analysis = answer.split("\n\n", 1)
+        analysis, links = analysis.rsplit("\n\n", 1)
+        correct = re.search(r"答案\s+([A-D])", head)[1]
+        label, page, target = re.match(
+            r"\[(原文第 .+?)\]\(.+?#p(\d+)\) · \[回看原理\]\(.+?#([^)]+)\)", links
+        ).groups()
+        fail(1 <= int(page) <= data["pages"], key + " 页码异常")
+        ref = (f'<span data-page="{page}">{escape(label)}</span> · '
+               f'<a href="#{target}">回看原理</a>')
+        topics[target]["questions"].append(
+            choice(key, raw.split("\n\n[核对")[0], correct, analysis, "mock", ref)
+        )
+    return dict(**data, title=title[5:], pdf=pdf, intro=render(intro),
+                citation=render(citation).replace('href="../', 'href="'),
+                topics=list(topics.values()))
+
+
+def extras(chapters, images):
+    task = read(ROOT / "任务文档.md")
+    review = read(ROOT / "notes/试处理复核记录.md")
+    related = read(ROOT / "notes/关联知识.md")
+    extension, practice = related.split("## 换一种问法再试")
+    prompts, solutions = practice.split("<details>")
+    topics = {t["id"]: t for c in chapters for t in c["topics"]}
+    more = []
+    for idx, name in enumerate(["Spark RDD", "Dynamo"], 1):
+        key = f"more-k{idx:02}"
+        item = topics[key] = topic(key, name)
+        more.append(item)
+        prompt, solution = [re.search(rf"^{idx}\. (.*)$", s, re.M)[1] for s in (prompts, solutions)]
+        item["questions"].append(dict(id=f"more-q{idx:02}", num=f"辨析 {idx}",
+                                      name=prompt, source="extra", answer=render(solution)))
+    chapters.append(dict(id="more", name="RDD 与 Dynamo", group="课堂延伸", topics=more))
+    class_raw = re.findall(r"^\*\*\d+\. .+?\*\*\n\n(?:- [A-D]\. .+\n)+", task.split('<a id="rpc">')[0], re.M)
+    mapping = {1: "10-k02", 2: "more-k01", 14: "more-k02", 15: "02-k01"}
+    for raw in class_raw:
+        number = int(re.match(r"\*\*(\d+)", raw)[1])
+        target = mapping[number]
+        if number in (1, 15):
+            line = re.search(rf"^\| 第 {number} 题，.*$", review, re.M)[0].split("|")
+            analysis = line[3].strip()
+            correct = re.search(r"\*\*(?:可见选项中 )?([A-D])", analysis)[1]
+            ref = render(line[2].strip().replace(".md)", f".md#{target})"))
+        else:
+            slug = "rdd" if number == 2 else "dynamo"
+            section = sections(extension, "rdd|dynamo", "关联知识")[slug]
+            analysis = section.split("\n\n", 1)[1]
+            correct = re.match(r"\*\*选 ([A-D])", analysis)[1]
+            ref = ""
+        q = choice(f"class-q{number:02}", raw, correct, analysis, "class", ref)
+        if number == 15:
+            q["hint"] = re.search(r"^> (第 15 题.*)$", task, re.M)[1]
+        topics[target]["questions"].insert(0, q)
+    rpc = task.split("**练习题（根据课堂要求整理）**")[1].split("<!--")[0].strip()
+    prompt, graphic, answer = rpc.split("\n\n", 2)
+    caption, path = re.fullmatch(r"!\[(.+?)\]\(\./(.+?)\)", graphic).groups()
+    fail(re.findall(r"^\| (\d+) \|", answer, re.M) == list(map(str, range(1, 11))), "RPC 步骤缺失")
+    images["rpc"] = image(ROOT / path)
+    item = topic("rpc-k01", "请求与返回")
+    item["questions"].append(dict(id="rpc-q01", num="简答", source="rpc",
+                                  name=prompt, answer=render(answer), figure=caption))
+    chapters.append(dict(id="rpc", name="RPC 十步简答", group="课堂延伸", topics=[item]))
+
+
+def library(only=None):
+    papers = catalog()
+    selected = [papers[n] for n in (only or papers)]
+    build([p["file"] for p in selected], True)
+    images = {}
+    chapters = [paper(p, images) for p in selected]
+    if not only:
+        extras(chapters, images)
+    topics = [t for c in chapters for t in c["topics"]]
+    questions = [q for t in topics for q in t["questions"]]
+    ids = [item["id"] for item in chapters + topics + questions]
+    fail(len(set(ids)) == len(ids), "阅读器编号重复")
+    if not only:
+        counts = {s: sum(q["source"] == s for q in questions) for s in ("mock", "class", "extra", "rpc")}
+        fail(counts == {"mock": 113, "class": 4, "extra": 2, "rpc": 1}, str(counts))
+    return dict(chapters=chapters, images=images)
+
+
+def build_html(only=None):
+    parts = {k: read(READER / name) for k, name in
+             [("STYLE", "style.css"), ("SCRIPT", "reader.js"), ("ART", "chapter.svg")]}
+    parts["DATA"] = json.dumps(library(only), ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")
+    return re.sub(r"{{(\w+)}}", lambda m: parts[m[1]], read(READER / "template.html"))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="只读检查生成结果")
+    args = parser.parse_args()
+    html = build_html()
+    if args.check:
+        fail(OUT.exists() and read(OUT) == html, "请更新 index.html")
+    elif not OUT.exists() or read(OUT) != html:
+        temp = OUT.with_suffix(".html.tmp")
+        temp.write_text(html, encoding="utf8", newline="\n")
+        temp.replace(OUT)
+    print(f"{OUT.name} · {len(html.encode('utf8')) // 1024} KiB")

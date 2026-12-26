@@ -1,0 +1,25 @@
+<svg viewBox="0 0 204 132" aria-hidden="true" fill="none" stroke-linejoin="round">
+  <g stroke="var(--accent)" opacity=".38" stroke-dasharray="3 4">
+    <path d="M8 66 102 17l94 49-94 49zM14 97l88-46 88 46M102 115v14"/>
+    <path d="M18 37h10m-5-5v10m147-22h10m-5-5v10M83 109H58m66 0h24" stroke-dasharray="none"/>
+    <circle cx="8" cy="66" r="3"/><circle cx="196" cy="66" r="3"/>
+  </g>
+  <path d="m48 84 54 27 54-27-54-28zM102 56v55" stroke="white" stroke-width="7"/>
+  <path d="m48 84 54 27 54-27-54-28zM102 56v55" stroke="var(--accent)" stroke-width="2"/>
+  <circle cx="102" cy="111" r="6" fill="var(--accent)" stroke="white" stroke-width="2"/>
+  <circle cx="102" cy="86" r="4" fill="#ffb74a" stroke="white" stroke-width="2"/>
+  <g fill="#fff" stroke="var(--accent)" stroke-width="1.5">
+    <path d="m68 52 34-17 34 17v9l-34 17-34-17z"/>
+    <path d="m68 52 34 17 34-17-34-17z" fill="var(--tint)"/>
+    <path d="m68 39 34-17 34 17v9l-34 17-34-17z"/>
+    <path d="m68 39 34 17 34-17-34-17z" fill="var(--tint)"/>
+    <path d="m68 26 34-17 34 17v9l-34 17-34-17z"/>
+    <path d="m68 26 34 17 34-17-34-17z" fill="var(--accent)"/>
+    <path d="m94 26 8-4 8 4-8 4z" stroke="white"/>
+    <path d="m109 44 6-3m-6 16 6-3m-6 16 6-3" stroke-linecap="round"/>
+    <path d="M23 73 47 61l24 12v9L47 94 23 82zM133 73l24-12 24 12v9l-24 12-24-12z"/>
+    <path d="M23 73 47 61l24 12-24 12zM133 73l24-12 24 12-24 12z" fill="var(--tint)"/>
+  </g>
+  <g stroke="#09897f"><path d="m32 55 15-8 15 8v17l-15 8-15-8z" fill="#49c7b3"/><path d="m32 55 15 8 15-8-15-8z" fill="#b6f6e4"/><path d="M47 63v17"/></g>
+  <g stroke="#cf8319"><path d="m142 55 15-8 15 8v17l-15 8-15-8z" fill="#ffc364"/><path d="m142 55 15 8 15-8-15-8z" fill="#fff0bf"/><path d="M157 63v17"/></g>
+</svg>
