@@ -4,7 +4,22 @@
 
 **[在线阅读 22 篇论文讲解](https://anapalpitate.github.io/distributed-computing-exam/#01)**　[在线续读](https://anapalpitate.github.io/distributed-computing-exam/) · [离线入口](./index.html)
 
+**考前复习**　[搜索全课](https://anapalpitate.github.io/distributed-computing-exam/#search) · [22 篇速记](https://anapalpitate.github.io/distributed-computing-exam/#recap) · [12 组跨篇辨析](https://anapalpitate.github.io/distributed-computing-exam/#compare) · [模拟自测](https://anapalpitate.github.io/distributed-computing-exam/#exam) · [错题本](https://anapalpitate.github.io/distributed-computing-exam/#mistakes) · [备份与导入](https://anapalpitate.github.io/distributed-computing-exam/#backup)
+
 **离线直达**　[全部内容](./index.html#all) · [我的收藏](./index.html#favorites) · [模拟单选](./index.html#mock) · [课堂四题](./index.html#class) · [RPC 十步复述](./index.html#rpc) · [补充辨析](./index.html#extra)
+
+### 考前怎么练
+
+1. **快速查漏**　打开[速记](./index.html#recap)，先回答每篇的回忆问题，再展开核对。按 Ctrl + K 或 ⌘ + K [搜索全课](./index.html#search)，支持多个关键词、论文名和题号。个人笔记只在「笔记」分类里搜索。
+2. **区分相近机制**　打开[跨篇辨析](./index.html#compare)，如“信用限制的是包还是请求”。可以遮住对照，先自己判断，再展开依据，最后用「本组自测」换一道题验证。
+3. **整卷自测**　打开[自测](./index.html#exam)，从 113 道模拟题中跨专题抽取 22 道单选，再做 RPC 画图简答。单选按原选项顺序作答，交卷后统一核对。简答可用画板、文字或纸笔，交卷后对照原图和十步说明自行检查。简答不计入单选分数，抽题比例不代表真实命题分布。
+4. **有针对性地重练**　[错题本](./index.html#mistakes)收录最近一次核对或交卷时答错的单选题。重练正确后转到「已改对」。未答、未核对的题单独处理，旧选项不会被追溯判错。练习页也可按核对结果、来源、掌握和收藏组合筛题。
+
+一次保留一份未交卷草稿和最近一次答卷。中途关闭可从「自测」继续，开始另一份练习前会提示是否替换草稿。自测不改日常选项和手动掌握状态。
+
+从搜索结果、速记、辨析或答卷跳到正文时，可点对应条目上方的「返回」继续刚才的复习。复盘时还能直接收藏题目，或把本次答错和未答的单选题重新组成一组。
+
+### 按篇理解原理
 
 每篇都配有 **系统架构图** 和 **执行流程图**。先看架构图里的组件，再点「下一步」跟踪同一个例子。蓝色实线表示数据或处理，橙色虚线表示控制或反馈。切换两张图会保留当前步骤。点组件或流程箭头也能选步骤，手机可放大。
 
@@ -18,7 +33,9 @@
 
 **金色圆点**　知识点标题旁、题卡右上角和对应目录中的金点表示这条内容有笔记。清空笔记时金点同步消失。收藏、作答和掌握状态彼此独立。
 
-普通入口续读，带 `#` 的指定入口覆盖旧范围和筛选，保留收藏、笔记与掌握记录。数据仅在当前浏览器本地保存，换设备、文件路径或访问地址前请先导出笔记。笔记导出不包含收藏和答题记录。GitHub 仓库中的 HTML 文件页显示源码，在线阅读请用上方站点。[生成与检查](./scripts/README.md#reader)
+**带走学习记录**　打开「我的笔记」里的[学习记录备份与导入](./index.html#backup)，下载 JSON 文件。换设备或切换在线与离线版时可先预览再导入。只补缺项，本机已有记录优先。文件包含笔记原文、收藏、掌握、日常选项和单选核对记录，请自行保管。未交卷草稿、上次答卷、显示设置和阅读位置只留在原浏览器。导出 Markdown 仅包含笔记。
+
+普通入口续读。指定篇目、题号或题库入口会重设阅读范围和筛选，保留个人记录。GitHub 仓库中的 HTML 文件页显示源码，在线阅读请用上方站点。[生成与检查](./scripts/README.md#reader)
 
 ## 从哪里开始
 

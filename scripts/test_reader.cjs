@@ -1,5 +1,6 @@
 // Optional browser checks. Run from the repository root with playwright-core and Chrome.
 const {chromium} = require('playwright-core');
+const studyTools = require('./test_review_tools.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const http = require('node:http');
@@ -71,7 +72,9 @@ async function inventory(p,offline){
   assert.equal(data.toc,120);
   assert.equal(data.topics,108);
   assert.equal(data.marks,offline?1:0);
-  assert.equal(data.foreign.length,2);
+  // The two supplemental explanations cite the same sources as their classroom answers.
+  assert.equal(new Set(data.foreign).size,2);
+  assert.equal(data.foreign.length,offline?2:4);
   if(offline){
     assert.equal(data.pdf.filter(url=>url.includes('#page=')).length>=113,true);
     for(const url of data.pdf) assert.ok(fs.existsSync(new URL(url)),url);
@@ -526,7 +529,7 @@ async function upgrade(browser,url){
   const old=fs.readFileSync(process.argv[2]);
   await p.route(url,route=>route.fulfill({contentType:'text/html; charset=utf-8',body:old}),{times:1});
   await p.goto(url);
-  assert.equal(await p.locator('#favorites').count(),0);
+  const hasBookmarks=await p.locator('#favorites').count()>0;
   await p.click('#settings');
   for(const name of ['core','recap']) await p.click('[name='+name+'][value=hide]');
   await p.click('#displayForm .primary');
@@ -539,6 +542,7 @@ async function upgrade(browser,url){
   await p.click('[data-jump="01-q03"]');
   await p.check('[data-pick="01-q03"][value="D"]');
   await p.check('[data-mark="01-q03"]');
+  if(hasBookmarks) await p.click('[data-favorite="01-q03"]');
   await p.waitForTimeout(300);
   await p.reload();
   await p.waitForSelector('[aria-current][data-jump="01-q03"]');
@@ -548,6 +552,8 @@ async function upgrade(browser,url){
   assert.equal(await p.locator('.core[open]').count(),5);
   assert.ok(await p.isChecked('[data-mark="01-q03"]'));
   assert.ok(await p.isChecked('[data-pick="01-q03"][value="D"]'));
+  assert.equal(await p.locator('[data-favorite="01-q03"]').getAttribute('aria-pressed'),String(hasBookmarks));
+  assert.equal(await p.textContent('#mistakeCount'),'');
   await p.click('#notebook');
   await p.click('[data-find="01-k03"]');
   assert.equal(await p.inputValue('textarea'),'旧版笔记\n磁盘失联');
@@ -565,6 +571,8 @@ async function run(){
     await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
     const url='http://127.0.0.1:'+server.address().port+base;
     if(process.argv[2]) await upgrade(browser,url);
+    await studyTools(browser,pathToFileURL(file).href);
+    await studyTools(browser,url,true);
     await collections(browser,pathToFileURL(file).href);
     await collections(browser,url,true);
     await lessons(browser,pathToFileURL(file).href);

@@ -10,6 +10,13 @@
 </head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+  <symbol id="i-flash" viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-12h-7Z"/></symbol>
+  <symbol id="i-compare" viewBox="0 0 24 24"><path d="M3 7h17l-4-4m4 14H3l4 4M8 11V7m8 10v-4"/></symbol>
+  <symbol id="i-exam" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1" fill="white"/><path d="m9 13 2 2 4-5"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6M12 8v5m0 3v.3"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 22V4c6-5 9 4 15 0v10c-6 4-9-5-15 0"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v5l-4 2v-7Z"/></symbol>
@@ -46,6 +53,15 @@
     <button id="settings" aria-haspopup="dialog" aria-label="显示设置"><svg><use href="#i-settings"/></svg><span><span class="wide">显示</span>设置</span></button>
   </div>
 </header>
+<nav id="studyBar" aria-label="考前复习">
+  <button data-study="search" aria-label="搜索全课" aria-keyshortcuts="Control+k Meta+k" aria-haspopup="dialog">
+    <svg aria-hidden="true"><use href="#i-search"/></svg><span>搜索<span class="searchTail">全课知识点和题目</span></span><kbd>Ctrl K</kbd>
+  </button>
+  <button data-study="recap" aria-label="考前速记" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-flash"/></svg>速记</button>
+  <button data-study="compare" aria-label="跨篇辨析" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-compare"/></svg>辨析</button>
+  <button data-study="exam" aria-label="闭卷自测" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-exam"/></svg>自测</button>
+  <button data-study="mistakes" aria-label="错题本" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-repeat"/></svg>错题<span id="mistakeCount"></span></button>
+</nav>
 <button id="scrim" hidden aria-label="关闭目录" tabindex="-1"></button>
 <aside id="sidebar">
   <div class="stats">
@@ -68,6 +84,7 @@
 <div id="notice" role="status" hidden></div>
 <template id="art">{{ART}}</template>
 <script type="application/json" id="library">{{DATA}}</script>
+<script type="application/json" id="contrasts">{{CONTRASTS}}</script>
 <script>{{SCRIPT}}</script>
 </body>
 </html>

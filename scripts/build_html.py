@@ -227,13 +227,47 @@ def library(only=None):
     return dict(chapters=chapters, images=images)
 
 
+def contrasts(data, partial=False):
+    """Validate the new comparisons against the actual, stable knowledge point IDs."""
+    groups = json.loads(read(ROOT / "guides/contrasts.json"))
+    topics = {t["id"]: c["id"] for c in data["chapters"] for t in c["topics"]}
+    result, ids, covered = [], set(), set()
+    for group in groups:
+        key = group["id"]
+        fail(re.fullmatch("[a-z-]+", key) and key not in ids, f"辨析编号 {key} 异常")
+        ids.add(key)
+        fail(all(group[k].strip() for k in ("title", "ask", "answer")), f"辨析 {key} 缺题设或讲解")
+        rows = group["items"]
+        fail(len(rows) >= 2 and all(len(r) == 4 and all(v.strip() for v in r) for r in rows),
+             f"辨析 {key} 条目异常")
+        if partial and any(r[0] not in topics for r in rows):
+            continue
+        for tid, *_ in rows:
+            fail(tid in topics, f"辨析 {key} 引用了不存在的知识点 {tid}")
+            covered.add(topics[tid])
+        result.append(group)
+    if not partial:
+        missing = {c["id"] for c in data["chapters"] if c.get("file")} - covered
+        fail(not missing, f"辨析未覆盖 {sorted(missing)}")
+    return result
+
+
+def encode_data(data):
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")
+
+
 def build_html(only=None):
     parts = {k: read(READER / name) for k, name in
              [("STYLE", "style.css"), ("SCRIPT", "reader.js"), ("ART", "chapter.svg")]}
-    parts["STYLE"] += "\n" + read(READER / "diagrams.css")
-    fail(parts["SCRIPT"].count("// INSERT DIAGRAMS") == 1, "缺少图解脚本入口")
-    parts["SCRIPT"] = parts["SCRIPT"].replace("// INSERT DIAGRAMS", read(READER / "diagrams.js"))
-    parts["DATA"] = json.dumps(library(only), ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")
+    for name in ("diagrams", "study", "exam"):
+        parts["STYLE"] += "\n" + read(READER / f"{name}.css")
+    for name in ("diagrams", "study", "exam", "records"):
+        marker = "// INSERT " + name.upper()
+        fail(parts["SCRIPT"].count(marker) == 1, f"缺少 {name} 脚本入口")
+        parts["SCRIPT"] = parts["SCRIPT"].replace(marker, read(READER / f"{name}.js"))
+    data = library(only)
+    parts["DATA"] = encode_data(data)
+    parts["CONTRASTS"] = encode_data(contrasts(data, partial=bool(only)))
     return re.sub(r"{{(\w+)}}", lambda m: parts[m[1]], read(READER / "template.html"))
 
 

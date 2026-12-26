@@ -48,7 +48,22 @@ def check():
     fail(len(names) == 22 and names == [c["file"] for c in papers], "论文目录不符")
     routes = re.findall(r"\]\(\./index.html#([^)]+)\)", read(ROOT / "README.md"))
     expected = {c["id"] for c in papers} | {f"group-{i}" for i in range(1, 6)}
-    fail(set(routes) == expected | {"all", "mock", "class", "rpc", "extra", "favorites"}, "README 入口不全")
+    tools = {"search", "recap", "compare", "exam", "mistakes"}
+    fail(set(routes) == expected | tools | {"all", "mock", "class", "rpc", "extra", "favorites", "backup"},
+         "README 入口不全")
+    fail(set(re.findall(r'<button data-study="([a-z]+)"', page)) == tools, "复习工具入口不全")
+    groups = json.loads(re.search(r'id="contrasts">(.*?)</script>', page, re.DOTALL)[1])
+    fail(groups == json.loads(read(ROOT / "guides/contrasts.json")) and len(groups) == 12, "跨篇辨析数据不符")
+    topics = {t["id"]: t for c in chapters for t in c["topics"]}
+    used = set()
+    for group in groups:
+        ids = [row[0] for row in group["items"]]
+        fail(len(ids) == len(set(ids)) and all(k in topics for k in ids), group["id"] + " 辨析关联异常")
+        used.update(ids)
+        fail(all(topics[k].get("lesson") or any(q.get("analysis") for q in topics[k]["questions"])
+                 for k in ids), group["id"] + " 缺可回看的依据")
+        fail(any(q.get("choices") for k in ids for q in topics[k]["questions"]), group["id"] + " 本组无练习")
+    fail(all(any(t["id"] in used for t in c["topics"]) for c in papers), "有论文未参与跨篇辨析")
     fail(sum(len(c["topics"]) for c in papers) == 105, "知识点总数异常")
     total = 0
     for c in papers:
@@ -101,7 +116,7 @@ def check():
     for i in (1, 2):
         q = extra[f"more-q{i:02}"]
         fail(q["name"] in related and plain(q["answer"]) in related, q["id"])
-    print(f"{len(papers)} guides, {sum(len(c['topics']) for c in papers)} topics, "
+    print(f"{len(groups)} comparisons, {len(papers)} guides, {sum(len(c['topics']) for c in papers)} topics, "
           f"{total} mock questions, {len(extra)} classroom and extension exercises matched.")
 
 

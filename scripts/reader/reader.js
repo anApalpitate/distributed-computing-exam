@@ -25,6 +25,7 @@ const types = {recap:'考前速记', core:'核心知识', explain:'详解与实�
 const defaults = Object.fromEntries(Object.keys(types).map(k => [k,
   ['recap','core','explain','map','prompt'].includes(k) ? 'open' : 'fold']));
 const states = {all:'全部', todo:'未掌握', done:'已掌握'};
+const outcomes = {all:'不限',wrong:'上次答错',right:'上次答对',unseen:'未核对'};
 const sources = {all:'全部题目', mock:'模拟单选', class:'课堂单选', rpc:'RPC 简答', extra:'补充辨析'};
 const groups = [...new Set(chapters.map(c=>c.group))];
 const inGroup = group=>chapters.filter(c=>c.group===group).map(c=>c.id);
@@ -46,7 +47,7 @@ const reader = $('reader'), paper = $('paper'), nav = $('toc'), panel = $('panel
 // 手机目录是临时抽屉，独立于电脑端已保存的收起状态。
 const compact = matchMedia('(max-width:800px), (max-width:960px) and (pointer:coarse)');
 let drawerOpen = false;
-let state = {ids:[keys[0]], status:'all', source:'all', collection:'all', marks:{}, prefs:{}, places:{}, collapsed:false};
+let state = {ids:[keys[0]], status:'all', source:'all', collection:'all', outcome:'all', marks:{}, prefs:{}, places:{}, collapsed:false};
 function storageWarning(){
   $('notice').hidden=false;
   $('notice').textContent='当前浏览器无法保存进度或收藏，关闭页面前请留意。';
@@ -65,10 +66,11 @@ function preferenceKey(){ return state.ids.length === 1 ? state.ids[0] : 'multi'
 let fullReading=false;
 function options(){ return {...defaults, ...state.prefs[preferenceKey()],
   ...(fullReading?{core:'open',explain:'open',map:'open',recap:'open'}:{})}; }
-function filtered(){ return state.source !== 'all' || state.status !== 'all' || state.collection==='saved'; }
-function clearFilters(){ state.status=state.source=state.collection='all'; }
+function filtered(){ return state.source !== 'all' || state.status !== 'all' || state.collection==='saved' || state.outcome!=='all'; }
+function clearFilters(){ state.status=state.source=state.collection=state.outcome='all'; }
 function inPool(q){
-  return (state.collection!=='saved' || favorites.has(q.id)) && (state.source==='all' || state.source===q.source);
+  return (state.collection!=='saved' || favorites.has(q.id)) && (state.source==='all' || state.source===q.source)
+    && (state.outcome==='all' || examRoom.outcome(q)===state.outcome);
 }
 function matches(q){
   return inPool(q) && (state.status==='all' || Boolean(state.marks[q.id])===(state.status==='done'));
@@ -167,6 +169,9 @@ function lessonStart(c){
 }
 function lessonBody(t){
   const title=`<span class="knum">${t.step||t.num}</span>${esc(t.label||t.name)}${noteDot(t.id)}`;
+  if(!state.drill && owner.get(t.id)==='more'){
+    return `<h2>${title}</h2>`+fragment(t.id+'-supplement',icon('book')+'课堂延伸与依据','explain',studyDesk.supplement(t));
+  }
   if(!t.lesson || state.drill) return `<h2>${title}</h2>`;
   const core=fragment(t.id+'-core',title,'core',t.lesson) || `<h2>${title}</h2>`;
   const notes=t.blocks.map(([kind,text],i)=>fragment(t.id+'-'+i,
@@ -190,7 +195,8 @@ function recapEnd(c){
     ${fragment(c.id+'-recap',icon('bulb')+'考前速记','recap',c.intro)}
     <p>${esc(c.recall)}</p>
     <div class="readingTools"><button data-recite="${c.id}">${icon('bulb')}闭卷复述</button>
-    <button data-drill="${c.id}">开始练习 ${icon('arrow')}</button></div></section>`;
+    <button data-drill="${c.id}">开始练习 ${icon('arrow')}</button>
+    ${studyDesk.compareButton(c.id)}</div></section>`;
 }
 function recite(id){
   const c=chapters.find(c=>c.id===id);
@@ -238,6 +244,7 @@ function chapter(c){
         ${$('art').innerHTML}
       </div>
       ${lessonStart(c)}
+      ${c.id==='rpc'?`<div class="readingTools"><button data-rpc-practice>${icon('note')}闭卷默画与十步自核</button></div>`:''}
       ${fragment(c.id+'-ref',icon('book')+'原文出处','ref',c.citation)}
     </div>
     ${c.topics.map(topic).join('')}
@@ -395,10 +402,12 @@ function draw(point=null, refresh=true, revealPrompt=false){
     state.ids.length===keys.length?'全部内容':group||`自选 ${state.ids.length} 篇`;
   $('badge').textContent=filtered()?String(num):'';
   $('filter').classList.toggle('selected',filtered());
-  const hint=[state.collection==='saved'?'只看收藏':'',state.status!=='all'?states[state.status]:'',state.source!=='all'?sources[state.source]:''].filter(Boolean);
+  const hint=[state.collection==='saved'?'只看收藏':'',state.outcome!=='all'?outcomes[state.outcome]:'',
+    state.status!=='all'?states[state.status]:'',state.source!=='all'?sources[state.source]:''].filter(Boolean);
   const bar=filtered()?`<div class="filterBar"><b>${hint.join(' · ')}　${num} 题</b>
     <button data-refresh>重新筛选</button><button data-reset>清除筛选</button></div>`:'';
-  const mode=state.drill?'<div class="drillBar">练习中 <button data-full="">返回论文讲解</button></div>':'';
+  const mode=state.drill?`<div class="drillBar">练习中 <button data-full="">返回论文讲解</button>
+    ${visible.flatMap(questions).some(q=>q.choices)?'<button data-quiz-range>闭卷练这组</button>':''}</div>`:'';
   paper.innerHTML=mode+bar+visible.map(chapter).join('')+(num?'':`<div class="empty"><h2>没有符合条件的习题</h2><p>试试其他题目来源，或切换到全部内容。</p><p><button data-widen>在全部内容中筛选</button></p></div>`);
   all('.walk',paper).forEach(paintWalk);
   all('article',paper).forEach(linkSources);
@@ -430,7 +439,7 @@ function dialog(name,title,html){
   panel.className=name;
   $('panelTitle').textContent=title;
   $('options').innerHTML=html;
-  panel.showModal();
+  if(!panel.open) panel.showModal();
   $('options').scrollTop=0;
 }
 function footer(actions){
@@ -495,10 +504,11 @@ function showNotebook(){
       `<button class="noteEntry" data-find="${o.id}"><b>${esc(noteTitle(o))}</b>
        <span>${esc(notes.get(o.id))}</span></button>`).join('');
   }).join('');
-  dialog('notesPanel','我的笔记',groups?
-    `<p class="hint">共 ${notes.size} 条 · 点击笔记回到原文。清空内容即可删除。</p>
-     ${groups}${footer('<button id="exportNotes">导出全部笔记 (.md)</button>')}`:
-    '<p class="hint">还没有笔记。在知识点或习题旁点击「写笔记」，记录你的想法。</p>');
+  const tools=`<div class="recordTools"><button data-backup>学习记录备份与导入 ${icon('arrow')}</button>
+    ${groups?'<button id="exportNotes">导出笔记 (.md)</button>':''}</div>`;
+  dialog('notesPanel','我的笔记',tools+(groups?
+    `<p class="hint">共 ${notes.size} 条 · 点击笔记回到原文。清空内容即可删除。</p>${groups}`:
+    '<p class="hint">还没有笔记。在知识点或习题旁点击「写笔记」，记录你的想法。</p>'));
 }
 function exportNotes(){
   const lines=['# 分布式计算系统 · 我的笔记'];
@@ -524,7 +534,7 @@ function goToItem(id){
     clearFilters();
     state.drill=false;
     fullReading=false;
-    draw(null,true,revealPrompt);
+    draw(null,true,byId.has(id));
   }
   jump(id);
 }
@@ -536,8 +546,7 @@ function setFavorite(id,on){
   if(on) favorites.add(id);
   else favorites.delete(id);
   // 与勾选掌握一样，保留筛选快照及题卡内已展开的解析、笔记和焦点。
-  const button=$(id)?.querySelector('[data-favorite]');
-  if(button){
+  for(const button of all(`[data-favorite="${id}"]`)){
     button.setAttribute('aria-pressed',String(on));
     button.querySelector('span').textContent=on?'已收藏':'收藏';
   }
@@ -591,6 +600,7 @@ function chooseFilter(){
         <option value="all">全部内容</option>${groups.map((g,i)=>`<option value="${i}">${esc(g)}</option>`).join('')}</select></fieldset>
     <fieldset><legend>收藏</legend>${radios('collection',{all:'不限',saved:'只看收藏'})}</fieldset>
     <fieldset><legend>掌握情况</legend>${radios('status',states)}</fieldset>
+    <fieldset><legend>单选核对结果</legend>${radios('outcome',outcomes)}</fieldset>
     <fieldset><legend>题目来源</legend>${radios('source',sources)}</fieldset>
     ${footer('<button type="button" data-reset>清除筛选</button><button class="primary">应用筛选</button>')}</form>`);
 }
@@ -643,6 +653,7 @@ function selected(){
 }
 panel.addEventListener('submit',e=>{
   e.preventDefault();
+  if(!['displayForm','filterForm'].includes(e.target.id)) return;
   const data=Object.fromEntries(new FormData(e.target));
   if(e.target.id==='displayForm') applyPrefs(data);
   else {
@@ -652,6 +663,7 @@ panel.addEventListener('submit',e=>{
     state.source=data.source;
     state.status=data.status;
     state.collection=data.collection;
+    state.outcome=data.outcome;
     panel.close();
     draw();
   }
@@ -664,6 +676,7 @@ panel.addEventListener('click',e=>{
     return;
   }
   if(btn.closest('.walk') && panel.contains(btn)) return;
+  if(btn.dataset.favorite){ toggleFavorite(btn.dataset.favorite); return; }
   if(btn.id==='close') panel.close();
   else if(btn.dataset.reread) reread(btn.dataset.reread);
   else if(btn.hasAttribute('data-back')){
@@ -773,7 +786,10 @@ paper.addEventListener('click',e=>{
   const btn=e.target.closest('button');
   if(!btn) return;
   if(btn.closest('.walk')) return;
-  if(btn.dataset.trace) traceTopic(btn.dataset.trace);
+  if(btn.hasAttribute('data-quiz-range')) examRoom.practiceVisible();
+  else if(btn.hasAttribute('data-rpc-practice')) examRoom.rpc();
+  else if(btn.dataset.cross) studyDesk.open('compare',btn.dataset.cross);
+  else if(btn.dataset.trace) traceTopic(btn.dataset.trace);
   else if(btn.dataset.recite) recite(btn.dataset.recite);
   else if(btn.hasAttribute('data-full')){
     remember();
@@ -794,6 +810,7 @@ paper.addEventListener('click',e=>{
   }else if(btn.dataset.check){
     const id=btn.dataset.check;
     if(!picks[id]) return;
+    if(!checked.has(id)) examRoom.record([[id,picks[id]]]);
     checked.add(id);
     renderResult(id);
     const review=$(id).querySelector('.review');
@@ -838,16 +855,26 @@ function visit(key){
   state.source=route.source||'all';
   state.status='all';
   state.collection=route.collection||'all';
+  state.outcome='all';
   draw(null,true,key==='favorites');
   if(route.point) jump(route.point);
   remember();
   return true;
 }
+// INSERT EXAM
+// INSERT RECORDS
+// INSERT STUDY
 function openRoute(){
   const key=location.hash.slice(1);
-  if(!visit(key)) return false;
+  if(studyDesk.handles(key)){
+    if(!anchors.length) resumeReading();
+    studyDesk.open(key);
+  }else if(!visit(key)) return false;
   history.replaceState(null,'',location.href.split('#')[0]);
   return true;
 }
 window.addEventListener('hashchange',openRoute);
-if(!openRoute()) draw(state.places[(state.drill?'practice:':'')+state.ids.join(',')]);
+function resumeReading(){
+  draw(state.places[(state.drill?'practice:':'')+state.ids.join(',')]);
+}
+if(!openRoute()) resumeReading();

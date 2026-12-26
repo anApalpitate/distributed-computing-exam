@@ -1,0 +1,432 @@
+// An isolated answer sheet never reads regular practice picks or changes manual mastery.
+const examRoom=(()=>{
+  const graded=bank.filter(q=>q.choices);
+  const mocks=graded.filter(q=>q.source==='mock');
+  const rpcQ=byId.get('rpc-q01');
+  const chapterOf=q=>chapters.find(c=>c.id===owner.get(q.id));
+  const topicOf=q=>chapterOf(q).topics.find(t=>t.questions.some(x=>x.id===q.id));
+  const historyKey=storeKey+'.attempt.';
+  const sheetKey=storeKey+'.sheet.v1', reportKey=storeKey+'.report.v1';
+  const attempts=new Map();
+  const isChoice=(id,value)=>typeof value==='string'&&!!byId.get(id)?.choices?.[value]&&/^[A-D]$/.test(value);
+  function readLocal(key){
+    try { return JSON.parse(localStorage.getItem(key)||'null'); }
+    catch { return null; }
+  }
+  function writeLocal(key,value){
+    try {
+      if(value===null) localStorage.removeItem(key);
+      else localStorage.setItem(key,JSON.stringify(value));
+      return true;
+    }catch{
+      storageWarning();
+      return false;
+    }
+  }
+  function readAttempt(id){
+    const a=readLocal(historyKey+id);
+    if(a&&isChoice(id,a.pick)&&Number.isSafeInteger(a.errors)&&a.errors>=0) attempts.set(id,a);
+    else attempts.delete(id);
+  }
+  for(const q of graded) readAttempt(q.id);
+  function outcome(q){
+    if(!q.choices) return 'manual';
+    const a=attempts.get(q.id);
+    return !a?'unseen':a.pick===q.correct?'right':'wrong';
+  }
+  const wrong=()=>graded.filter(q=>outcome(q)==='wrong');
+  const untried=()=>graded.filter(q=>outcome(q)==='unseen');
+  function updateTotal(){
+    const n=wrong().length;
+    $('mistakeCount').textContent=n||'';
+    $('mistakeCount').parentElement.setAttribute('aria-label',`错题本，${n} 题待订正`);
+  }
+  updateTotal();
+  function record(entries){
+    for(const [id,pick] of entries){
+      if(!isChoice(id,pick)) continue;
+      const errors=(attempts.get(id)?.errors||0)+Number(byId.get(id).correct!==pick);
+      const entry={pick,errors};
+      attempts.set(id,entry);
+      writeLocal(historyKey+id,entry);
+    }
+    updateTotal();
+  }
+  window.addEventListener('storage',e=>{
+    if(e.key?.startsWith(historyKey)){
+      readAttempt(e.key.slice(historyKey.length));
+      updateTotal();
+    }
+  });
+  const fmt=i=>String(i).padStart(2,'0');
+  const visibleChoices=()=>visible.flatMap(questions).filter(q=>q.choices);
+  const bookmarked=()=>graded.filter(q=>favorites.has(q.id));
+  function shuffled(items){
+    const result=items.slice();
+    for(let i=result.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [result[i],result[j]]=[result[j],result[i]];
+    }
+    return result;
+  }
+  // Cover topics without assuming a one-to-one paper/question distribution.
+  function sample(count){
+    const bundles=shuffled(groups).map(name=>{
+      const rows=mocks.filter(q=>chapterOf(q).group===name);
+      return shuffled(rows).sort((a,b)=>Number(outcome(a)==='unseen')-Number(outcome(b)==='unseen'));
+    });
+    const list=[];
+    while(list.length<count && bundles.some(b=>b.length)){
+      for(const bucket of bundles) if(bucket.length && list.length<count) list.push(bucket.pop());
+    }
+    return shuffled(list);
+  }
+  function readSheet(key){
+    const sheet=readLocal(key);
+    if(!sheet || !Array.isArray(sheet.ids) || !sheet.ids.length || typeof sheet.title!=='string' ||
+      new Set(sheet.ids).size!==sheet.ids.length || !sheet.ids.every(id=>byId.get(id)?.choices||id===rpcQ?.id)) return null;
+    if(!Number.isInteger(sheet.index)||sheet.index<0||sheet.index>=sheet.ids.length) sheet.index=0;
+    sheet.picks=Object.fromEntries(sheet.ids.filter(id=>isChoice(id,sheet.picks?.[id])).map(id=>[id,sheet.picks[id]]));
+    sheet.flags=Array.isArray(sheet.flags)?sheet.flags.filter(id=>sheet.ids.includes(id)):[];
+    sheet.text=typeof sheet.text==='string'?sheet.text:'';
+    sheet.ink=Array.isArray(sheet.ink)?sheet.ink.filter(s=>Array.isArray(s)&&[0,1,2].includes(s[0])&&
+      typeof s[1]==='string'&&/^[0-9, ]+$/.test(s[1])):[];
+    sheet.steps=Array.isArray(sheet.steps)?[...new Set(sheet.steps.filter(i=>Number.isInteger(i)&&i>=0&&i<10))]:[];
+    return sheet;
+  }
+  let draft=readSheet(sheetKey), report=readSheet(reportKey), pending=null, pen=0, failedSave=false;
+  const done=(s,id)=>id===rpcQ?.id?!!(s.onPaper||s.text.trim()||s.ink.length):!!s.picks[id];
+  const answered=s=>s.ids.filter(id=>done(s,id)).length;
+  const response=(s,id)=>!s.picks[id]?'blank':s.picks[id]===byId.get(id).correct?'correct':'incorrect';
+  function persist(){
+    failedSave=!writeLocal(sheetKey,draft);
+    if($('draftStatus')) $('draftStatus').textContent=failedSave?'未能保存，请勿刷新':'本机续答';
+  }
+  function show(title,html,extra=''){
+    dialog('studyPanel examPanel '+extra,title,html);
+  }
+  function entry(type,title,hint,n,ico){
+    return `<button class="examEntry" data-start="${type}" ${n?'':'disabled'}>
+      ${icon(ico)}<span><strong>${esc(title)}</strong><small>${esc(hint)}</small></span>${icon('arrow')}</button>`;
+  }
+  function home(){
+    pending=null;
+    const list=visibleChoices(), fav=bookmarked(), mistakes=wrong();
+    const full=!!rpcQ&&mocks.length>=22;
+    show('闭卷自测',`${draft?`<div class="resumeBox"><div><strong>${esc(draft.title)}</strong>
+      <small>已作答 ${answered(draft)} / ${draft.ids.length} · 保留了原题序和标记</small></div>
+      <button class="studyPrimary" data-test="resume">继续作答 ${icon('arrow')}</button></div>`:''}
+      ${report?`<button class="lastReport" data-test="report">${icon('file')} 查看上次结果 · ${esc(report.title)} ${icon('arrow')}</button>`:''}
+      ${full?`<button class="fullExam" data-start="full"><span class="examLabel">${icon('exam')} 期末模拟卷</span>
+        <strong>22 道单选 <em>＋</em> RPC 画图简答</strong><span>从 ${mocks.length} 道模拟题里跨专题抽取，简答对照十步自核。</span>
+        <b>开始模拟 ${icon('arrow')}</b></button>`:''}
+      <div class="examMenu">
+      ${entry('quick','随机 10 题','跨专题，优先练未核对的题',mocks.length,'flash')}
+      ${entry('range','当前范围',`沿用当前篇目和筛选 · ${list.length} 道单选`,list.length,'layers')}
+      ${entry('wrong','错题重练',`上次答错 · ${mistakes.length} 道单选`,mistakes.length,'repeat')}
+      ${entry('saved','收藏重练',`全课收藏 · ${fav.length} 道单选`,fav.length,'bookmark')}
+      ${rpcQ?entry('rpc','RPC 十步默画','手绘流程或在纸上作答，按步骤自核',1,'map'):''}
+      </div>
+      <p class="studyHint">只随机题序，保留原选项。交卷前不显示答案，不带入日常练习的选项。模拟卷用于练习，不预测真题分布。</p>`,'examMenuPanel');
+  }
+  function askStart(items,title){
+    const ids=[...new Set(items.map(q=>q.id))];
+    if(!ids.length) return home();
+    pending={ids,title,index:0,picks:{},flags:[],text:'',ink:[],onPaper:false,steps:[]};
+    if(!draft) return start();
+    show('已有未交卷的练习',`<div class="examConfirm"><h3>${esc(draft.title)} · 已答 ${answered(draft)} / ${draft.ids.length}</h3>
+      <p>开始「${esc(title)}」会替换当前草稿。收藏、笔记和已核对的结果都会保留。</p>
+      <div class="studyRow"><button class="studySoft" data-test="replace">替换草稿并开始</button>
+      <button class="studyPrimary" data-test="resume">继续原卷</button></div></div>`);
+  }
+  function start(){
+    draft=pending; pending=null; pen=0;
+    persist(); renderItem();
+  }
+  function fromGroup(list,title){
+    askStart(shuffled(list.filter(q=>q.choices)),title);
+  }
+  const practiceVisible=()=>fromGroup(visibleChoices(),'当前范围自测');
+  const rpc=()=>rpcQ&&askStart([rpcQ],'RPC 十步默画');
+  function choose(type){
+    if(type==='full') askStart([...sample(22),rpcQ],'期末模拟卷');
+    else if(type==='quick') askStart(sample(10),'随机练习');
+    else if(type==='range') practiceVisible();
+    else if(type==='wrong') fromGroup(wrong(),'错题重练');
+    else if(type==='saved') fromGroup(bookmarked(),'收藏重练');
+    else if(type==='rpc') rpc();
+  }
+
+  const colors=['#254dbe','#ba5217','#202f45'];
+  function sheetInk(s){
+    return s.ink.map(([color,points])=>`<polyline stroke="${colors[color]}" points="${points}"/>`).join('');
+  }
+  function board(s,editable){
+    return `<svg class="rpcBoard" viewBox="0 0 760 410" role="img"
+      aria-label="${editable?'在画板上用手指、笔或鼠标绘制 RPC 调用与返回过程，也可在下方文字作答':'你的 RPC 流程图'}"
+      ${editable?'id="rpcPad"':''}>${sheetInk(s)}</svg>`;
+  }
+  function rpcPrompt(){
+    return `<div class="rpcTools">
+      <div class="penGroup" aria-label="画笔">${['蓝笔','橙笔','黑笔'].map((name,i)=>`<button class="pen"
+        style="--pen:${colors[i]}" data-pen="${i}" aria-pressed="${i===pen}">${name}</button>`).join('')}</div>
+      <button data-test="undo" ${draft.ink.length?'':'disabled'}>${icon('repeat')}撤销</button>
+      </div>${board(draft,true)}
+      <label class="rpcPrompt">写下每一步的执行方和操作
+        <textarea id="rpcText" rows="5" maxlength="6000" placeholder="每行写一步，也可以在纸上完成。">${esc(draft.text)}</textarea>
+      </label>
+      <label class="paperDone"><input type="checkbox" id="onPaper" ${draft.onPaper?'checked':''}>我已在纸上作答</label>`;
+  }
+  function enableDrawing(){
+    const svg=$('rpcPad');
+    let line, pointer=null, last;
+    function point(e){
+      const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+      return [Math.max(0,Math.min(760,Math.round(p.x))),Math.max(0,Math.min(410,Math.round(p.y)))];
+    }
+    function finish(e){
+      if(pointer!==e.pointerId) return;
+      pointer=null;
+      draft.ink.push([pen,line.getAttribute('points')]);
+      panel.querySelector('[data-test=undo]').disabled=false;
+      updateSheet();
+    }
+    svg.onpointerdown=e=>{
+      if(pointer!==null||e.button!==0) return;
+      e.preventDefault();
+      pointer=e.pointerId; svg.setPointerCapture(pointer);
+      last=point(e);
+      line=document.createElementNS('http://www.w3.org/2000/svg','polyline');
+      line.setAttribute('stroke',colors[pen]);
+      line.setAttribute('points',last+' '+last);
+      svg.append(line);
+    };
+    svg.onpointermove=e=>{
+      if(pointer!==e.pointerId) return;
+      const pos=point(e);
+      if(Math.hypot(pos[0]-last[0],pos[1]-last[1])<2) return;
+      line.setAttribute('points',line.getAttribute('points')+' '+pos); last=pos;
+    };
+    svg.onpointerup=svg.onpointercancel=svg.onlostpointercapture=finish;
+    $('rpcText').oninput=e=>{ draft.text=e.target.value; updateSheet(); };
+    $('onPaper').onchange=e=>{ draft.onPaper=e.target.checked; updateSheet(); };
+  }
+  function answerGrid(s){
+    return `<div class="answerGrid">${s.ids.map((id,i)=>{
+      const flag=s.flags.includes(id), text=byId.get(id).choices?fmt(i+1):'简答';
+      return `<button data-index="${i}" aria-label="第 ${i+1} 题，${done(s,id)?'已答':'未答'}${flag?'，待回看':''}"
+        class="${done(s,id)?'filled':''} ${flag?'flagged':''}" ${s.index===i?'aria-current="step"':''}>${text}</button>`;
+    }).join('')}</div>`;
+  }
+  function updateSheet(){
+    persist();
+    const id=draft.ids[draft.index], flagged=draft.flags.includes(id);
+    $('flagCurrent').setAttribute('aria-pressed',String(flagged));
+    $('flagCurrent').lastElementChild.textContent=flagged?'已标记':'待回看';
+    $('answerTray').innerHTML=answerGrid(draft);
+    $('sheetProgress').textContent=`已答 ${answered(draft)} / ${draft.ids.length}`;
+    $('sheetMeter').value=answered(draft);
+  }
+  function renderItem(){
+    if(!draft) return home();
+    pending=null;
+    const {ids,index}=draft, id=ids[index], q=byId.get(id);
+    const needContext=q.source==='mock'&&/论文|原文|文中|图 \d|两款设备|该超节点|提交等待|排队持续|总信用|同一任务的|TF32/.test(q.name);
+    const subject=needContext?`<span class="sourceContext">题设来自 ${esc(chapterOf(q).name)}</span>`:'';
+    const choiceHtml=q.choices?`<div class="choices examChoices" role="radiogroup" aria-label="第 ${index+1} 题">
+      ${Object.entries(q.choices).map(([key,text])=>`<label><input type="radio" name="sheetPick" value="${key}" ${draft.picks[id]===key?'checked':''}>
+      <b>${key}</b><span>${esc(text)}</span></label>`).join('')}</div>`:rpcPrompt();
+    const single=ids.length===1, last=index===ids.length-1;
+    const grid=`<details class="sheetTray" ${compact.matches?'':'open'}><summary>答题卡
+      <span>蓝底已答 · 橙点待回看</span>${icon('down')}</summary><div id="answerTray"></div></details>`;
+    show(draft.title,`<div class="sheetLine"><strong id="sheetProgress"></strong>
+        <progress id="sheetMeter" aria-label="作答进度" value="0" max="${ids.length}"></progress>
+        <small id="draftStatus">本机续答</small></div>
+      <section class="testItem"><div class="studyRow"><b>${fmt(index+1)} / ${fmt(ids.length)}　${q.choices?'单选':'画图简答'}</b>
+        ${subject}<button id="flagCurrent" data-test="flag">${icon('flag')}<span></span></button></div>
+        <h3 tabindex="-1" id="sheetPrompt">${esc(q.name)}</h3>
+        ${q.hint?`<p class="hint">${esc(q.hint)}</p>`:''}
+        ${choiceHtml}
+      </section>
+      <div class="studyRow sheetNav">
+        ${single?'':`<button data-test="prev" class="studySoft" ${index?'':'disabled'}>${icon('left')}上一题</button>`}
+        <button data-test="confirm" class="${last?'studyPrimary':'studyLink'}">${last&&!q.choices?'交卷并自核':'交卷'}</button>
+        ${last?'':`<button class="studyPrimary" data-test="next">下一题 ${icon('arrow')}</button>`}
+      </div>${grid}
+      <p class="studyHint">关闭后可在「自测」中继续。交卷后才会记录单选结果，手动掌握和日常选项保持不变。</p>`,'takingTest');
+    if(!q.choices) enableDrawing();
+    updateSheet();
+    $('sheetPrompt').focus({preventScroll:true});
+  }
+  function move(index){
+    if(!draft||!draft.ids[index]) return;
+    draft.index=index;
+    renderItem();
+  }
+  function confirm(){
+    const missing=draft.ids.filter(id=>!done(draft,id));
+    const flag=draft.ids.findIndex(id=>draft.flags.includes(id));
+    const hasRpc=draft.ids.some(id=>byId.get(id).source==='rpc');
+    show('交卷前检查',`<div class="examConfirm">
+      <h3>已答 ${answered(draft)} / ${draft.ids.length} 题</h3>
+      <p>${missing.length?`还有 ${missing.length} 题没作答。未答题会单列，不计入错题本。`:'已全部作答。'}
+      ${draft.flags.length?`有 ${draft.flags.length} 题标为待回看。`:''}${hasRpc?'RPC 简答按十步自核，不参与单选计分。':''}</p>
+      ${answerGrid(draft)}
+      <p class="studyHint">交卷后保留本次答卷供复盘，替换上一次答卷。错题记录按最近一次实际核对更新。</p>
+      <div class="studyRow">${missing.length?`<button class="studySoft" data-index="${draft.ids.indexOf(missing[0])}">去补答</button>`:''}
+      ${flag>=0?`<button class="studySoft" data-index="${flag}">看标记题</button>`:''}
+      <button class="studyLink" data-test="resume">返回作答</button>
+      <button class="studyPrimary" data-test="submit">确认交卷</button></div></div>`);
+  }
+
+  function rpcReview(){
+    // Derive all ten checkpoints from the checked classroom answer.
+    const table=document.createElement('template');
+    table.innerHTML=rpcQ.answer;
+    const steps=all('tbody tr',table.content).map(tr=>all('td',tr).map(td=>td.textContent));
+    return `<section class="rpcReview">
+      <h3>RPC 简答 · 对照自核</h3>
+      <p class="studyHint">${done(report,rpcQ.id)?'先检查自己画的角色、箭头方向和次序。':'本次未作答，可先在纸上完成。'}每一步都能独立说明后再打勾。</p>
+      ${report.ink.length||report.text?`<details class="myDrawing"><summary>查看我的作答 ${icon('down')}</summary>
+        ${report.ink.length?board(report,false):''}<p>${esc(report.text)}</p></details>`:''}
+      <details class="rpcKey"><summary>展开流程图与十步说明 <b id="rpcProgress">${report.steps.length} / ${steps.length}</b>${icon('down')}</summary>
+      <div class="diagramKey" tabindex="0"><button data-test="zoom" aria-pressed="false" aria-label="放大 RPC 流程图"><img src="${images.rpc}" alt="${esc(rpcQ.figure)}"></button></div>
+      <small class="rpcZoomHint">点击流程图可放大，再次点击缩回。放大后可横向滑动。</small>
+      <p class="studyHint">${esc(table.content.querySelector('p').textContent)}　${esc(table.content.querySelector('p:last-child').textContent)}</p>
+      ${steps.map(([n,who,what],i)=>`<label class="rpcStep"><input type="checkbox" data-rpc-step="${i}" ${report.steps.includes(i)?'checked':''}>
+        <b>${n}</b><span><strong>${esc(who)}</strong>${esc(what)}</span></label>`).join('')}
+      </details><div class="studyRow">${favoriteButton(rpcQ)}<button class="studyLink" data-start="rpc">再默画一次</button>
+        <button class="studyLink" data-locate="${rpcQ.id}">回到原题 ${icon('arrow')}</button></div></section>`;
+  }
+  const resultLabels={correct:'答对',incorrect:'答错',blank:'未答'};
+  function solution(id,i){
+    const q=byId.get(id), status=response(report,id), pick=report.picks[id];
+    return `<details class="solution ${status}" data-result="${id}">
+      <summary><span class="graded">${fmt(i+1)}　${resultLabels[status]}</span>
+      <span>${esc(q.name)}${report.flags.includes(id)?icon('flag'):''}${noteDot(id)}</span>${icon('down')}</summary>
+      <div class="solutionBody"><b>${esc(chapterName(chapterOf(q)))} · ${esc(q.num)}</b>
+      ${q.hint?`<p class="hint">${esc(q.hint)}</p>`:''}
+      ${Object.entries(q.choices).map(([k,text])=>`<div class="reviewChoice ${k===q.correct?'key':k===pick?'picked':''}">
+        <b>${k}</b><span>${esc(text)}</span><small>${k===q.correct?(pick===k?'已选 · 正确':'正确答案'):k===pick?'你的选择':''}</small></div>`).join('')}
+      <div class="copy">${q.analysis}</div>
+      <div class="studyRow">${favoriteButton(q)}
+      <button class="studyLink" data-locate="${topicOf(q).id}">回看原理 ${icon('arrow')}</button>
+      <button class="studyLink" data-locate="${q.id}">原题与笔记</button></div></div></details>`;
+  }
+  function retryList(){
+    return report.ids.filter(id=>byId.get(id).choices&&response(report,id)!=='correct').map(id=>byId.get(id));
+  }
+  function review(tab='all'){
+    if(!report) return home();
+    const ids=report.ids.filter(id=>byId.get(id).choices);
+    const pending=retryList();
+    const nwrong=ids.filter(id=>response(report,id)==='incorrect').length;
+    const ncorrect=ids.length-pending.length;
+    const selected=ids.filter(id=>tab==='all'||(tab==='flag'?report.flags.includes(id):response(report,id)===tab));
+    const tabs={all:`全部 ${ids.length}`,incorrect:`答错 ${nwrong}`,blank:`未答 ${pending.length-nwrong}`,
+      flag:'标记 '+ids.filter(id=>report.flags.includes(id)).length};
+    const rpc=rpcQ&&report.ids.includes(rpcQ.id);
+    show(report.title+' · 复盘',`${ids.length?`<div class="gradeLine">
+      <div><b>${ncorrect}<small> / ${ids.length}</small></b><span>单选答对</span></div>
+      <div><b>${nwrong}</b><span>答错</span></div><div><b>${pending.length-nwrong}</b><span>未答</span></div>
+      </div>`:''}
+      <div class="studyRow reportActions">
+      ${pending.length?`<button class="studyPrimary" data-test="redo">重练错题和未答 · ${pending.length}</button>`:''}
+      <button class="studySoft" data-test="home">自测首页</button>
+      <button class="studyLink" data-test="mistakes">错题本 ${icon('arrow')}</button></div>
+      ${rpc?rpcReview():''}
+      ${ids.length?`<div class="studyTabs reviewTabs">${Object.entries(tabs).map(([k,name])=>
+        `<button data-report-kind="${k}" aria-pressed="${tab===k}">${name}</button>`).join('')}</div>
+        ${selected.map(id=>solution(id,ids.indexOf(id))).join('')||'<p class="studyEmpty">这类题目为 0，可切换到「全部」。</p>'}`:''}`,'reportPanel');
+  }
+  function submit(){
+    if(!draft) return;
+    report=draft;
+    record(report.ids.map(id=>[id,report.picks[id]]));
+    writeLocal(sheetKey,null);
+    draft=null;
+    const saved=writeLocal(reportKey,report);
+    review();
+    if(!saved) $('options').insertAdjacentHTML('afterbegin','<p role="alert">本次答卷未能保存，刷新前请先完成复盘。</p>');
+  }
+  function mistakes(tab='wrong'){
+    const todo=wrong(), corrected=graded.filter(q=>outcome(q)==='right'&&attempts.get(q.id).errors);
+    const list=tab==='wrong'?todo:corrected;
+    const sections=chapters.map(c=>{
+      const rows=list.filter(q=>owner.get(q.id)===c.id);
+      if(!rows.length) return '';
+      return `<h3>${esc(chapterName(c))}</h3>`+rows.map(q=>
+        `<div class="missRow"><button data-go="${q.id}"><small>${esc(q.num)} · 错过 ${attempts.get(q.id).errors} 次</small>
+          <span>${esc(q.name)} ${noteDot(q.id)}${savedIcon(q.id)}</span></button>
+          <button data-one="${q.id}" class="studySoft">重练</button></div>`).join('');
+    }).join('');
+    show('错题本',`<div class="gradeLine">
+      <div><b>${todo.length}</b><span>待订正</span></div><div><b>${corrected.length}</b><span>已改对</span></div>
+      <div><b>${graded.length-untried().length}<small> / ${graded.length}</small></b><span>已核对单选</span></div>
+      </div>
+      <p class="studyHint">按最近一次核对或交卷记录。答对后移到「已改对」，再次答错会回到「待订正」。不影响手动掌握。</p>
+      <div class="studyTabs"><button data-errors="wrong" aria-pressed="${tab==='wrong'}">待订正</button>
+      <button data-errors="fixed" aria-pressed="${tab==='fixed'}">已改对</button></div>
+      ${list.length?`<div class="studyRow errorTools"><button class="studyPrimary" data-retest="${tab}">闭卷重练 ${list.length} 题</button>
+        <button data-test="home" class="studyLink">另选练习</button></div>`:''}
+      ${sections||`<div class="studyEmpty"><p>${tab==='wrong'?'目前没有待订正的单选题。':'把曾答错的单选题答对后，就能在这里复习。'}</p>
+        <button data-test="home" class="studyPrimary">开始自测 ${icon('arrow')}</button></div>`}
+      <button class="studyLink" data-backup>学习记录备份与导入 ${icon('arrow')}</button>`,'errorsPanel');
+  }
+
+  panel.addEventListener('change',e=>{
+    const input=e.target;
+    if(input.name==='sheetPick'&&draft){
+      draft.picks[draft.ids[draft.index]]=input.value;
+      updateSheet();
+    }else if(input.dataset.rpcStep!==undefined&&report){
+      const n=Number(input.dataset.rpcStep);
+      report.steps=report.steps.filter(i=>i!==n);
+      if(input.checked) report.steps.push(n);
+      $('rpcProgress').textContent=report.steps.length+' / 10';
+      writeLocal(reportKey,report);
+    }
+  });
+  panel.addEventListener('click',e=>{
+    const b=e.target.closest('button');
+    if(!b||b.disabled||!panel.classList.contains('examPanel')) return;
+    const d=b.dataset;
+    if(d.start) choose(d.start);
+    else if(d.index!==undefined) move(Number(d.index));
+    else if(d.errors) mistakes(d.errors);
+    else if(d.one) fromGroup([byId.get(d.one)],'单题重练');
+    else if(d.retest) fromGroup(d.retest==='wrong'?wrong():graded.filter(q=>outcome(q)==='right'&&attempts.get(q.id).errors),'错题重练');
+    else if(d.reportKind) review(d.reportKind);
+    else if(d.pen!==undefined){
+      pen=Number(d.pen);
+      for(const el of all('[data-pen]',panel)) el.setAttribute('aria-pressed',String(el===b));
+    }else if(d.test==='undo'&&draft){
+      draft.ink.pop();
+      $('rpcPad').innerHTML=sheetInk(draft);
+      b.disabled=!draft.ink.length;
+      updateSheet();
+    }else if(d.test==='zoom'){
+      b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));
+    }else if(d.test==='flag'&&draft){
+      const id=draft.ids[draft.index];
+      if(draft.flags.includes(id)) draft.flags=draft.flags.filter(x=>x!==id);
+      else draft.flags.push(id);
+      updateSheet();
+    }else if(d.test==='home') home();
+    else if(d.test==='resume') renderItem();
+    else if(d.test==='replace'&&pending) start();
+    else if(d.test==='next'&&draft) move(draft.index+1);
+    else if(d.test==='prev'&&draft) move(draft.index-1);
+    else if(d.test==='confirm'&&draft) confirm();
+    else if(d.test==='submit') submit();
+    else if(d.test==='report') review();
+    else if(d.test==='redo'&&report) fromGroup(retryList(),'错题和未答重练');
+    else if(d.test==='mistakes') mistakes();
+  });
+  function restoreAttempts(rows){
+    for(const id of Object.keys(rows)) readAttempt(id);
+    updateTotal();
+  }
+  return {record,outcome,home,mistakes,review,fromGroup,practiceVisible,rpc,historyKey,restoreAttempts,
+    getAttempts:()=>Object.fromEntries(attempts)};
+})();
