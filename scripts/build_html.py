@@ -10,6 +10,7 @@ from xml.etree import ElementTree
 
 from markdown_it import MarkdownIt
 
+from diagrams import diagrams
 from study import ROOT, build, fail, read, sections, sources
 
 READER = ROOT / "scripts/reader"
@@ -156,7 +157,7 @@ def paper(data, images):
         topics[target]["questions"].append(
             choice(key, raw.split("\n\n[核对")[0], correct, analysis, "mock", ref)
         )
-    return dict(**data, title=title[5:], pdf=pdf, intro=render(intro),
+    return dict(**data, diagrams=diagrams(n, topics), title=title[5:], pdf=pdf, intro=render(intro),
                 citation=render(citation).replace('href="../', 'href="'),
                 **guide(data, topics))
 
@@ -229,6 +230,9 @@ def library(only=None):
 def build_html(only=None):
     parts = {k: read(READER / name) for k, name in
              [("STYLE", "style.css"), ("SCRIPT", "reader.js"), ("ART", "chapter.svg")]}
+    parts["STYLE"] += "\n" + read(READER / "diagrams.css")
+    fail(parts["SCRIPT"].count("// INSERT DIAGRAMS") == 1, "缺少图解脚本入口")
+    parts["SCRIPT"] = parts["SCRIPT"].replace("// INSERT DIAGRAMS", read(READER / "diagrams.js"))
     parts["DATA"] = json.dumps(library(only), ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")
     return re.sub(r"{{(\w+)}}", lambda m: parts[m[1]], read(READER / "template.html"))
 

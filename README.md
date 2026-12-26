@@ -6,7 +6,9 @@
 
 **离线直达**　[全部内容](./index.html#all) · [模拟单选](./index.html#mock) · [课堂四题](./index.html#class) · [RPC 十步复述](./index.html#rpc) · [补充辨析](./index.html#extra)
 
-先点「开始阅读」，沿同一案例读完各步骤。分步图解可以跳到对应原理。点「闭卷复述」遮住正文，先讲一遍，再逐步核对。卡住时可以只回看那一步，再点「返回核对」。最后展开变式，看看条件改变后会发生什么。按知识点折叠的练习可以随时展开，选择「只看练习」也可集中答题。
+每篇都配有 **系统架构图** 和 **执行流程图**。先看架构图里的组件，再点「下一步」跟踪同一个例子。蓝色实线表示数据或处理，橙色虚线表示控制或反馈。切换两张图会保留当前步骤。点组件或流程箭头也能选步骤，手机可放大。
+
+点「回看原理」读对应讲解，再点「看这一步」返回图中。点「闭卷复述」遮住正文，先讲一遍，再逐步核对。卡住时可以只回看那一步，再点「返回核对」。最后展开变式，看看条件改变后会发生什么。按知识点折叠的练习可以随时展开，选择「只看练习」也可集中答题。
 
 在线试读 [MapReduce 的数据流](https://anapalpitate.github.io/distributed-computing-exam/#01) · [PagedAttention 的块表](https://anapalpitate.github.io/distributed-computing-exam/#10) · [CDNA3 的实验比较](https://anapalpitate.github.io/distributed-computing-exam/#21)。旧设置隐藏正文时，点篇首「读完整篇」。手机可在左上角展开侧栏，底部「论文目录」切换论文。
 

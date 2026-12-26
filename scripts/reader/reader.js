@@ -126,6 +126,7 @@ function question(q){
     ${hidden('prompt')?`<div class="short">${title}</div>`:fragment(q.id+'-prompt',title,'prompt',prompt)}
     <div class="review">${results(q)}</div></section>`;
 }
+// INSERT DIAGRAMS
 function flowRow(t){
   return `<button class="flowRow" data-jump="${t.id}">
     <span class="stepLabel"><b>${t.step}</b>${esc(t.label)}</span>
@@ -142,8 +143,8 @@ function lessonStart(c){
     <button data-drill="${c.id}">${icon('file')}只看练习</button>
     </div>
     <div class="scenario"><small>贯穿案例 · 示例数据用于演示</small><h2>${esc(c.caseTitle)}</h2><p>${esc(c.case)}</p></div>
-    ${fragment(c.id+'-flow',icon('map')+'分步图解 · 点选步骤读原理','map',
-      `<div class="flow">${c.topics.map(flowRow).join('')}</div>`)}`;
+    ${fragment(c.id+'-flow',icon('map')+'图解 · 跟踪数据流','map',
+      walkthrough(c)+`<details class="quickFlow"><summary>按知识点速览 ${icon('down')}</summary><div class="flow">${c.topics.map(flowRow).join('')}</div></details>`)}`;
 }
 function lessonBody(t){
   const title=`<span class="knum">${t.step||t.num}</span>${esc(t.label||t.name)}`;
@@ -159,7 +160,7 @@ function topic(t){
     <summary>${icon('file')}配套练习 · ${t.questions.length} 题${icon('down')}</summary>
     ${t.questions.map(question).join('')}</details>`:'';
   return `<section id="${t.id}" class="topic" data-point>
-    ${lessonBody(t)}<div class="topicTools">${noteButton(t.id)}</div>${noteBox(t.id)}
+    ${lessonBody(t)}<div class="topicTools">${t.lesson&&!state.drill&&!hidden('map')?`<button class="toBoard" data-trace="${t.id}">${icon('map')}看这一步</button>`:''}${noteButton(t.id)}</div>${noteBox(t.id)}
     ${practice}</section>`;
 }
 function recapEnd(c){
@@ -377,6 +378,7 @@ function draw(point=null, refresh=true){
     <button data-refresh>重新筛选</button><button data-reset>清除筛选</button></div>`:'';
   const mode=state.drill?'<div class="drillBar">练习中 <button data-full="">返回论文讲解</button></div>':'';
   paper.innerHTML=mode+bar+visible.map(chapter).join('')+(num?'':`<div class="empty"><h2>没有符合条件的习题</h2><p>试试其他题目来源，或切换到全部内容。</p><p><button data-widen>在全部内容中筛选</button></p></div>`);
+  all('.walk',paper).forEach(paintWalk);
   all('article',paper).forEach(linkSources);
   nav.innerHTML=visible.map(toc).join('');
   active='';
@@ -592,6 +594,7 @@ panel.addEventListener('click',e=>{
     if(e.target===panel && (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom)) panel.close();
     return;
   }
+  if(btn.closest('.walk') && panel.contains(btn)) return;
   if(btn.id==='close') panel.close();
   else if(btn.dataset.reread) reread(btn.dataset.reread);
   else if(btn.hasAttribute('data-back')){
@@ -694,7 +697,9 @@ paper.addEventListener('click',e=>{
   }
   const btn=e.target.closest('button');
   if(!btn) return;
-  if(btn.dataset.recite) recite(btn.dataset.recite);
+  if(btn.closest('.walk')) return;
+  if(btn.dataset.trace) traceTopic(btn.dataset.trace);
+  else if(btn.dataset.recite) recite(btn.dataset.recite);
   else if(btn.hasAttribute('data-full')){
     remember();
     fullReading=true;

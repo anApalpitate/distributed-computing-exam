@@ -1,0 +1,70 @@
+.walk{color:var(--ink);line-height:1.55;font-size:14px;background:#fff;border:1px solid #d8e4ee;border-radius:12px;overflow:hidden}
+.walkTabs,.walkControls,.steps,.legend,.legend span{display:flex;align-items:center}
+.walkTabs{padding:7px 10px;gap:6px;border-bottom:1px solid var(--line)}
+.walk button{font-size:14px;font-weight:600;padding:7px 12px;color:#536780}
+.walkTabs button:last-child{margin-left:auto;font-size:13px}
+.walk button:not(:disabled):hover,.unit:hover rect:first-of-type,.event:hover rect:first-of-type{background:#edf3ff;fill:#edf3ff}
+.walkTabs button[aria-pressed=true]{color:#1749bd;background:#e9f0ff}
+.board{overflow:auto;background:radial-gradient(#dfe7f6 .9px,transparent .95px) 0 0 / 14px 14px,#f8faff}
+.drawing{display:block;width:100%;font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.unit,.event{cursor:pointer}
+.legend{padding:6px 14px;gap:14px;color:#5b6e89;font-size:12px;background:#f8faff;flex-wrap:wrap}
+.legend span:before{content:"";width:18px;margin-right:6px;border-top:2px solid #426dcf}
+.legend span+span:before{border-top:dashed 2px #c35d06}
+.legend small{margin-left:auto;font:inherit}
+.walkControls{padding:10px 12px;gap:8px;border-block:1px solid #e2e9f5;justify-content:space-between}
+.walkControls button{width:32px;height:32px;padding:0;flex:none;font-size:14px}
+.walkControls>[data-delta]{font-size:22px;border:1px solid #d8e1ef}
+.steps{gap:4px;justify-content:center;flex-wrap:wrap}
+.walk .steps [aria-pressed=true]{color:white;background:#315ccb}
+.stepText{padding:13px 18px}
+.stepText strong{color:#214fb4;font-size:16px}
+.stepText p{color:#32455f;line-height:1.8;margin:5px 0}
+.stepText button,.toBoard{color:#2161ba;font-size:13px;padding:4px 0;text-align:left}
+.topicTools .toBoard{margin-right:auto}
+.topic:has(.work)>.topicTools{float:none;gap:8px}
+.walkPanel{width:min(94vw,1020px)}
+.walkPanel #options{padding:0}
+.walkPanel .walk{border:none}
+.walkPanel .board{max-height:52vh}
+.walkPanel .magnified svg.drawing{min-width:1040px}
+.quickFlow{margin-top:10px}
+details.map .quickFlow>summary{padding:4px}
+@media(max-width:680px){
+  .walkTabs{gap:2px;padding:4px}
+  .walkTabs button{font-size:13px;padding:9px 7px}
+  .walkTabs button:last-child{padding:7px 3px}
+  .walkTabs button:last-child svg{display:none}
+  .legend{font-size:11px;padding:5px 8px;gap:5px 10px}
+  .legend small{margin:0}
+  .stepText{padding:10px 12px;font-size:15px}
+  .stepText strong{font-size:15px}
+  .walkControls{padding:7px 5px;gap:3px}
+  .walkControls button{height:34px;width:30px}
+  .steps{gap:2px}
+  .walkPanel .magnified svg.drawing{min-width:810px}
+  .toBoard{min-height:42px}
+}
+.walkControls>[data-delta] span{font-size:13px}
+.walkControls>[data-delta]{width:auto;padding:0 10px;min-width:34px}
+.walk[data-view=seq] .board{background:#f8faff}
+.walk[data-view=seq] .drawing{max-height:none}
+@media(max-width:1040px){
+  .walkControls>[data-delta] span{display:none}
+}
+@media(max-width:480px){
+  .walkControls>.steps{display:grid;grid-template-columns:repeat(var(--steps),minmax(26px,34px))}
+  .walkControls>[data-delta]{height:44px;padding:0 7px}
+  .walkControls{gap:2px}
+  .stepText button{font-size:14px}
+  .legend small{flex-basis:100%}
+}
+@media(max-width:345px){
+  .steps button{width:26px}
+  .walkControls>[data-delta]{min-width:29px}
+}
+.laneHint{color:#506687;background:#f0f5fc;padding:3px 8px;border-radius:6px;font-weight:600;font-size:13px;float:right}
+.stepText p{clear:both}
+@media(max-width:680px){
+  .laneHint{float:none;display:table;margin-top:6px}
+}

@@ -258,6 +258,75 @@ async function web(browser,url){
   await ctx.close();
   console.log('Desktop HTTP, deep links, scroll tracking, formula and protected answers passed');
 }
+async function illustrations(p,mobile){
+  const result=await p.evaluate(()=>{
+    const lib=JSON.parse(document.getElementById('library').textContent).chapters.filter(c=>c.file);
+    const bad=[];
+    let cases=0;
+    const check=(x,msg)=>{if(!x) bad.push(msg)};
+    for(const c of lib){
+      const root=document.querySelector('#reader .walk[data-id="'+c.id+'"]');
+      const find=s=>root.querySelector(s);
+      const list=s=>Array.from(root.querySelectorAll(s));
+      const {graph,events}=c.diagrams;
+      check(list('.unit').length===Object.keys(graph).length,c.id+' components');
+      for(const n of list('.unit')){
+        const r=n.querySelector('rect[stroke]').getBoundingClientRect();
+        for(const row of n.querySelectorAll('text')){
+          const t=row.getBoundingClientRect();
+          check(t.left>=r.left-1 && t.right<=r.right+1 && t.bottom<=r.bottom+1,c.id+' label '+row.textContent);
+        }
+      }
+      const rects=list('.unit rect[stroke]').map(n=>n.getBoundingClientRect());
+      for(const route of list('svg.drawing>path[stroke]')){
+        const length=route.getTotalLength(),ctm=route.getScreenCTM();
+        for(let i=0;i<length;i+=4){
+          const pt=route.getPointAtLength(i).matrixTransform(ctm);
+          check(!rects.some(r=>pt.x>r.left+2 && pt.x<r.right-2 && pt.y>r.top+2 && pt.y<r.bottom-2),c.id+' connector');
+        }
+      }
+      for(const [i,evt] of events.entries()){
+        find('[data-pick-step="'+i+'"]').click();
+        for(const node of list('.unit')){
+          check(node.classList.contains('on')===evt.paths.some(v=>v.includes(node.dataset.node)),c.id+' highlight '+i);
+        }
+        check(find('.stepText p').textContent===evt.detail && find('[data-to-text]').dataset.toText===evt.key,c.id+' detail '+i);
+        cases++;
+      }
+      find('[data-view-name="seq"]').click();
+      check(list('.event').length===events.length && find('.event.on').dataset.event==events.length-1,c.id+' lanes');
+      for(const [i,evt] of events.entries()){
+        find('[data-event="'+i+'"]').dispatchEvent(new MouseEvent('click',{bubbles:true}));
+        check(find('.event.on').dataset.event==i && find('.stepText p').textContent===evt.detail,c.id+' step '+i);
+      }
+      check(find('[data-delta="1"]').disabled,c.id+' last');
+      find('[data-view-name="arch"]').click();
+      check(find('[data-pick-step][aria-pressed=true]').dataset.pickStep==events.length-1,c.id+' sync');
+      find('[data-pick-step="0"]').click();
+      check(root.scrollWidth<=root.clientWidth+1,c.id+' overflow');
+    }
+    return {bad,cases};
+  });
+  assert.deepEqual(result.bad,[]);
+  console.log(mobile?'Phone':'Desktop',result.cases,'diagram events, all nodes, text, connectors, topic links and sequence switching passed');
+  const click=s=>mobile?p.locator(s).first().tap():p.locator(s).first().click();
+  const walk='#reader .walk[data-id="01"] ';
+  await click(walk+'[data-node="d"]');
+  await click(walk+'[data-pick-step="5"]');
+  await click(walk+'[data-view-name="seq"]');
+  await click(walk+'[data-expand]');
+  await click('dialog [data-magnify]');
+  assert.ok(await p.locator('dialog .magnified').isVisible());
+  await click('dialog [data-delta="1"]');
+  await click('dialog [data-to-text]');
+  assert.equal(await p.getAttribute('#toc [aria-current]','data-jump'),'01-k02');
+  await click('[id="01-k02"] [data-trace]');
+  assert.equal(await p.getAttribute(walk.trim(),'data-at'),'6');
+  await click(walk+'[data-view-name="arch"]');
+  await click(walk+'[data-delta="-1"]');
+  assert.equal(await p.getAttribute(walk.trim(),'data-at'),'5');
+  await noOverflow(p);
+}
 async function lessons(browser,url,mobile=false){
   const ctx=await browser.newContext(mobile?
     {viewport:{width:360,height:780},isMobile:true,hasTouch:true,deviceScaleFactor:1}:
@@ -267,6 +336,7 @@ async function lessons(browser,url,mobile=false){
   const click=async s=>mobile?p.locator(s).first().tap():p.locator(s).first().click();
   await p.goto(url+'#all');
   assert.equal(await p.locator('.flow').count(),22);
+  await illustrations(p,mobile);
   await p.waitForFunction(()=>Array.from(document.querySelectorAll('.topic>.map .preview img')).every(img=>img.naturalWidth>0));
   assert.equal(await p.locator('.topic>.map .preview img').count(),7);
   if(!mobile){
