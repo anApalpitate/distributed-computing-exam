@@ -476,3 +476,39 @@ nav .noteDot{height:8px;width:8px;box-shadow:0 0 0 2px #ffedb4,inset 0 0 0 1px #
   .readingTools button{font-size:13px;padding-inline:8px;gap:4px}
   .readingTools button svg{display:none}
 }
+
+
+.leadRecall{border:1px solid var(--edge);border-radius:13px;margin:0 0 15px;padding:13px 17px;background:linear-gradient(110deg,var(--tint),#fff)}
+.leadRecall summary{align-items:flex-start;width:100%;font:inherit;line-height:1.8;color:var(--copy)}
+.leadRecall summary svg{margin-top:5px;color:var(--accent)}
+.leadRecall summary span{flex:1}
+.leadRecall summary b{display:block;color:var(--accent);font-size:14px}
+.leadRecall .copy{border-top:1px solid var(--edge);margin-top:12px;padding-top:10px}
+.navHeading{display:flex;align-items:center;gap:4px}
+.navHeading .topicLink{flex:1;min-width:0}
+.navHeading .navCount{flex:none;width:auto;white-space:nowrap;font-size:12px;padding-inline:6px;color:var(--accent);gap:2px}
+.navCount svg{width:13px;height:13px;transform:rotate(-90deg)}
+.navCount[aria-expanded=true] svg{transform:none}
+#verified{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+#verified:empty{display:none}
+.navTopic:has(.navQuestions[hidden] .noteDot:not([hidden])) .navCount:before{content:"";background:#df9c18;width:6px;height:6px;border-radius:50%}
+.navTopic:has(.navQuestions[hidden] .savedIcon:not([hidden])) .navCount{color:var(--favorite)}
+#theoryReturn{margin:0 0 10px;padding:9px 12px;background:var(--tint);color:var(--accent);min-height:44px}
+.evidence{border-top:1px solid #e1d9f6;margin:9px 0 0;padding-top:4px}
+.evidence summary{min-height:38px;color:#6546a5}
+.evidence p{font-size:14px;margin:6px 0}
+.presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.presets button,.fineSettings button{border:1px solid var(--line);padding:8px 5px;min-height:44px;color:var(--blue)}
+.presets [aria-pressed=true],.batchSetup [aria-pressed=true]{background:var(--blue);color:white}
+#presetLabel{font-size:13px;color:var(--muted);margin:9px 0 16px}
+.fineSettings summary{min-height:44px;width:100%;justify-content:space-between;border-block:1px solid var(--line)}
+#displayForm .buttons{display:flex}
+#filterForm .buttons,#displayForm .buttons{position:sticky;bottom:-1px;background:white;padding-block:10px;z-index:2}
+#panel:is(.settingsPanel,.filterPanel) #options{padding-bottom:0;scroll-padding-bottom:74px}
+
+
+.theoryLink{display:inline-flex;gap:6px;align-items:center;color:var(--accent);font-size:14px;min-height:42px;font-weight:600}
+.theoryLink svg{width:15px}
+#paper .evidence summary{min-height:42px}
+#verified{line-height:1.4}
+#verified:not(:empty)+progress{margin-top:7px}

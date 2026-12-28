@@ -67,11 +67,18 @@ const mobileLayout=(()=>{
       });
     }
   }
-  // Let the secondary toolbar scroll away with the article. The original drawer
-  // exposes the same tools at any reading position, including deep links.
+  // Reveal tools on an upward gesture. Programmatic jumps stay aligned to the text.
+  let previousTop=0,showTools=false,gestureUntil=0;
+  for(const event of ['touchmove','wheel']) reader.addEventListener(event,()=>{
+    gestureUntil=performance.now()+450;
+  },{passive:true});
   function alignBar(){
     if(!compact.matches) return;
-    const shift=Math.max(0,Math.min(bar.offsetHeight,reader.scrollTop));
+    const now=reader.scrollTop,delta=now-previousTop;
+    if(delta>0||now<bar.offsetHeight) showTools=false;
+    else if(delta<-2&&performance.now()<gestureUntil) showTools=true;
+    previousTop=now;
+    const shift=showTools?0:Math.max(0,Math.min(bar.offsetHeight,now));
     bar.style.setProperty('--bar-shift',-shift+'px');
     bar.classList.toggle('pastTop',shift>=bar.offsetHeight);
   }

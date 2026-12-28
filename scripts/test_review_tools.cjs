@@ -15,6 +15,8 @@ async function studyTools(browser,url,phone=false){
     return phone?find(s).first().tap():find(s).first().click();
   };
   const count=s=>find(s).count();
+  const category=k=>find('#searchCategory').isVisible().then(visible=>
+    visible?p.selectOption('#searchCategory',k):click('[data-kind-search='+k+']'));
   const go=k=>p.goto(url+'#'+k);
   const key='distributed-computing.exam.reader.v1';
   const get=k=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)||'null'),key+k);
@@ -46,13 +48,13 @@ async function studyTools(browser,url,phone=false){
     await click('[data-study=search]');
     await p.fill('#searchTerms','个人示例');
     assert.equal(await count('.hit'),0);
-    await click('[data-kind-search=notes]');
+    await category('notes');
     assert.equal(await count('.hit'),1);
     await click('[data-hit="0"]');
     assert.equal(await p.inputValue('textarea'),'个人示例 ABC <B>');
     await p.keyboard.press('Control+Enter');
     await go('search');
-    await click('[data-kind-search=topic]');
+    await category('topic');
     await p.fill('#searchTerms','lineage');
     await click('[data-hit="0"]');
     assert.ok(await p.isVisible('[id="more-k01-supplement"] .copy'));
@@ -63,7 +65,7 @@ async function studyTools(browser,url,phone=false){
     assert.match(await find('#searchList').innerText(),/eRPC/);
     if(phone) await p.setViewportSize({width:320,height:700});
     await layout();
-    await click('[data-kind-search=quiz]');
+    await category('quiz');
     await p.fill('#searchTerms','class-q15');
     await click('[data-hit="0"]');
     assert.equal(await count('[data-pick="class-q15"]'),3);

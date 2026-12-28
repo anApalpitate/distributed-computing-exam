@@ -97,6 +97,7 @@ async function desktop(browser,url){
   assert.equal(await count('.work[open]'),0);
   await click('.explain summary');
   assert.equal(await count('.explain[open]'),4);
+  if(await p.locator('[data-jump="01-q01"]').first().isHidden()) await click('[data-list="01-k01"]');
   await click('[data-jump="01-q01"]');
   await click('[data-pick="01-q01"][value="B"]');
   assert.equal(await count('.result'),0);
@@ -115,18 +116,20 @@ async function desktop(browser,url){
   await click('#filter');
   await click('[name=status][value=todo]');
   await click('#filterForm .primary');
+  if(await p.locator('[data-jump="01-q01"]').first().isHidden()) await click('[data-list="01-k01"]');
   await click('[data-jump="01-q01"]');
   const before=await top();
   await click('[data-mark="01-q01"]');
   assert.equal(await top(),before);
   assert.equal(await count('.question'),9);
-  assert.equal(await p.innerText('#progress'),'已掌握 1 / 9');
+  assert.equal(await p.innerText('#progress'),'手动掌握 1 / 9');
   await click('[data-refresh]');
   assert.equal(await count('.question'),8);
   await click('[data-reset]');
   await click('[data-note="01-k01"]');
   await p.fill('textarea','重算条件\n本地文件');
   await p.keyboard.press('Control+Enter');
+  if(await p.locator('[data-jump="01-q01"]').first().isHidden()) await click('[data-list="01-k01"]');
   await click('[data-jump="01-q01"]');
   await click('[data-note="01-q01"]');
   await p.fill('[id="note-01-q01"] textarea','<A> & B');
@@ -136,6 +139,7 @@ async function desktop(browser,url){
   const md=fs.readFileSync(await (await download).path(),'utf8');
   assert.ok(md.includes('重算条件\n    本地文件') && md.includes('<A> & B'));
   await click('#close');
+  await click('[data-list="01-k05"]');
   await click('[data-jump="01-q05"]');
   await p.waitForTimeout(300);
   const lastOffset=()=>p.locator('[id="01-q05"]').evaluate(el=>el.getBoundingClientRect().top);
@@ -147,6 +151,7 @@ async function desktop(browser,url){
   assert.equal(await count('.choices :checked'),1);
   assert.equal(await count('.result'),0);
   await click('#settings');
+  await click('.fineSettings summary');
   await click('[name=map][value=hide]');
   await click('#displayForm .primary');
   assert.equal(await count('details.map'),0);
@@ -157,6 +162,7 @@ async function desktop(browser,url){
   assert.equal(await count('article'),2);
   assert.ok(await count('details.map')>0);
   await click('#settings');
+  await click('.fineSettings summary');
   await click('[name=explain][value=fold]');
   await click('#displayForm .primary');
   await click('#scope');
@@ -284,6 +290,7 @@ async function mobile(browser,url){
   await p.goto(url+'#all');
   await inventory(p,false);
   await tap('#settings');
+  await tap('.fineSettings summary');
   await tap('[data-set=open]');
   await tap('#displayForm .primary');
   for(const width of [320,390,768,820,1024]){
@@ -310,10 +317,12 @@ async function web(browser,url){
   await p.locator('#reader').evaluate(el=>el.scrollTop=document.getElementById('02-k01').offsetTop);
   await p.waitForSelector('[aria-current][data-jump="02-k01"]');
   await p.click('#settings');
+  await p.click('.fineSettings summary');
   await p.click('[data-set=open]');
   await p.click('#displayForm .primary');
   assert.equal(await p.locator('.result').count(),0);
   await p.click('#settings');
+  await p.click('.fineSettings summary');
   await p.click('[data-set=default]');
   await p.click('#displayForm .primary');
   await p.goto(url+'#mock');
@@ -593,6 +602,7 @@ async function upgrade(browser,url){
   await p.goto(url);
   const hasBookmarks=await p.locator('#favorites').count()>0;
   await p.click('#settings');
+  if(await p.locator('.fineSettings').count()) await p.click('.fineSettings summary');
   for(const name of ['core','recap']) await p.click('[name='+name+'][value=hide]');
   await p.click('#displayForm .primary');
   await p.click('#filter');

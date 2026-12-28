@@ -88,8 +88,8 @@ const mastered = list => list.filter(q => state.marks[q.id]).length;
 let prefs, visible, pool, anchors=[], active='', frame=0, saveTimer;
 const hidden = key => prefs[key] === 'hide';
 const opened = key => prefs[key] === 'open';
-const fragment = (id, title, kind, html) => hidden(kind) || !html ? '' :
-  `<details class="fold ${kind}" id="${id}" data-kind="${kind}" ${opened(kind)?'open':''}>
+const fragment = (id, title, kind, html, expand=opened(kind)) => hidden(kind) || !html ? '' :
+  `<details class="fold ${kind}" id="${id}" data-kind="${kind}" ${expand?'open':''}>
     <summary>${title}${icon('down')}</summary><div class="copy">${html}</div></details>`;
 
 function noteButton(id){
@@ -125,12 +125,19 @@ function choices(q){
     <input type="radio" name="pick-${q.id}" data-pick="${q.id}" value="${letter}" ${picks[q.id]===letter?'checked':''}>
     <b>${letter}</b><span>${esc(text)}</span></label>`).join('')+'</div>';
 }
+function analysisWithEvidence(q){
+  if(q.source!=='peer') return q.analysis;
+  return q.analysis.replace(/<p lang="en">[\s\S]*?<\/p>/,excerpt=>
+    `<details class="evidence"><summary>英文依据 ${icon('down')}</summary>${excerpt}</details>`);
+}
 function results(q){
   const id=q.id, picked=picks[id], tested=checked.has(id);
   const data={...q};
   let feedback='', check='';
   if(q.choices){
     if(tested){
+      const topic=byId.has(id)&&q.ref?.match(/href="#(\d+-k\d+)"/)?.[1];
+      data.analysis=analysisWithEvidence(q)+(topic?`<a class="theoryLink" href="#${topic}">回看原理 ${icon('arrow')}</a>`:'');
       data.answer=`<strong>${q.correct}.</strong> ${esc(q.choices[q.correct])}`;
       feedback=`<b role="status" class="${picked===q.correct?'right':'wrong'}">${picked===q.correct?'回答正确':'再想一想'}</b>`;
       check=`<button data-retry="${id}">重答</button>`;
@@ -166,16 +173,21 @@ function flowRow(t){
 function lessonStart(c){
   if(!c.file) return '';
   if(state.drill) return `<button class="fullRead" data-full="${c.id}">${icon('book')}读完整篇</button>`;
+  const quick=hidden('recap')?'':`<details class="leadRecall" ${state.prefs[preferenceKey()]?.recap==='open'&&prefs.recap==='open'?'open':''} id="${c.id}-recap" data-kind="recap">
+    <summary>${icon('bulb')}<span><b>考前速记</b>${esc(c.primer.overview)}</span>${icon('down')}</summary>
+    <div class="copy">${c.intro}</div></details>`;
+  const expandFlow=opened('map')&&(state.prefs[preferenceKey()]?.map==='open'||state.ids.length>1);
+  const dive=fragment(c.id+'-flow',icon('map')+'图解 · 跟踪数据流','map',
+    walkthrough(c)+`<details class="quickFlow"><summary>按知识点速览 ${icon('down')}</summary><div class="flow">${c.topics.map(flowRow).join('')}</div></details>`,expandFlow);
+  const n=questions(c).length;
   const limited=['core','explain','map','recap'].some(k=>!opened(k));
-  return `<div class="readingTools">
-    ${limited?`<button class="fullRead" data-full="${c.id}">${icon('book')}读完整篇</button>`:`<button data-jump="${c.topics[0].id}">${icon('book')}开始阅读</button>`}
+  return `${quick}<div class="readingTools">
+    ${limited?`<button class="fullRead" data-full="${c.id}">${icon('book')}读完整篇</button>`:`<button data-jump="${c.topics[0].id}">${icon('book')}读原理</button>`}
     <button data-recite="${c.id}">${icon('bulb')}闭卷复述</button>
-    <button data-drill="${c.id}">${icon('file')}只看练习</button>
+    <button data-drill="${c.id}" ${n?'':'disabled'}>${icon('file')}${filtered()?`只练 ${n} 题`:'练本篇'}</button>
     </div>
-    ${studyDesk.primer(c)}
     <div class="scenario"><small>贯穿案例 · 示例数据用于演示</small><h2>${esc(c.caseTitle)}</h2><p>${esc(c.case)}</p></div>
-    ${fragment(c.id+'-flow',icon('map')+'图解 · 跟踪数据流','map',
-      walkthrough(c)+`<details class="quickFlow"><summary>按知识点速览 ${icon('down')}</summary><div class="flow">${c.topics.map(flowRow).join('')}</div></details>`)}`;
+    ${dive}`;
 }
 function lessonBody(t){
   const title=`<span class="knum">${t.step||t.num}</span>${esc(t.label||t.name)}${noteDot(t.id)}`;
@@ -202,10 +214,10 @@ function recapEnd(c){
   return `<section class="finish" id="${c.id}-finish" data-point>
     <h2>回顾 · ${esc(c.caseTitle)}</h2>
     ${fragment(c.id+'-compare',icon('layers')+'关键对照 · 教学示意','map',c.comparison)}
-    ${fragment(c.id+'-recap',icon('bulb')+'考前速记','recap',c.intro)}
+    ${studyDesk.primer(c)}
     <p>${esc(c.recall)}</p>
     <div class="readingTools"><button data-recite="${c.id}">${icon('bulb')}闭卷复述</button>
-    <button data-drill="${c.id}">开始练习 ${icon('arrow')}</button>
+    <button data-drill="${c.id}" ${questions(c).length?'':'disabled'}>练本篇 ${icon('arrow')}</button>
     ${studyDesk.compareButton(c.id)}</div></section>`;
 }
 function recite(id){
@@ -269,20 +281,25 @@ function toc(c){
   return `<div class="tocGroup" data-chapter="${c.id}">
     <button class="navChapter" data-jump="${c.id}">${state.ids.length>1?esc(chapterName(c)):c.file?'篇首 · '+esc(c.name):esc(c.name)}</button>
     ${c.topics.map(t=>`<div class="navTopic">
-      <button class="topicLink" data-jump="${t.id}"><span>${t.step||t.num}</span>${esc(t.label||t.name)}${noteDot(t.id)}</button>
+      <div class="navHeading"><button class="topicLink" data-jump="${t.id}"><span>${t.step||t.num}</span>${esc(t.label||t.name)}${noteDot(t.id)}</button>
+      ${t.questions.length?`<button class="navCount" data-list="${t.id}" aria-controls="list-${t.id}"
+        aria-label="${esc(t.label||t.name)}，${t.questions.length} 道题" aria-expanded="${state.drill||filtered()||!c.file}">${t.questions.length} 题 ${icon('down')}</button>`:''}</div>
+      <div id="list-${t.id}" class="navQuestions" ${state.drill||filtered()||!c.file?'':'hidden'}>
       ${t.questions.map(q=>`<button class="qLink" data-jump="${q.id}" title="${esc(q.name)}">
         <span class="dot">${icon('check')}</span><span class="qNo">${q.num}</span>
         <span class="qName">${hidden('prompt')?'练习':esc(q.name)}</span>
         ${noteDot(q.id)}${savedIcon(q.id)}
-        ${q.source==='class'?icon('star'):q.source==='extra'?'<span class="plus">+</span>':''}</button>`).join('')}
+        ${q.source==='class'?icon('star'):q.source==='extra'?'<span class="plus">+</span>':''}</button>`).join('')}</div>
       </div>`).join('')}
-      ${c.file&&!state.drill?`<button class="navRecap" data-jump="${c.id}-finish">${icon('bulb')}回顾与闭卷复述</button>`:''}</div>`;
+      ${c.file&&!state.drill?`<button class="navRecap" data-jump="${c.id}-finish">${icon('bulb')}回顾与补充例题</button>`:''}</div>`;
 }
 function updateProgress(){
   const list=pool;
   const count=mastered(list);
   $('navTitle').textContent=state.ids.length===1?'本篇目录':'复习目录';
-  $('progress').textContent=`已掌握 ${count} / ${list.length}`;
+  $('progress').textContent=`手动掌握 ${count} / ${list.length}`;
+  const choices=list.filter(q=>q.choices);
+  $('verified').textContent=choices.length?`单选已核对 ${choices.filter(q=>examRoom.outcome(q)!=='unseen').length} / ${choices.length}`:'';
   $('meter').max=list.length||1;
   $('meter').value=count;
   $('total').textContent=`${mastered(bank)} / ${bank.length}`;
@@ -350,6 +367,7 @@ function highlight(){
   all('.current',nav).forEach(el=>el.classList.remove('current'));
   const link=nav.querySelector(`[data-jump="${key}"]`) || nav.querySelector('.topicLink');
   if(!link) return;
+  if(link.classList.contains('qLink')) showNavList(link.closest('.navTopic'),true);
   link.setAttribute('aria-current','location');
   link.closest('.navTopic')?.classList.add('current');
   const y=link.offsetTop-nav.scrollTop;
@@ -358,7 +376,23 @@ function highlight(){
 function position(){
   highlight();
   const el=$(active);
-  return el ? {id:active,offset:reader.scrollTop-el.offsetTop} : null;
+  if(!el) return null;
+  const point={id:active,offset:reader.scrollTop-el.offsetTop};
+  const article=el.closest('article');
+  if(!article) return point;
+  const top=reader.getBoundingClientRect().top;
+  const block=all('[data-read-block]',article).find(n=>{
+    const rect=n.getBoundingClientRect();
+    return rect.height&&rect.bottom>top&&rect.top<top+72;
+  });
+  if(block){
+    point.block=block.id;
+    point.gap=block.getBoundingClientRect().top-top;
+  }
+  point.folds=all('details[id]',article).filter(d=>d.open!==d.hasAttribute('data-initial-open')).map(d=>[d.id,d.open]);
+  const walk=article.querySelector('.walk');
+  if(walk) point.diagram=[walk.dataset.view,Number(walk.dataset.at)];
+  return point;
 }
 function scrollToPoint(top){
   // 篇尾的题目也要能滚到阅读区上方。
@@ -375,6 +409,25 @@ function reveal(el){
 }
 function restore(point){
   const el=point && $(point.id);
+  if(el&&point.folds){
+    for(const [id,on] of point.folds){
+      const fold=$(id);
+      if(fold?.tagName==='DETAILS'&&el.closest('article').contains(fold)) fold.open=on;
+    }
+    const walk=el.closest('article').querySelector('.walk');
+    if(walk&&point.diagram){
+      const [view,i]=point.diagram;
+      if(['arch','seq'].includes(view)&&Number.isInteger(i)&&walk.querySelector('[data-pick-step="'+i+'"]')){
+        walk.dataset.at=i;walk.dataset.view=view;paintWalk(walk);
+      }
+    }
+    const block=point.block&&$(point.block);
+    if(block?.offsetHeight&&el.closest('article').contains(block)){
+      const gap=block.getBoundingClientRect().top-reader.getBoundingClientRect().top;
+      scrollToPoint(reader.scrollTop+gap-point.gap);
+      return;
+    }
+  }
   reveal(el);
   scrollToPoint(el ? el.offsetTop+Math.min(point.offset,Math.max(0,el.offsetHeight-48)) : 0);
 }
@@ -424,7 +477,14 @@ function draw(point=null, refresh=true, revealPrompt=false){
     <button data-refresh>重新筛选</button><button data-reset>清除筛选</button></div>`:'';
   const mode=state.drill?`<div class="drillBar">练习中 <button data-full="">返回论文讲解</button>
     ${visible.flatMap(questions).some(q=>q.choices)?'<button data-quiz-range>闭卷练这组</button>':''}</div>`:'';
-  paper.innerHTML=mode+bar+visible.map(chapter).join('')+(num?'':`<div class="empty"><h2>没有符合条件的习题</h2><p>试试其他题目来源，或切换到全部内容。</p><p><button data-widen>在全部内容中筛选</button></p></div>`);
+  paper.innerHTML=mode+bar+(num?'':`<div class="empty"><h2>没有符合条件的习题</h2><p>试试其他题目来源，或切换到全部内容。</p><p><button data-widen>在全部内容中筛选</button></p></div>`)+visible.map(chapter).join('');
+  all('details[id][open]',paper).forEach(d=>d.dataset.initialOpen='');
+  all('.primer details[id],.leadRecall,.chapter>.map',paper).forEach(fold=>{
+    all('p,.walk,summary',fold).forEach((node,i)=>{
+      if(!node.id) node.id=fold.id+'-part-'+i;
+      node.dataset.readBlock='';
+    });
+  });
   all('.walk',paper).forEach(paintWalk);
   all('article',paper).forEach(linkSources);
   mobileLayout.tables(paper);
@@ -625,10 +685,17 @@ function chooseFilter(){
 function settings(){
   resetKinds.clear();
   restoreDefaults=false;
-  dialog('settingsPanel','显示设置',`<p class="hint">${state.ids.length===1?'本篇独立保存设置':'跨篇复习共用设置，不影响单篇偏好'}。单选须先核对才显示答案与分析。</p>
-    <form id="displayForm">${Object.entries(types).map(([k,name])=>`<div class="row"><b>${name}</b>
+  dialog('settingsPanel','显示设置',`<p class="hint">${state.ids.length===1?'只调整本篇':'跨篇设置单独保存'}。单选核对后才显示答案。</p>
+    <form id="displayForm"><div class="presets">
+    <button type="button" data-preset="quick">${icon('flash')}速记</button>
+    <button type="button" data-preset="deep">${icon('book')}精读</button>
+    <button type="button" data-preset="drill">${icon('file')}刷题</button></div>
+    <p id="presetLabel" role="status">选择预设后点「应用」，或展开下方设置逐项调整。</p>
+    <details class="fineSettings"><summary>逐项设置 ${icon('down')}</summary>
+    ${Object.entries(types).map(([k,name])=>`<div class="row"><b>${name}</b>
       ${['open','fold','hide'].map((v,i)=>`<label><input type="radio" name="${k}" value="${v}" aria-label="${name}${['展开','折叠','隐藏'][i]}" ${prefs[k]===v?'checked':''}>${['展开','折叠','隐藏'][i]}</label>`).join('')}</div>`).join('')}
-    ${footer('<button type="button" data-set="open">全部展开</button><button type="button" data-set="fold">全部折叠</button><button type="button" data-set="default">恢复默认</button><button class="primary">应用</button>')}
+    <div class="studyRow"><button type="button" data-set="open">全部展开</button><button type="button" data-set="fold">全部折叠</button></div></details>
+    ${footer('<button type="button" data-set="default">恢复默认</button><button class="primary">应用</button>')}
     </form>`);
 }
 function zoom(key){
@@ -665,6 +732,7 @@ function applyPrefs(next){
     $(id).hidden=!on;
     paper.querySelector(`[aria-controls="${id}"]`).ariaExpanded=String(on);
   }
+  if(point){ delete point.folds; delete point.block; }
   restore(point);
 }
 function selected(){
@@ -674,7 +742,16 @@ panel.addEventListener('submit',e=>{
   e.preventDefault();
   if(!['displayForm','filterForm'].includes(e.target.id)) return;
   const data=Object.fromEntries(new FormData(e.target));
-  if(e.target.id==='displayForm') applyPrefs(data);
+  if(e.target.id==='displayForm'){
+    const preset=e.target.dataset.preset;
+    if(preset){
+      state.drill=preset==='drill';
+      fullReading=false;
+      state.prefs[preferenceKey()]=preset==='default'?{}:data;
+      panel.close();
+      draw();
+    }else applyPrefs(data);
+  }
   else {
     remember();
     if(data.range) {if(data.collection!=='saved') state.drill=false;fullReading=false;}
@@ -726,7 +803,19 @@ panel.addEventListener('click',e=>{
     $('applyScope').disabled=true;
   }else if(btn.id==='applyScope' && selected().length) setScope(selected());
   else if(btn.hasAttribute('data-reset')) resetFilter();
-  else if(btn.dataset.set){
+  else if(btn.dataset.preset){
+    const k=btn.dataset.preset;
+    const values={...defaults,answer:'open',analysis:'open',...(k==='quick'?{core:'fold',map:'hide',explain:'hide',prompt:'fold'}:{})};
+    for(const input of all('input[type=radio]',panel)) input.checked=values[input.name]===input.value;
+    $('displayForm').dataset.preset=k;
+    for(const b of all('[data-preset]',panel)) if(b.tagName==='BUTTON') b.setAttribute('aria-pressed',b===btn);
+    $('presetLabel').textContent={quick:'篇首速记展开，知识点按需查看。',deep:'展开原理、案例、图表和详解。',drill:'只看练习，保留当前筛选。'}[k];
+  }else if(btn.dataset.set){
+    if(btn.dataset.set==='default'){
+      $('displayForm').dataset.preset='default';
+      $('presetLabel').textContent='恢复默认阅读和显示设置。';
+      for(const b of all('button[data-preset]',panel)) b.setAttribute('aria-pressed','false');
+    }
     restoreDefaults=btn.dataset.set==='default';
     for(const input of all('input[type=radio]',panel)){
       resetKinds.add(input.name);
@@ -736,7 +825,11 @@ panel.addEventListener('click',e=>{
 });
 panel.addEventListener('change',e=>{
   if(e.target.name==='chapter') $('applyScope').disabled=!selected().length;
-  if(e.target.form?.id==='displayForm') resetKinds.add(e.target.name);
+  if(e.target.form?.id==='displayForm'){
+    resetKinds.add(e.target.name);
+    $('presetLabel').textContent='已自定义，点击应用保存本次更改。';
+    for(const b of all('button[data-preset]',panel)) b.setAttribute('aria-pressed','false');
+  }
 });
 $('scope').onclick=chooseScope;
 $('papers').onclick=chooseScope;
@@ -774,7 +867,13 @@ $('toggle').onclick=()=>{
   restore(point);
   save();
 };
+function showNavList(row,on){
+  row.querySelector('.navQuestions').hidden=!on;
+  row.querySelector('.navCount').setAttribute('aria-expanded',on);
+}
 nav.addEventListener('click',e=>{
+  const count=e.target.closest('[data-list]');
+  if(count){ showNavList(count.closest('.navTopic'),count.getAttribute('aria-expanded')!=='true'); return; }
   const btn=e.target.closest('[data-jump]');
   if(btn){
     closeDrawer();
@@ -793,12 +892,52 @@ paper.addEventListener('change',e=>{
   updateProgress();
   remember();
 });
+paper.addEventListener('toggle',e=>{
+  if(!e.target.id||!paper.contains(e.target)) return;
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(remember,200);
+},true);
+function reviewTheory(card,key){
+  const backTo=card.id, previous={drill:state.drill,full:fullReading};
+  const expanded=all('[data-show][aria-expanded=true]',card).map(el=>el.dataset.show);
+  const evidence=card.querySelector('.evidence')?.open;
+  const target=byId.get(backTo);
+  const needsDraw=state.drill||hidden('core')||hidden('explain');
+  if(needsDraw){state.drill=false;fullReading=true;draw(null,false);}
+  $('theoryReturn')?.remove();
+  const button=document.createElement('button');
+  button.id='theoryReturn';
+  button.textContent='← 返回 '+target.num+' 解析';
+  $(key).prepend(button);
+  button.onclick=()=>{
+    button.remove();
+    if(needsDraw){
+      state.drill=previous.drill;fullReading=previous.full;
+      draw(null,false);
+    }
+    const current=$(backTo);
+    if(!current) return;
+    jump(backTo);
+    for(const toggle of all('[data-show]',current)){
+      const on=expanded.includes(toggle.dataset.show);
+      toggle.setAttribute('aria-expanded',on);
+      $(toggle.getAttribute('aria-controls')).hidden=!on;
+    }
+    const quote=current.querySelector('.evidence');
+    if(quote) quote.open=!!evidence;
+    current.querySelector('.review').scrollIntoView({block:'nearest'});
+    remember();
+  };
+  jump(key);
+}
 paper.addEventListener('click',e=>{
   const link=e.target.closest('a[href^="#"]');
   if(link){
     e.preventDefault();
     const id=link.hash.slice(1);
-    if(state.drill || !$(id) || hidden('core')) visit(id);
+    const card=link.closest('.question');
+    if(card&&$(id)?.classList.contains('topic')) reviewTheory(card,id);
+    else if(state.drill || !$(id) || hidden('core')) visit(id);
     else jump(id);
     return;
   }
@@ -824,7 +963,6 @@ paper.addEventListener('click',e=>{
     remember();
     fullReading=true;
     state.drill=false;
-    clearFilters();
     draw();
     if(btn.dataset.full) jump(btn.dataset.full);
     remember();
@@ -832,7 +970,6 @@ paper.addEventListener('click',e=>{
     remember();
     state.ids=[btn.dataset.drill];
     state.drill=true;
-    clearFilters();
     fullReading=false;
     draw();
     remember();
@@ -842,6 +979,7 @@ paper.addEventListener('click',e=>{
     if(!checked.has(id)) examRoom.record([[id,picks[id]]]);
     checked.add(id);
     renderResult(id);
+    updateProgress();
     const review=$(id).querySelector('.review');
     review.scrollIntoView({block:review.offsetHeight>reader.clientHeight?'start':'nearest'});
   }else if(btn.dataset.retry){
@@ -858,7 +996,7 @@ paper.addEventListener('click',e=>{
   else if(btn.dataset.jump) jump(btn.dataset.jump);
   else if(btn.hasAttribute('data-next')) setScope([keys[keys.indexOf(state.ids[0])+1]]);
   else if(btn.hasAttribute('data-reset')) resetFilter();
-  else if(btn.hasAttribute('data-widen')) setScope(keys);
+  else if(btn.hasAttribute('data-widen')){ state.ids=keys;state.drill=true;draw(); }
   else if(btn.hasAttribute('data-refresh')) draw(position());
 });
 reader.addEventListener('scroll',()=>{

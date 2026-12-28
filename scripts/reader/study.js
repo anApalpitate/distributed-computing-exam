@@ -55,8 +55,7 @@ const studyDesk=(()=>{
     }
     const refs=p.related.filter(id=>c.topics.some(t=>t.questions.some(q=>q.id===id)));
     return `<section class="primer">
-      <div class="primerBar"><small>同学补充</small>
-        <button data-gloss="">查术语</button>
+      <div class="primerBar"><small>补充讲解</small>
         <button data-peer="${c.id}">练本篇补充题 ${icon('arrow')}</button></div>
       <details id="${c.id}-intro"><summary>${icon('book')}从例子开始 · ${esc(p.title)}${icon('down')}</summary>
         <div class="copy"><p class="primerPath">${esc(p.path)}</p>${paragraphs(p.tutorial)}</div>
@@ -162,15 +161,18 @@ const studyDesk=(()=>{
   function refresh(){
     maxResults=40;
     for(const el of all('[data-kind-search]',panel)) el.setAttribute('aria-pressed',String(el.dataset.kindSearch===kind));
+    $('searchCategory').value=kind;
     optionsBox.scrollTop=0;
     results();
   }
   function search(){
     dialog('studyPanel searchPanel','搜索全课',`<div class="searchBox">
-      <label>${icon('search')}<input type="search" autocomplete="off" spellcheck="false" id="searchTerms" maxlength="90" aria-label="搜索全课" placeholder="论文名、关键词或题号"></label>
+      <label>${icon('search')}<input type="search" autocomplete="off" spellcheck="false" id="searchTerms" maxlength="90" aria-label="搜索全课" placeholder="术语、论文名或题号"></label>
+      <select id="searchCategory" aria-label="搜索分类">${Object.entries(searchKinds).map(([k,label])=>`<option value="${k}">${label}</option>`).join('')}</select>
       <div class="studyTabs">${Object.entries(searchKinds).map(([k,label])=>
         `<button data-kind-search="${k}">${label}</button>`).join('')}</div></div><div id="searchList"></div>`);
     const input=$('searchTerms');
+    $('searchCategory').onchange=e=>{kind=e.target.value; refresh();};
     input.value=term;
     input.oninput=()=>{ term=input.value; refresh(); };
     input.onkeydown=e=>{
@@ -186,7 +188,7 @@ const studyDesk=(()=>{
       else panel.querySelector(`[data-hit="${i}"]`)?.focus();
     };
     refresh();
-    input.focus(); input.select();
+    if(!compact.matches||kind!=='gloss'){input.focus(); input.select();}
   }
   function openHit(x){
     if(x.type==='gloss'){
@@ -194,7 +196,14 @@ const studyDesk=(()=>{
       if(el){ el.parentElement.open=true; el.focus(); }
       return;
     }
-    if(x.type==='primer'){ locate(x.chapter); jump(x.id); return; }
+    if(x.type==='primer'){
+      locate(x.chapter);
+      const link=$('studyReturn');
+      if(link) $(x.id).before(link);
+      jump(x.id);
+      if(link) link.scrollIntoView({block:'start'});
+      return;
+    }
     if(x.type==='compare') return compare(contrasts.findIndex(g=>g.id===x.id));
     if(x.type==='notes'){ goToItem(x.id); toggleNote(x.id,true); return; }
     if(x.type==='quiz'){ locate(x.id,true); return; }

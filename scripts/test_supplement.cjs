@@ -31,7 +31,8 @@ async function check(browser,phone){
   await click('[data-show-more]');
   await click('[data-show-more]');
   assert.equal(await count('.termEntry'),100);
-  await click('[data-kind-search=primer]');
+  if(phone) await p.selectOption('#searchCategory','primer');
+  else await click('[data-kind-search=primer]');
   await p.fill('#searchTerms','平均各组均值');
   await click('[data-hit="0"]');
   assert.ok(await count('.primer details[open]'));
