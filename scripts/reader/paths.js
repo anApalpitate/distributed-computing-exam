@@ -107,13 +107,19 @@ function rpcLesson(){
     <p>图中的蓝色箭头表示请求，橙色箭头表示应答，各有五步。以一次查价为例，客户存根把商品编号编码成请求，服务器存根把查到的价格编码成应答。两端的操作系统负责传输，真正查表的是服务过程。</p>
     ${preview('rpc',q.figure)}<div class="copy">${q.answer}</div>`;
 }
+function paperTag(c,clickable=false){
+  if(!c.paperType) return '';
+  const {code,label}=c.paperType;
+  const tag=`<em class="paperTag" data-type="${code}">${esc(label)}</em>`;
+  return clickable?`<button class="typeLink" data-paper-type="${esc(label)}" aria-label="查看同类论文，${esc(label)}">${tag}</button>`:tag;
+}
 function articleView(c){
   const rpc=['04','05','06','07','08','09'].includes(c.id)&&byId.has('rpc-q01');
   return `<article data-chapter="${c.id}" data-pdf="${c.pdf||''}">
     <div class="chapter" id="${c.id}" data-point>
       <div class="breadcrumb"><button data-catalog>${icon('book')}${esc(c.group)} ${icon('down')}</button>
       <button data-drill="${c.id}">练本篇 · ${drillCount(c.id,questions(c))}</button></div>
-      <h1>${c.file?`<span>${c.id}</span> `:''}${esc(c.name)}</h1>
+      <div class="paperHeading"><h1>${c.file?`<span>${c.id}</span> `:''}${esc(c.name)}</h1>${paperTag(c,true)}</div>
       ${c.headline?`<p class="lead">${esc(c.headline)}</p>`:''}
       ${rpc?`<button class="rpcIntro" data-related="rpc-k01">${icon('map')}先读懂一次 RPC 调用 ${icon('arrow')}</button>`:''}
     </div>

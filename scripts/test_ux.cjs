@@ -28,6 +28,31 @@ async function exercise(browser,phone){
     const r=await go('01');
     assert.ok((await r.body()).equals(fs.readFileSync(file)));
     await inView('.story .prose p');
+    const types=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../guides/paper_types.json'),'utf8'));
+    if(phone) await p.setViewportSize({width:320,height:568});
+    await tap('#learn');
+    assert.equal(await p.locator('#chapterList button .paperTag').count(),22);
+    assert.equal(await p.locator('[data-single=rpc] .paperTag,[data-single=more] .paperTag').count(),0);
+    await snap('types');
+    await tap('#multi');
+    assert.equal(await p.locator('#chapterList label .paperTag:visible').count(),22);
+    assert.ok(await first('#options').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    await tap('#close');
+    for(const {ids,label,focus} of Object.values(types)){
+      await go(ids[0]);
+      assert.equal(await p.innerText('.paperTag'),label);
+      await tap('[data-paper-type]');
+      assert.equal(await p.inputValue('#searchTerms'),label);
+      assert.equal(await p.innerText('#searchList .typeNote'),focus);
+      assert.deepEqual((await p.locator('.hit strong').allTextContents()).map(s=>s.slice(0,2)),ids);
+      await tap('[data-hit="1"]');
+      assert.equal(await p.getAttribute('.chapter','id'),ids[1]);
+      await tap('#studyReturn');
+      assert.equal(await p.locator('.hit').count(),ids.length);
+      await tap('#close');
+    }
+    if(phone) await p.setViewportSize(portrait);
+    await go('01');
     assert.equal(await p.locator('.qLink:visible').count(),0);
     assert.equal(await p.locator('.question').count(),0);
     await tap('#overview');

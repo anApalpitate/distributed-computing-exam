@@ -71,8 +71,8 @@ const studyDesk=(()=>{
     }));
     for(const c of chapters){
       const label=chapterName(c);
-      if(c.file) entries.push({id:c.id,type:'paper',label:c.group,title:label,
-        body:[c.title,c.recall,c.caseTitle,c.case,plain(c.intro),plain(c.citation)].join(' ')});
+      if(c.file) entries.push({id:c.id,type:'paper',label:c.group+' · '+c.paperType.label,title:label,
+        body:[c.headline,c.title,c.recall,c.caseTitle,c.case,plain(c.intro),plain(c.citation)].join(' ')});
       if(c.primer){
         const p=c.primer;
         entries.push({id:c.id+'-intro',chapter:c.id,type:'primer',label,title:p.title,
@@ -118,6 +118,9 @@ const studyDesk=(()=>{
     }
     return out+(end<text.length?'…':'');
   }
+  function selectedType(){
+    return kind==='paper'&&papers.find(c=>c.paperType.label===term.trim())?.paperType;
+  }
   function results(){
     const words=[...new Set(foldText(term).trim().split(/\s+/).filter(Boolean))];
     const box=$('searchList');
@@ -130,10 +133,12 @@ const studyDesk=(()=>{
       return;
     }
     searchData??=buildIndex();
+    const category=selectedType();
     const docs=kind==='notes'?noteIndex():searchData;
     matches=[];
     for(const x of docs){
       if(kind!=='all'&&kind!==x.type) continue;
+      if(category&&chaptersById.get(x.id).paperType.code!==category.code) continue;
       const title=foldText(x.title), label=foldText(x.label), body=foldText(x.body), id=foldText(x.id);
       if(!words.every(w=>[title,body,id,label].some(v=>v.includes(w)))) continue;
       let rank=0;
@@ -143,6 +148,7 @@ const studyDesk=(()=>{
       matches.push({...x,rank});
     }
     matches.sort((a,b)=>b.rank-a.rank);
+    const hint=category?`<p class="typeNote">${esc(category.focus)}</p>`:'';
     const rows=matches.slice(0,maxResults).map((x,i)=>{
       if(x.type==='gloss') return `<details class="termEntry"><summary data-hit="${i}">${highlighted(x.title,words,80)}${icon('down')}</summary><p>${highlighted(x.body,words,500)}</p></details>`;
       const preview=words.some(w=>foldText(x.body).includes(w))||x.type==='notes';
@@ -152,7 +158,7 @@ const studyDesk=(()=>{
         ${preview?`<span>${highlighted(x.body,words,82)}</span>`:''}</button>`;
     }).join('');
     box.innerHTML=`<div role="status" class="resultTotal">${matches.length?'找到 '+matches.length+' 条':'没有匹配的内容，试试更短的词或切换分类。'}</div>
-      ${rows}${matches.length>maxResults?'<button class="studySoft" data-show-more>显示更多</button>':''}`;
+      ${hint}${rows}${matches.length>maxResults?'<button class="studySoft" data-show-more>显示更多</button>':''}`;
   }
   function refresh(){
     maxResults=40;
@@ -184,7 +190,7 @@ const studyDesk=(()=>{
       else panel.querySelector(`[data-hit="${i}"]`)?.focus();
     };
     refresh();
-    if(!compact.matches||kind!=='gloss'){input.focus(); input.select();}
+    if(!compact.matches||(kind!=='gloss'&&!selectedType())){input.focus(); input.select();}
   }
   function openHit(x){
     if(x.type==='gloss'){
@@ -271,8 +277,11 @@ const studyDesk=(()=>{
       kind='gloss'; term=chapter; search();
       if(term&&matches.length) openHit(matches[0]);
     }
+    else if(key==='paperType'){
+      kind='paper';term=chapter;search();
+    }
     else if(key==='search'){
-      if(kind==='gloss'){ kind='all'; term=''; }
+      if(kind==='gloss'||selectedType()){ kind='all'; term=''; }
       search();
     }
     else if(key==='recap'||key==='compare'){oldLink(key);}else if(key==='exam') examRoom.home();

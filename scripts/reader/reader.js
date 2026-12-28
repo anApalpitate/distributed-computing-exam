@@ -553,12 +553,13 @@ function showFavorites(){
 function chooseScope(){
   dialog('choose','复习范围',
     `<div class="scopeTools"><button data-all>全部内容</button><button id="multi">自选多篇</button></div>
+    <p class="typeNote">点篇首标签可查看同类论文。分类仅供选读参考。</p>
     <div id="chapterList">${groups.map((group,i)=>`
       <button class="group" data-route="group-${i+1}">${esc(group)}<small>整个专题 ${icon('arrow')}</small></button>
       ${chapters.filter(c=>c.group===group).map(c=>`<div>
       <button data-single="${c.id}" class="${state.ids.includes(c.id)?'chosen':''}">
-        <span data-chapter="${c.id}">${c.file?'第 '+c.id+' 篇':'延伸'}</span>${esc(c.name)}<small>${mastered(questions(c))} / ${questions(c).length}</small></button>
-      <label hidden><input type="checkbox" name="chapter" value="${c.id}" ${state.ids.includes(c.id)?'checked':''}>${esc(chapterName(c))}</label>
+        <span data-chapter="${c.id}">${c.file?'第 '+c.id+' 篇':'延伸'}</span><b class="catalogName">${esc(c.name)}${paperTag(c)}</b><small>${mastered(questions(c))} / ${questions(c).length}</small></button>
+      <label hidden><input type="checkbox" name="chapter" value="${c.id}" ${state.ids.includes(c.id)?'checked':''}>${esc(chapterName(c))}${paperTag(c)}</label>
       </div>`).join('')}`).join('')}</div>
     <div class="buttons" id="multiTools" hidden><button data-clear>清空选择</button><button class="primary" id="applyScope">应用范围</button></div>`);
 }
@@ -731,6 +732,7 @@ paper.addEventListener('click',e=>{
   if(btn.closest('.walk')) return;
   const d=btn.dataset;
   if('catalog' in d) chooseScope();
+  else if(d.paperType) studyDesk.open('paperType',d.paperType);
   else if('shelf' in d) shelf();
   else if('exam' in d) examRoom.home();
   else if('filter' in d) chooseFilter();

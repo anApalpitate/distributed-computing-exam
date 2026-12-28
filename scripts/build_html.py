@@ -54,6 +54,15 @@ def catalog():
                              file=file, recall=recall, count=int(count), pages=int(pages))
     fail(list(papers) == [f"{i:02}" for i in range(1, 23)], "README 篇目编号异常")
     fail(sum(p["pages"] for p in papers.values()) == 413, "页数异常")
+    categories = json.loads(read(ROOT / "guides/paper_types.json"))
+    for code, category in categories.items():
+        fail(re.fullmatch(r"[a-z-]+", code) and category["label"].strip()
+             and category["focus"].strip() and category["ids"], f"文献类别异常 {code}")
+        for n in category["ids"]:
+            fail(n in papers and "paperType" not in papers[n], f"文献类别编号无效或重复 {n}")
+            papers[n]["paperType"] = dict(code=code, label=category["label"], focus=category["focus"])
+    missing = [n for n in papers if "paperType" not in papers[n]]
+    fail(not missing, f"缺少文献类别 {missing}")
     return papers
 
 

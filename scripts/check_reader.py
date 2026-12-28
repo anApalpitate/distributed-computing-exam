@@ -44,6 +44,17 @@ def check():
     data = json.loads(re.search(r'id="library">(.*?)</script>', page, re.S)[1])
     chapters = data["chapters"]
     papers = [c for c in chapters if c.get("file")]
+    categories = json.loads(read(ROOT / "guides/paper_types.json"))
+    assigned = [n for v in categories.values() for n in v["ids"]]
+    fail(sorted(assigned) == sorted(c["id"] for c in papers), "每篇论文须有且仅有一个文献类型")
+    for c in chapters:
+        if not c.get("file"):
+            fail("paperType" not in c, "课堂延伸不应带论文标签")
+            continue
+        tag = c["paperType"]
+        entry = categories[tag["code"]]
+        fail(c["id"] in entry["ids"] and all(tag[k] == entry[k] for k in ("label", "focus")),
+             c["id"] + " 文献标签或阅读提示不一致")
     names = sorted(p.name for p in Path("notes").glob("[0-9][0-9]-*.md"))
     fail(len(names) == 22 and names == [c["file"] for c in papers], "论文目录不符")
     routes = re.findall(r"\]\(\./index.html#([^)]+)\)", read(ROOT / "README.md"))
