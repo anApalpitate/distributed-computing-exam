@@ -279,6 +279,8 @@ def main():
             "notes",
             "questions",
             "answers",
+            "guides",
+            "guides/narratives",
             "review",
         )
         for p in Path(d).glob("*.md")

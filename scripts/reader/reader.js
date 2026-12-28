@@ -38,6 +38,7 @@ function retiredPeer(id){
 const local=location.protocol==='file:';
 const routes = new Map([
   ...keys.map(id=>[id,{ids:[id]}]),
+  ...chapters.filter(c=>c.evidence).map(c=>[c.id+'-evidence',{ids:[c.id],point:c.id+'-evidence'}]),
   ['practice',{ids:keys,drill:true,shelf:true}],['rpc',{ids:['rpc'],drill:true,source:'rpc'}],
   ['favorites',{ids:keys,drill:true,collection:'saved'}],
   ...groups.map((name,i)=>['group-'+(i+1),{ids:inGroup(name)}]),
@@ -193,7 +194,7 @@ function chapterName(c){ return (c.file?c.id+'　':'')+c.name; }
 function toc(c){
   return `<div class="tocGroup" data-chapter="${c.id}">
     <button class="navChapter" data-jump="${c.id}">${state.ids.length>1?esc(chapterName(c)):c.file?'篇首 · '+esc(c.name):esc(c.name)}</button>
-    ${readingOrder(c).map((t,i)=>`<div class="navTopic">
+    ${readingOrder(c).map((t,i)=>`<div class="navTopic${!state.drill&&t.story?.level===3?' subLink':''}">
       <div class="navHeading"><button class="topicLink" data-jump="${t.id}"><span>${String(i+1).padStart(2,'0')}</span>${esc(t.story?.title||t.name)}${noteDot(t.id)}</button>
       ${t.questions.length?`<button class="navCount" data-list="${t.id}" aria-controls="list-${t.id}"
         aria-label="${esc(t.label||t.name)}，${t.questions.length} 道题" aria-expanded="${state.drill||filtered()||!c.file}">${t.questions.length} 题 ${icon('down')}</button>`:''}</div>
@@ -204,7 +205,8 @@ function toc(c){
         ${noteDot(q.id)}${savedIcon(q.id)}
         ${q.source==='class'?icon('star'):q.source==='extra'?'<span class="plus">+</span>':''}</button>`).join('')}</div>
       </div>`).join('')}
-      ${c.file&&!state.drill?`<button class="navRecap" data-jump="${c.id}-finish">${icon('bulb')}本篇小结与图解</button>`:''}</div>`;
+      ${c.id==='rpc'&&!state.drill?'<button class="navRecap" data-jump="rpc-phase-1">请求 · 1–5 步</button><button class="navRecap" data-jump="rpc-phase-6">应答 · 6–10 步</button>':''}
+      ${c.file&&!state.drill?`<button class="navRecap" data-jump="${c.id}-evidence">${icon('file')}${esc(c.evidence.title)}</button><button class="navRecap" data-jump="${c.id}-finish">${icon('bulb')}本篇小结与图解</button>`:''}</div>`;
 }
 function updateProgress(){
   const list=available();
@@ -290,7 +292,7 @@ function position(){
   highlight();
   const el=$(active);
   if(!el) return null;
-  const point={id:active,offset:reader.scrollTop-el.offsetTop};
+  const point={layout:2,id:active,offset:reader.scrollTop-el.offsetTop};
   const article=el.closest('article');
   if(!article) return point;
   const top=reader.getBoundingClientRect().top;
@@ -321,6 +323,11 @@ function reveal(el){
 }
 function restore(point){
   const el=point && $(point.id);
+  // Old paragraph numbers can now refer to a different argument. Resume at the same concept.
+  if(el&&point.layout!==2&&el.matches('.story')){
+    scrollToPoint(el.offsetTop-14);
+    return;
+  }
   if(el&&point.folds){
     for(const [id,on] of point.folds){
       const fold=$(id);
@@ -364,7 +371,7 @@ function jump(id){
     if(prompt) prompt.open=true;
   }
   if(el.tagName==='DETAILS') el.open=true;
-  scrollToPoint(compact.matches && el===anchors[0] && el.matches('.chapter') ? 0 : el.offsetTop-($('theoryReturn')?55:14));
+  scrollToPoint(compact.matches && el===anchors[0] && el.matches('.chapter') ? 0 : el.offsetTop-14);
 }
 function draw(point=null, refresh=true){
   updatePath();
@@ -733,6 +740,9 @@ paper.addEventListener('click',e=>{
   const d=btn.dataset;
   if('catalog' in d) chooseScope();
   else if(d.paperType) studyDesk.open('paperType',d.paperType);
+  else if(d.rpcFold){
+    for(const step of all('.rpcMove',paper)) step.open=d.rpcFold==='show';
+  }
   else if('shelf' in d) shelf();
   else if('exam' in d) examRoom.home();
   else if('filter' in d) chooseFilter();

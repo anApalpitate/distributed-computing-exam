@@ -81,31 +81,61 @@ function inlineCompare(t,link=true){
          ${link&&id!==t?`<button data-related="${id}">读这一段 ${icon('arrow')}</button>`:''}</p>`).join('')}
       <p>${esc(g.answer)}</p></details>`).join('');
 }
+function textBlocks(id,s){
+  return s.paragraphs.map((p,i)=>{
+    const attr=`id="${id}-body-${i}" data-read-block`;
+    if(s.tables?.[i]) return `<div ${attr} class="copy worked">${s.tables[i]}</div>`;
+    if(p.startsWith('#### ')) return `<h4 ${attr}>${esc(p.slice(5))}</h4>`;
+    return `<p ${attr}>${studyDesk.annotate(p)}</p>`;
+  }).join('');
+}
+function sourceLine(s){
+  return `<div class="origin"><span data-page="${s.page}">${esc(s.section)} · 第 ${s.page}${s.end===s.page?'':'–'+s.end} 页</span></div>`;
+}
+function findings(c){
+  const s=c.evidence,id=c.id+'-evidence';
+  return `<section id="${id}" class="paperEvidence" data-point>
+    ${sourceLine(s)}<h2>${esc(s.title)}</h2><div class="prose">${textBlocks(id,s)}</div></section>`;
+}
 function printStory(t){
   const id=t.id, s=t.story;
+  const heading=s?.level===3?'h3':'h2';
   const title=s?.title||t.name;
   const details=t.blocks.map(([kind,text],j)=>fragment(id+'-'+j,
-    kind==='map'?'示例表格':j?'补充说明':esc(title),kind,text,false)).join('');
-  const extra=t.figure?fragment(id+'-fig',icon('map')+esc(t.figure),'map',preview(id,t.figure,t.formula),false):'';
-  const citation=s?`<span data-page="${s.page}">${esc(s.section)} · 第 ${s.page}${s.end===s.page?'':'–'+s.end} 页</span>`:'课堂延伸';
-  const body=s?s.paragraphs.map((p,j)=>`<p data-read-block id="${id}-p${j}">${studyDesk.annotate(p)}</p>`).join(''):
-    (owner.get(id)==='rpc'?rpcLesson():studyDesk.supplement(t));
-  return `<section id="${id}" class="topic story" data-point>
-    <div class="origin">${citation}</div><h2>${esc(title)}${noteDot(id)}</h2>
-    <div class="prose">${body}</div>
-    ${s?`<details class="example" id="${id}-case"><summary>${icon('layers')}案例 · ${esc(t.label)} ${icon('down')}</summary>
-      <div class="copy">${t.lesson}</div>${details}${extra}</details>`:''}
+    kind==='map'?'示例表格':j?'补充说明':'原理笔记',kind,text,false)).join('');
+  const figure=t.figure?`<figure id="${id}-fig" class="workedFigure" data-read-block>
+      ${preview(id,t.figure,t.formula)}<figcaption>${esc(t.figure)}</figcaption></figure>`:'';
+  const body=s?textBlocks(id,s):t.rpcGuide?rpcLesson(t.rpcGuide):studyDesk.supplement(t);
+  return `<section id="${id}" class="topic story${heading==='h3'?' subtopic':''}" data-point>
+    ${s?sourceLine(s):'<div class="origin">课堂延伸</div>'}
+    <${heading}>${esc(title)}${noteDot(id)}</${heading}>
+    <div class="prose">${body}</div>${figure}
+    ${s?`<details class="example" id="${id}-case"><summary>${icon('layers')}延伸 · ${esc(t.label)} ${icon('down')}</summary>
+      <div class="routeNodes">${t.nodes.map(v=>`<span>${esc(v)}</span>`).join(icon('arrow'))}</div>${details}</details>`:''}
     ${inlineCompare(id)}
     <div class="storyTools">${s?`<button data-trace="${id}">${icon('map')}图解</button>`:''}
       ${noteButton(id)}
-      ${t.questions.length?`<button data-section="${id}">练这一节 · ${drillCount(owner.get(id),t.questions)} ${icon('arrow')}</button>`:''}</div>${noteBox(id)}
+      ${t.questions.length?`<button data-section="${id}">${t.rpcGuide?'去画图自核':'练这一节 · '+drillCount(owner.get(id),t.questions)} ${icon('arrow')}</button>`:''}</div>${noteBox(id)}
     </section>`;
 }
-function rpcLesson(){
-  const q=byId.get('rpc-q01');
-  return `<p>客户端像调用本地函数一样调用存根。客户存根把参数打包，客户端操作系统将请求发往服务器。服务器存根收到消息后还原参数，再调用本地的服务过程。</p>
-    <p>图中的蓝色箭头表示请求，橙色箭头表示应答，各有五步。以一次查价为例，客户存根把商品编号编码成请求，服务器存根把查到的价格编码成应答。两端的操作系统负责传输，真正查表的是服务过程。</p>
-    ${preview('rpc',q.figure)}<div class="copy">${q.answer}</div>`;
+function rpcLesson({summary,sections,rows}){
+  const part=i=>`<h3>${esc(sections[i][0])}</h3>`+sections[i].slice(1).map((p,j)=>
+    `<p data-read-block id="rpc-explain-${i}-${j}">${esc(p)}</p>`).join('');
+  const phase=(start,label)=>`<section class="rpcPhase ${start?'response':'request'}" id="rpc-phase-${start+1}">
+    <h3>${label}</h3>
+    ${rows.slice(start,start+5).map(([n,from,to,what])=>`<details data-read-block id="rpc-move-${n}" open class="rpcMove ${['3','8'].includes(n)?'crossing':''}">
+      <summary><b>${n}</b><span>${esc(from)} → ${esc(to)}</span>${icon('down')}</summary>
+      <p>${esc(what)}</p></details>`).join('')}</section>`;
+  return `<p>${esc(summary)}</p>${part(0)}
+    <div class="rpcExample"><code>getPrice(42)</code>${icon('arrow')}<strong>18 元</strong></div>
+    ${part(1)}
+    <p class="rpcTip">按编号从上往下读。底色标出两次跨网传输。遮住说明后，点任一步可单独核对。</p>
+    <div class="rpcControls"><button data-rpc-fold="hide">遮住说明</button><button data-rpc-fold="show">全部展开</button></div>
+    ${phase(0,'请求 · 传递商品编号 42')}${phase(5,'应答 · 返回价格 18 元')}
+    <details class="rpcOriginal" id="rpc-original"><summary>${icon('map')}课堂原图与十步对照 ${icon('down')}</summary>
+      ${preview('rpc',byId.get('rpc-q01').figure)}<div class="copy">${byId.get('rpc-q01').answer}</div>
+    </details>${part(2)}
+    <button class="solid" data-rpc-practice>闭卷默画与自核 ${icon('arrow')}</button>`;
 }
 function paperTag(c,clickable=false){
   if(!c.paperType) return '';
@@ -121,9 +151,10 @@ function articleView(c){
       <button data-drill="${c.id}">练本篇 · ${drillCount(c.id,questions(c))}</button></div>
       <div class="paperHeading"><h1>${c.file?`<span>${c.id}</span> `:''}${esc(c.name)}</h1>${paperTag(c,true)}</div>
       ${c.headline?`<p class="lead">${esc(c.headline)}</p>`:''}
+      ${c.overview?`<p class="paperOverview" id="${c.id}-overview" data-read-block>${studyDesk.annotate(c.overview)}</p>`:''}
       ${rpc?`<button class="rpcIntro" data-related="rpc-k01">${icon('map')}先读懂一次 RPC 调用 ${icon('arrow')}</button>`:''}
     </div>
-    ${readingOrder(c).map(printStory).join('')}
+    ${readingOrder(c).map(printStory).join('')}${c.evidence?findings(c):''}
     ${c.file?`<section class="finish" id="${c.id}-finish" data-point>
       <h2>本篇小结</h2><p class="digest">${esc(c.primer.overview)}</p>
       ${fragment(c.id+'-recap','复习要点','recap',c.intro,false)}
@@ -160,10 +191,11 @@ function practiceCard(id){
       <button data-exam>组卷</button></div>
     ${q?`<article class="practicePage" data-chapter="${c.id}" data-pdf="${c.pdf||''}">
       <div class="counter"><span>${esc(chapterName(c))}</span><button data-cards>${index+1} / ${qs.length} ${icon('down')}</button></div>
+      ${q.source==='rpc'?'<button class="rpcIntro" data-theory="rpc-k01">先学习 RPC 调用与返回</button>':''}
       ${question(q)}
       ${q.source==='rpc'?'<button class="solid" data-rpc-practice>打开画板 · 闭卷默画与自核</button>':''}
       <div class="pageTurn"><button data-step="-1" ${index?'':'disabled'}>${icon('left')}上一题</button>
-        <button data-theory="${topicOfQuestion.get(q.id)}">回看原理</button>
+        ${q.source==='rpc'?'':`<button data-theory="${topicOfQuestion.get(q.id)}">回看原理</button>`}
         ${qs[index+1]?`<button class="solid" data-step="1">下一题 ${icon('arrow')}</button>`:'<button class="solid" data-shelf>返回题库</button>'}</div>
     </article>`:`<div class="empty"><h2>没有符合条件的习题</h2><button data-reset>${state.section?'本节全部来源':'清除筛选'}</button><button data-widen>在全课中筛选</button></div>`}
     <div class="practiceFoot">${state.temporary?'<button data-read>返回阅读</button>':''}
@@ -185,7 +217,7 @@ function showRelated(key){
   const before=position(), previous={...state}, verified=[...checked], card=paper.querySelector('.question');
   const open=card?all('[data-show][aria-expanded=true]',card).map(el=>el.dataset.show):[];
   const quote=card?.querySelector('.evidence')?.open;
-  const oldBack=$('theoryReturn'), places={...state.places};
+  const oldBack=$('theoryReturn')||$('studyReturn'), places={...state.places};
   const list=visible;
   visit(key);
   state.readIds=previous.readIds;

@@ -107,7 +107,7 @@ $py = ".\.venv\Scripts\python.exe"
 
 [文献类型](../guides/paper_types.json)独立于专题和题源，每篇课程论文只选一个主标签。按篇号维护类别、显示名称和同类阅读提示，课堂延伸不参与。更新后运行 build_html.py、check_reader.py 和 test_ux.cjs。
 
-[文章讲稿](../guides/narratives/01.md)按原文顺序维护。首行写篇号、篇名和副标题。目录标题用读者查找时会用到的短语，保留关键术语。例子与实验结果在正文展开，提问留给自测。每节使用二级标题、原知识点 ID、标题、节号与 PDF 物理页范围，再写连续讲解。每个知识点出现一次。修改后依次运行 study.py 和 build_html.py。正文进入网站和 review/，小节标题链接到配套原理。整合稿按稳定 ID 复用讲稿标题，notes 中原有问句留作底稿。案例步骤仍由 guides/NN.md 与 diagrams/NN.txt 独立决定，两种顺序按 ID 对应。
+[文章讲稿](../guides/narratives/01.md)按原文顺序维护。首行写篇号、篇名和副标题。目录标题用读者查找时会用到的短语，保留关键术语。例子与实验结果在正文展开，提问留给自测。标题下写一段概览。二级标题为主要章节，三级标题为同一主题下的子节，两者都带原知识点 ID，接着写节号与 PDF 物理页范围、连续讲解。每个旧 ID 保留一次，独立定位笔记和练习。复杂步骤可以用四级标题和简单的管道表格。最后单列一个不带 ID 的二级标题，写实验或架构证据及引用页，正文没有统一最低字数。修改后依次运行 study.py 和 build_html.py。正文进入网站和 review/，旧知识点锚点落到可见正文，底稿收进折叠区。整合稿按稳定 ID 复用讲稿标题，notes 中原有问句留作底稿。案例步骤仍由 guides/NN.md 与 diagrams/NN.txt 独立决定，两种顺序按 ID 对应。
 
 [阅读与练习](./reader/paths.js)控制文内对照、三项导航、单题切换和返回，[版式](./reader/paths.css)最后载入。#practice 打开题库，#mine 汇集收藏、错题、笔记。#rpc-k01 定位课堂基础，#rpc 打开画图题。[搜索](./reader/study.js)保留 #recap 和 #compare 的文内定位兼容。#exam、#mistakes、#backup 可直接打开相应面板。
 
@@ -125,7 +125,7 @@ $py = ".\.venv\Scripts\python.exe"
 
 [同考法分组](../guides/exam_equivalents.json)用稳定题号标记相同事实、相同判断或同一计算模板的变式。构建时检查编号、重复分组及相同题干，首个题号作为分组键。抽题时先限制来源，再按分组抽取，未列出的每题独立成组。每组每卷最多一道。优先覆盖所选来源和未核对题，轮换专题并打乱题序。默认 201 题，勾选全部 205 题去重为 204 组。保留题之间只在组卷时去重，每题仍有自己的选项、判分、收藏和笔记。抽题用于练习，不能据此推断考试按篇分配。选项顺序不变，题设需要特定论文上下文时附简称。按范围、收藏和错题抽题时只取相应范围的单选。
 
-RPC 简答从原题取得图和十行步骤，画板、文字与纸面作答均可使用。简答由读者逐步自核，不用字符串或图形相似度给分。答卷只有「确认交卷」才更新单选记录。跳过的题不覆盖过去的核对结果。原练习页在点击「核对答案」时记录，单纯选择、重答或勾选掌握不会改变错题本。
+[RPC 学习稿](../guides/RPC.md)用十行案例表与课堂执行方逐项比对，方向须连续且请求与应答互为反向。单独调整案例后重建 HTML。RPC 简答从原题取得图和十行步骤，画板、文字与纸面作答均可使用。简答由读者逐步自核，不用字符串或图形相似度给分。答卷只有「确认交卷」才更新单选记录。跳过的题不覆盖过去的核对结果。原练习页在点击「核对答案」时记录，单纯选择、重答或勾选掌握不会改变错题本。
 
 沿用 `distributed-computing.exam.reader.v1` 命名空间。`.attempt.<题号>` 保存最近核对选项与累计答错次数。`.sheet.v1` 和 `.report.v1` 只保存一份草稿和最近一次已提交的答卷。作答选项与日常的 `.picks` 分开保存。旧选项无核对证据时按未核对处理。按单选结果筛题后，答对的条目仍留在列表，重新筛选时更新。
 
@@ -174,9 +174,11 @@ node scripts/test_reader.cjs
 node scripts/test_supplement.cjs
 node scripts/test_exam_sources.cjs
 node scripts/test_ux.cjs
+& $py .agents/skills/course-review-html/scripts/audit_narratives.py index.html --lessons
+node .agents/skills/course-review-html/scripts/check_reading.cjs index.html
 ```
 
-脚本在离线桌面与手机触控模拟下检查收藏、金点、跳转、筛选和取消后的原地保留。它也调用[考前工具测试](./test_review_tools.cjs)检查搜索、文内小结与对照、抽题、续答、画板、交卷、改错和跨设备备份。可将改版前的 HTML 副本路径作为 `node scripts/test_reader.cjs` 的额外参数，在隔离环境验证偏好、笔记、掌握、收藏和作答。旧版迁移测试使用本仓库提交 `b942532` 的 HTML。
+脚本在离线桌面与手机触控模拟下检查收藏、金点、跳转、筛选和取消后的原地保留。它也调用[考前工具测试](./test_review_tools.cjs)检查搜索、文内小结与对照、抽题、续答、画板、交卷、改错和跨设备备份。可将改版前的 HTML 副本路径作为 `node scripts/test_reader.cjs` 的额外参数，在隔离环境验证偏好、笔记、掌握、收藏和作答。旧版迁移测试支持提交 `b942532` 和 `98528cd` 的 HTML，后者检查改写后的段落能否回退到同一知识点。
 
 [线上站点](https://anapalpitate.github.io/distributed-computing-exam/)从独立的 `gh-pages` 根目录发布。仅同步已校验的 `index.html` 和空文件 `.nojekyll`。发布后检查分支清单、部署状态和线上 HTML 是否与本地一致。需要回退时，将前一次的站点文件作为新发布提交恢复，保留分支历史。
 

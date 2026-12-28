@@ -26,6 +26,36 @@ class IntegrityTests(unittest.TestCase):
         reordered = header + '<a id="10-a06">' + last + '\n<a id="10-a01">' + other
         self.assertEqual(first, merge(self.name, self.ns, self.q, reordered))
 
+    def test_visible_lesson_anchors(self):
+        page = merge(self.name, self.ns, self.q, self.a)
+        self.assertEqual(page.count('id="10-k02"'), 1)
+        self.assertLess(page.index('id="10-k02"'), page.index('<details>'))
+
+    def test_lessons(self):
+        from build_html import narrative
+        src = (study.ROOT / 'guides/narratives/01.md').read_text('utf8')
+        ids = {f'01-k{i:02}': {} for i in range(1, 6)}
+        meta = {'id': '01', 'pages': 13}
+        parts = src.split('## 实验与结论')
+        with patch('build_html.read', return_value=parts[0]):
+            with self.assertRaisesRegex(ValueError, '实验依据'):
+                narrative(meta, ids)
+        with patch('build_html.read', return_value=src.replace('第 8–10 页', '第 8–99 页')):
+            with self.assertRaisesRegex(ValueError, '页码'):
+                narrative(meta, ids)
+        with patch('build_html.read', return_value=src.replace('## 01-k01', '### 01-k01')):
+            with self.assertRaisesRegex(ValueError, '编号'):
+                narrative(meta, ids)
+
+    def test_rpc_direction(self):
+        from build_html import rpc_guide
+        raw = (study.ROOT / 'guides/RPC.md').read_text('utf8')
+        answer = (study.ROOT / '任务文档.md').read_text('utf8').split('](./assets/RPC调用流程图.svg)')[1].split('<!--')[0]
+        bad = raw.replace('| 8 | 服务器操作系统 | 客户端操作系统 |', '| 8 | 服务器操作系统 | 客户存根 |')
+        with patch('build_html.read', return_value=bad):
+            with self.assertRaisesRegex(ValueError, '第 3 步|第 8 步'):
+                rpc_guide(answer)
+
     def test_course_boundary(self):
         name = "03-Spanner.md"
         raw = json.loads(study.read(study.ROOT / "supplement/03.json"))

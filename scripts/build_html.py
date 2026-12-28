@@ -125,22 +125,51 @@ def narrative(data, topics):
     """Keep the author's sequence separate from the demonstration's execution order."""
     n = data["id"]
     path = ROOT / "guides" / "narratives" / f"{n}.md"
-    heading, *blocks = read(path).strip().split("\n\n## ")
-    fail(heading.startswith(f"# {n} ") and " · " in heading, n + " 缺文章副标题")
+    opening, *blocks = re.split(r"\n\n(?=#{2,3} )", read(path).strip())
+    heading, summary = opening.split("\n\n", 1)
+    fail(heading.startswith(f"# {n} ") and " · " in heading and summary.strip(), n + " 缺导语")
     order, previous = [], 0
+    evidence = None
     for block in blocks:
         line, citation, *body = block.split("\n\n")
-        key, title = line.split(" ", 1)
         ref = re.fullmatch(r"> (.+) · 第 (\d+)(?:–(\d+))? 页", citation)
-        fail(key in topics and key not in order and title and ref, line)
+        fail(ref and body and all(p.strip() for p in body), line + " 缺出处或正文")
         start, end = int(ref[2]), int(ref[3] or ref[2])
-        fail(previous <= start <= end <= data["pages"] and start > 0, line + " 章节页序异常")
-        fail(body and len("".join(body)) >= 65 and all(p.strip() for p in body), line + " 缺讲解")
+        fail(1 <= start <= end <= data["pages"] and evidence is None, line + " 页码或顺序异常")
+        unit = dict(section=ref[1], page=start, end=end, paragraphs=body)
+        match = re.fullmatch(r"(#{2,3}) (\d+-k\d+) (.+)", line)
+        if not match:
+            fail(line.startswith("## ") and not re.search(r"-k\d+", line), line + " 总结格式异常")
+            evidence = dict(title=line[3:], **unit)
+            continue
+        level, key, title = match.groups()
+        fail(key in topics and key not in order and (order or level == "##"), key + " 讲稿编号异常")
+        fail(previous <= start, key + " 章节页序异常")
         previous = start
         order.append(key)
-        topics[key]["story"] = dict(title=title, section=ref[1], page=start, end=end, paragraphs=body)
-    fail(set(order) == set(topics), n + " 讲稿未覆盖全部知识点")
-    return dict(headline=heading.split(" · ", 1)[1], order=order)
+        tables = {}
+        for i, paragraph in enumerate(body):
+            if paragraph.startswith("|"):
+                tables[i] = render(paragraph)
+                fail("<table>" in tables[i], key + " 表格格式异常")
+        topics[key]["story"] = dict(title=title, level=len(level), tables=tables, **unit)
+    fail(set(order) == set(topics) and evidence, n + " 缺知识点或实验依据")
+    return dict(headline=heading.split(" · ", 1)[1], overview=summary, order=order, evidence=evidence)
+
+
+def rpc_guide(answer):
+    raw = read(ROOT / "guides/RPC.md").strip()
+    intro, local, stubs, trace, practice = raw.split("\n\n## ")
+    rows = [[s.strip() for s in line.strip("|").split("|")] for line in trace.splitlines()[4:]]
+    steps = re.findall(r"^\| (\d+) \| (.+?) \| (.+?) \|$", answer, re.M)
+    fail(len(steps) == len(rows) == 10, "RPC 步数异常")
+    for i, (row, (number, who, _)) in enumerate(zip(rows, steps)):
+        fail(len(row) == 4 and row[0] == number and row[3] and
+             row[1] == ("服务过程" if who == "服务器" else who) and
+             row[2] == rows[(i + 1) % 10][1] and row[1:3] == rows[9-i][2:0:-1],
+             f"RPC 第 {number} 步方向或角色有误")
+    return dict(summary=intro.split("\n\n", 1)[1], rows=rows,
+                sections=[s.split("\n\n") for s in (local, stubs, practice.rsplit("\n\n", 1)[0])])
 
 
 def paper(data, images):
@@ -235,7 +264,8 @@ def extras(chapters, images):
     caption, path = re.fullmatch(r"!\[(.+?)\]\(\./(.+?)\)", graphic).groups()
     fail(re.findall(r"^\| (\d+) \|", answer, re.M) == list(map(str, range(1, 11))), "RPC 步骤缺失")
     images["rpc"] = image(ROOT / path)
-    item = topic("rpc-k01", "请求与返回")
+    item = topic("rpc-k01", "从本地调用到远程调用")
+    item["rpcGuide"] = rpc_guide(answer)
     item["questions"].append(dict(id="rpc-q01", num="简答", source="rpc",
                                   name=prompt, answer=render(answer), figure=caption))
     chapters.append(dict(id="rpc", name="RPC 调用基础", group="课堂延伸", topics=[item]))

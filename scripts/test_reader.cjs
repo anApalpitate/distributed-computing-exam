@@ -112,7 +112,7 @@ async function readingLayout(p){
     return {bad,tables:grids.length};
   });
   assert.deepEqual(result.bad,[]);
-  assert.equal(result.tables,32);
+  assert.equal(result.tables,35); // Original 32 + three in-body worked tables.
 }
 async function mobile(browser,url){
   const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
@@ -137,7 +137,7 @@ async function mobile(browser,url){
   }
   await expand(p);
   assert.ok(await p.locator('[id="10-k02"] .map .tableScroll').isVisible());
-  const grid=p.locator('[id="10-k02"] .tableScroll');
+  const grid=p.locator('[id="10-k02"] .map .tableScroll');
   assert.equal(await grid.getAttribute('data-layout'),'grid');
   assert.ok(await grid.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   assert.equal(await grid.locator('tbody tr:nth-child(2) td:nth-child(3)').innerText(),'2');
@@ -292,8 +292,8 @@ async function lessons(browser,url,mobile=false){
   assert.equal(await p.locator('.digest').count(),22);
   await expand(p);
   await illustrations(p,mobile);
-  await p.waitForFunction(()=>Array.from(document.querySelectorAll('.example .map .preview img')).every(img=>img.naturalWidth>0));
-  assert.equal(await p.locator('.example .map .preview img').count(),7);
+  await p.waitForFunction(()=>Array.from(document.querySelectorAll('.workedFigure .preview img')).every(img=>img.naturalWidth>0));
+  assert.equal(await p.locator('.workedFigure .preview img').count(),7);
   if(!mobile){
     for(const id of ['03-k03','10-k03','16-k02','18-k05']){
       await p.locator('[data-zoom="'+id+'"]').screenshot({path:path.join(output,id+'.png')});
@@ -301,6 +301,9 @@ async function lessons(browser,url,mobile=false){
   }
   assert.equal(await p.locator('.story .example').count(),105);
   assert.equal(await p.locator('.finish').count(),22);
+  assert.equal(await p.locator('.paperOverview').count(),22);
+  assert.equal(await p.locator('.paperEvidence').count(),22);
+  assert.equal(await p.locator('.prose .worked table').count(),3);
   assert.equal(await p.locator('.question').count(),0);
   await noOverflow(p);
   const problems=await p.evaluate(()=>{
@@ -482,6 +485,31 @@ async function upgrade(browser,url){
   const old=fs.readFileSync(process.argv[2]);
   await p.route(url,route=>route.fulfill({contentType:'text/html; charset=utf-8',body:old}),{times:1});
   await p.goto(url);
+  if(await p.locator('#learn').count()){
+    await p.click('[data-note="01-k03"]');
+    await p.fill('textarea','旧讲稿的段落笔记');
+    await p.keyboard.press('Control+Enter');
+    await p.click('[data-section="01-k03"]');
+    await p.click('[data-pick="01-q03"][value=A]');
+    await p.click('[data-check="01-q03"]');
+    await p.click('[data-favorite="01-q03"]');
+    await p.check('[data-mark="01-q03"]');
+    await p.goto(url+'#01-k03');
+    await p.locator('[id="01-k03-p1"]').evaluate(el=>el.scrollIntoView());
+    await p.waitForTimeout(350);
+    await p.reload();
+    await p.waitForSelector('[aria-current][data-jump="01-k03"]');
+    await p.click('[data-note="01-k03"]');
+    assert.equal(await p.inputValue('textarea'),'旧讲稿的段落笔记');
+    await p.goto(url+'#01-q03');
+    assert.ok(await p.isChecked('[data-mark="01-q03"]'));
+    assert.ok(await p.isChecked('[data-pick="01-q03"][value=A]'));
+    assert.equal(await p.getAttribute('[data-favorite="01-q03"]','aria-pressed'),'true');
+    assert.equal(await p.textContent('#mistakeCount'),'1');
+    await ctx.close();
+    console.log('Prior single-question reader: changed paragraph → stable topic, note, mistake, mark and bookmark passed');
+    return;
+  }
   const hasBookmarks=await p.locator('#favorites').count()>0;
   await p.click('#settings');
   if(await p.locator('.fineSettings').count()) await p.click('.fineSettings summary');

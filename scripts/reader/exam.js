@@ -422,6 +422,7 @@ const examRoom=(()=>{
       ${steps.map(([n,who,what],i)=>`<label class="rpcStep"><input type="checkbox" data-rpc-step="${i}" ${report.steps.includes(i)?'checked':''}>
         <b>${n}</b><span><strong>${esc(who)}</strong>${esc(what)}</span></label>`).join('')}
       </details><div class="studyRow">${favoriteButton(rpcQ)}<button class="studyLink" data-start="rpc">再默画一次</button>
+        <button class="studyLink" data-locate="rpc-k01">回看 RPC 原理 ${icon('arrow')}</button>
         <button class="studyLink" data-locate="${rpcQ.id}">回到原题 ${icon('arrow')}</button></div></section>`;
   }
   const resultLabels={correct:'答对',incorrect:'答错',blank:'未答'};

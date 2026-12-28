@@ -87,14 +87,16 @@ def check():
     for c in papers:
         file = c["file"]
         raw = read(ROOT / "guides/narratives" / (c["id"] + ".md"))
-        ordered = re.findall(r"^## (\d+-k\d+) ", raw, re.M)
+        ordered = re.findall(r"^#{2,3} (\d+-k\d+) ", raw, re.M)
         fail(c["order"] == ordered and set(ordered) == {t["id"] for t in c["topics"]}, file + " 叙述顺序")
         fail(raw.splitlines()[0].endswith(c["headline"]), file + " 引言")
-        for key in ordered:
-            s = topics[key]["story"]
+        fail(raw.split("\n\n")[1] == c["overview"], file + " 概览不符")
+        for key in ordered + [None]:
+            s = topics[key]["story"] if key else c["evidence"]
             pages = str(s["page"]) + ("–" + str(s["end"]) if s["page"] != s["end"] else "")
-            text = f"## {key} {s['title']}\n\n> {s['section']} · 第 {pages} 页\n\n" + "\n\n".join(s["paragraphs"])
-            fail(text in raw, key + " 讲稿或页码有差异")
+            prefix = "#" * s["level"] + " " + key + " " if key else "## "
+            text = f"{prefix}{s['title']}\n\n> {s['section']} · 第 {pages} 页\n\n" + "\n\n".join(s["paragraphs"])
+            fail(text in raw, (key or file) + " 讲稿或页码有差异")
         notes, qs, ans = sources(file)
         notes = notes.split("<!-- navigation -->")[0]
         blocks = sections(notes, r"\d+-k\d+", file)
@@ -157,6 +159,10 @@ def check():
     rpc = extra["rpc-q01"]
     fail(rpc["name"] in task and plain(rpc["answer"]) ==
          plain(md.render(task.split("](./assets/RPC调用流程图.svg)")[1].split("<!--")[0])), "RPC 差异")
+    rpc_guide = topics["rpc-k01"]["rpcGuide"]
+    lesson = read(ROOT / "guides/RPC.md")
+    fail(len(rpc_guide["rows"]) == 10 and
+         all("| " + " | ".join(row) + " |" in lesson for row in rpc_guide["rows"]), "RPC 案例行异常")
     related = read(ROOT / "notes/关联知识.md")
     for i in (1, 2):
         q = extra[f"more-q{i:02}"]

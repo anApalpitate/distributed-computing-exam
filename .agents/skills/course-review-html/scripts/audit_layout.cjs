@@ -38,7 +38,7 @@ async function inspect(browser,size,route){
       };
       return {viewport:[innerWidth,innerHeight],visibleControls:targets.length,
         readerHeight:active.clientHeight,scrollHeight:active.scrollHeight,
-        firstTopic:visibleTop('.topic'),firstParagraph:visibleTop('.story .prose p'),
+        overview:visibleTop('.paperOverview'),firstTopic:visibleTop('.topic'),firstParagraph:visibleTop('.story .prose p'),
         firstPrompt:visibleTop('.question .prompt strong,#sheetPrompt'),firstChoice:visibleTop('.choices label'),
         confirmTop:top($('[data-test=submit],#filterForm .primary')),
         searchHeight:search?Math.round(box(search).height):null,overflow:[...new Set(overflow)]};

@@ -63,12 +63,16 @@ def merge(name, ns, qs, ans):
     fail(story.exists(), f"{name} 失效链接 {story.name}")
     # Keep source notes intact. Both sets of visible headings use the same stable ID.
     raw = read(story).strip()
-    titles = dict(re.findall(r"^## (\d+-k\d+) (.+)$", raw, re.M))
+    titles = dict(re.findall(r"^#{2,3} (\d+-k\d+) (.+)$", raw, re.M))
     fail(set(titles) == set(k), name + " 讲稿与原理编号不一致")
     body, count = re.subn(r'(<a id="(\d+-k\d+)"></a>\n\n### \d+\. ).+$',
                           lambda m: m[1] + titles[m[2]], body, flags=re.M)
     fail(count == len(k), name + " 原理标题数量异常")
-    narrative = re.sub(r"^## (\d+-k\d+) (.+)$", r"### [\2](#\1)", raw, flags=re.M)
+    # Old answer links must land on the visible lesson, not inside the archive fold.
+    body = re.sub(r'<a id="\d+-k\d+"></a>\n\n', '', body)
+    narrative = re.sub(r"^(#{2,3}) (\d+-k\d+) (.+)$",
+                       r'<a id="\2"></a>\n\n#\1 \3', raw, flags=re.M)
+    narrative = re.sub(r"^## ", "### ", narrative, flags=re.M)
     narrative = re.sub(r"^# .+? · ", "## ", narrative)
     narrative = re.sub(r"^> (.+?) · 第 (\d+)(.*?) 页$",
                        rf"> [\1 · 第 \2\3 页](../markdown/{name}#p\2)", narrative, flags=re.M)
@@ -77,7 +81,9 @@ def merge(name, ns, qs, ans):
         "<!-- 自动整合稿。修改 guides/narratives、notes、questions、answers、supplement 中的源文件。 -->",
         f"[全部资料](../README.md) · [英文阅读版](../markdown/{name}) · [入门与例题](#primer) · [跳到自测](#quiz) · [补充题](#peer) · [独立练习](../questions/{name})",
         narrative,
+        "<details>\n<summary>原理笔记与补充例题</summary>",
         body,
+        "</details>",
         primer,
         '<a id="quiz"></a>\n\n## 第三层　考点自测',
         "每题单选。先尝试解释另外三个选项，再展开解析。",

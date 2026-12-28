@@ -72,7 +72,9 @@ const studyDesk=(()=>{
     for(const c of chapters){
       const label=chapterName(c);
       if(c.file) entries.push({id:c.id,type:'paper',label:c.group+' · '+c.paperType.label,title:label,
-        body:[c.headline,c.title,c.recall,c.caseTitle,c.case,plain(c.intro),plain(c.citation)].join(' ')});
+        body:[c.headline,c.overview,c.title,c.recall,c.caseTitle,c.case,plain(c.intro),plain(c.citation)].join(' ')});
+      if(c.evidence) entries.push({id:c.id+'-evidence',type:'topic',label,
+        title:c.evidence.title,body:c.evidence.paragraphs.join(' ')});
       if(c.primer){
         const p=c.primer;
         entries.push({id:c.id+'-intro',chapter:c.id,type:'primer',label,title:p.title,
@@ -84,7 +86,7 @@ const studyDesk=(()=>{
         const details=t.blocks.map(([,html])=>plain(html));
         const events=c.diagrams?.events.filter(e=>e.key===t.id).map(e=>e.action+' '+e.detail)||[];
         entries.push({id:t.id,type:'topic',label,title:t.story?.title||t.label||t.name,
-          body:[t.name,t.label,t.story?.paragraphs.join(' '),plain(t.lesson||supplement(t)),t.keypoint,t.figure,...details,...events].filter(Boolean).join(' ')});
+          body:[t.name,t.label,t.story?.paragraphs.join(' '),t.rpcGuide?.summary,t.rpcGuide?.sections.flat().join(' '),t.rpcGuide?.rows.flat().join(' '),plain(supplement(t)),t.keypoint,t.figure,...details,...events].filter(Boolean).join(' ')});
         for(const q of t.questions){
           // Search prompts and choices only. Never return an answer or grading explanation.
           entries.push({id:q.id,type:'quiz',label:label+' · '+q.num,title:q.name,
@@ -200,10 +202,7 @@ const studyDesk=(()=>{
     }
     if(x.type==='primer'){
       locate(x.chapter);
-      const link=$('studyReturn');
-      if(link) $(x.id).before(link);
       jump(x.id);
-      if(link) link.scrollIntoView({block:'start'});
       return;
     }
     if(x.type==='compare'){
@@ -220,10 +219,10 @@ const studyDesk=(()=>{
       &&!words.every(w=>foldText(x.title).includes(w))) jump(x.id+'-recap');
     if(x.type==='topic'){
       const t=topicById.get(x.id), c=chaptersById.get(owner.get(x.id));
-      if(!t.lesson||!words.length) return;
+      if(!t?.lesson||!words.length) return;
       const hasMatch=s=>words.some(w=>foldText(s).includes(w));
       if(hasMatch(t.story.title+' '+t.story.paragraphs.join(' '))) return;
-      if(hasMatch(t.label+' '+plain(t.lesson))) {jump(x.id+'-case');return;}
+      if(hasMatch(t.label)) {jump(x.id+'-case');return;}
       const block=t.blocks.findIndex(([,html])=>hasMatch(plain(html)));
       if(block>=0) jump(x.id+'-'+block);
       else if(c.diagrams.events.some(e=>e.key===t.id&&hasMatch(e.action+' '+e.detail))){
@@ -258,7 +257,7 @@ const studyDesk=(()=>{
       all('details',optionsBox).forEach((el,i)=>el.open=!!openDetails[i]);
       optionsBox.scrollTop=top;
     };
-    $(id).prepend(link);
+    paper.prepend(link);
     jump(id);
   }
 

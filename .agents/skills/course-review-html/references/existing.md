@@ -21,6 +21,7 @@
 | 考试目标、课堂题、专题顺序 | `任务文档.md`、`README.md` 和 `essays/文献索引.md`。课堂原题、课堂延伸、自编模拟题分别统计。课堂样题只露三个选项就保留三个 |
 | 论文讲稿 | `guides/narratives/NN.md` 按原文章节写副标题、小节标题、节号、页码及连贯段落。`order` 决定正文，`topics` 保持案例步骤。讲稿同时进入 Markdown 与网站，先运行 study.py 再运行 build_html.py。用 [讲稿核验](../scripts/audit_narratives.py) 对比旧稿关联 |
 | 速记、原理、题库 | `notes/`、`questions/`、`answers/` 同名源稿。保持 `10-k02` 与 `10-q01` 等稳定 ID，按解析的原理链接关联题目。`review/` 是整合产物 |
+| 分节与证据 | 新版讲稿首段为概览，二、三级标题保留知识点 ID，四级标题拆解步骤，末尾另列实验或架构依据。不为了分节增删旧 ID。改写后检验旧段落回退到对应知识点。`guides/RPC.md` 负责示例、角色与方向，`任务文档.md` 的十步仍是课堂自核依据。使用 audit_narratives.py --lessons 和 check_reading.cjs |
 | 案例、图解、复述 | `guides/NN.md` 的题设、步骤、原页、核对点、对照与变式。`guides/diagrams/NN.txt` 里的组件与事件绑定同一知识点。核对架构图与执行流程图切换时仍高亮同一动作，回看原理后能返回 |
 | 呈现和交互 | `scripts/reader/` 和 `scripts/build_html.py`，入口 `index.html`。检查 `#favorites`、`#practice`、按题定位和笔记金点。保留 `distributed-computing.exam.reader.v1` 下原键与按题号的 `.favorite.`、`.note.`。新增篇目、题型、图像或附件时查找目录匹配、固定总数、特殊题号、入口和测试基线的相应假设。按实际清单更新，勿直接删断言 |
 | 原始材料变动 | 保留 `essays/` 原件。仅在需重新提取时按维护说明运行提取、重排、图像与逐页复核流程。核对 `corrections.json` 依赖的块号。普通讲解改动不用重做英文阅读版 |
