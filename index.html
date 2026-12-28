@@ -515,8 +515,6 @@ nav .noteDot{height:8px;width:8px;box-shadow:0 0 0 2px #ffedb4,inset 0 0 0 1px #
 #panel:is(.settingsPanel,.filterPanel) #options{padding-bottom:0;scroll-padding-bottom:74px}
 
 
-.theoryLink{display:inline-flex;gap:6px;align-items:center;color:var(--accent);font-size:14px;min-height:42px;font-weight:600}
-.theoryLink svg{width:15px}
 #paper .evidence summary{min-height:42px}
 #verified{line-height:1.4}
 #verified:not(:empty)+progress{margin-top:7px}
@@ -1335,14 +1333,13 @@ details.map .quickFlow>summary{padding:4px}
 .myTabs small{color:var(--muted)}
 .practicing #paper{max-width:790px}
 .practiceHead{font-size:14px;gap:6px}
-.practiceHead button:first-child,.practiceHead button:last-child{flex:none;min-width:44px;color:var(--blue)}
-.practiceHead button:nth-child(2){padding:4px 10px;background:var(--light);line-height:1.5}
+.practiceHead button:not([data-filter]){flex:none;min-width:44px;color:var(--blue)}
+.practiceHead [data-filter]{min-width:0;padding:4px 10px;background:white;line-height:1.5;border:1px solid var(--line);border-radius:10px}
+.practiceHead [data-filter] svg{flex:none}
 .counter{margin-top:12px;font-size:14px;color:var(--muted)}
 .counter button{color:var(--blue);font-weight:650}
 .practicePage .question{margin:4px 0 14px}
 .practicePage .review .inlineCompare{margin-bottom:12px}
-.pageTurn{flex-wrap:wrap;gap:4px}
-.pageTurn button{padding-inline:11px}
 button.solid{color:white;background:var(--blue);min-height:44px;padding:8px 14px;font-weight:600;font-size:14px;white-space:nowrap}
 button.solid:hover{color:white;background:#2143b3}
 .practiceFoot{margin:22px 0;flex-wrap:wrap;justify-content:center;gap:6px 20px;font-size:13px}
@@ -1392,7 +1389,6 @@ button.solid:hover{color:white;background:#2143b3}
   .practicePage .prompt>.copy{clear:both}
   .practicePage .prompt .tag{white-space:normal}
   .practicePage .counter{margin-top:3px}
-  .pageTurn button{padding-inline:6px}
   .bankHead{margin-top:6px}
   .sources button{padding:11px 5px}
   .sources .subSources{padding-inline:0}
@@ -1532,8 +1528,7 @@ header{box-shadow:0 2px 9px #17376004}
 .breadcrumb button:first-child{font-weight:500;gap:9px}
 .breadcrumb button:first-child span{white-space:nowrap}
 .breadcrumb i{font-style:normal;color:#a2afc5}
-.breadcrumb button:last-child{background:var(--accent);color:#fff;border-radius:9px;padding-inline:15px;min-height:38px;font-size:14px;box-shadow:0 3px 6px var(--tint)}
-.breadcrumb button:last-child:hover,button.solid:not(:disabled):hover{color:white;filter:brightness(.94)}
+button.solid:not(:disabled):hover{color:white;filter:brightness(.94)}
 .breadcrumb svg{height:16px;width:16px}
 .folio{
   position:relative;isolation:isolate;overflow:hidden;
@@ -1640,7 +1635,6 @@ button.solid{border-radius:10px;box-shadow:0 3px 6px #3245c420}
 .sources .subSources{padding-inline:77px 20px}
 .subSources button:hover{background:#d9f1ef}
 .bankHead button,.allBank,.counter button,.pageTurn button{gap:6px}
-.practiceHead button:nth-child(2){background:white;border:1px solid var(--line);border-radius:10px}
 .practicePage .counter{margin-top:6px;font-weight:550}
 .counter button{font-variant-numeric:tabular-nums}
 .counter button svg{width:16px}
@@ -1649,8 +1643,6 @@ button.solid{border-radius:10px;box-shadow:0 3px 6px #3245c420}
 .practicePage .choices label{font-size:16px;padding:11px 14px;border-radius:10px;cursor:pointer}
 .practicePage .choices input{width:17px;height:17px;flex:none}
 .practicePage .choices label:has(:checked){box-shadow:inset 0 0 0 .5px var(--accent)}
-.pageTurn button:not(.solid):not(:disabled):hover{background:var(--hover)}
-.pageTurn button:disabled{color:#818da3}
 .cardGrid button[aria-pressed=true]:is([data-result=unseen],[data-result=manual]){background:var(--hover);color:var(--blue)}
 @media(max-width:1120px){
   .tools .paths button{padding-inline:10px}
@@ -1728,6 +1720,69 @@ button.solid{border-radius:10px;box-shadow:0 3px 6px #3245c420}
   .folio .coverArt{width:130px}
   #paper .folio .lead{margin:0}
   #paper .chapter p.paperOverview{margin-top:8px}
+}
+
+/* Navigation uses a pale surface. Keep strong fills for actions such as grading. */
+:root{--nav-bg:#eaf0ff;--nav-fg:#304caa;--lesson-bg:#dff5ef;--lesson-fg:#09645b}
+#paper :is([data-drill],[data-section],[data-related],[data-trace],[data-peer],
+  .primer [data-jump],.links button,.pageTurn button,[data-read],
+  [data-cards],[data-quiz-range],[data-refresh],.allBank,.bankHead [data-filter]),
+:is(#paper,#panel) [data-to-text],
+#panel :is([data-back],[data-reread],[data-locate],[data-test=prev],[data-test=next],[data-test=resume]){
+  min-height:44px;padding:6px 13px;gap:6px;font-weight:600;font-size:14px;
+  color:var(--nav-fg);background:var(--nav-bg);line-height:1.45;
+  border-radius:10px;border:0;box-shadow:none;
+}
+#paper :is(.pageTurn [data-theory],[data-related]),:is(#paper,#panel) [data-to-text],
+#panel [data-locate].lessonLink,#panel [data-reread]{
+  background:var(--lesson-bg);color:var(--lesson-fg)
+}
+#paper .storyTools{gap:10px}
+#paper .storyTools [data-section]{margin-left:auto}
+#paper .rpcIntro{margin-top:10px}
+#paper :is(.primer .studyRow,.links){gap:8px}
+#paper .readingTools{grid-template-columns:repeat(2,minmax(0,1fr))}
+#paper .practiceHead button:not([data-filter]){white-space:nowrap}
+#paper .practicePage .counter{margin:10px 0}
+#paper .practicePage .counter button{flex:none}
+#paper .practicePage .question{margin-bottom:6px}
+#paper .pageTurn{display:grid;grid-template-columns:1fr 1.16fr 1fr;gap:10px;padding-block:8px}
+#paper .pageTurn button{white-space:nowrap}
+#paper .pageTurn button:only-child{grid-column:1/-1}
+#paper .pageTurn button:disabled,#panel .sheetNav button:disabled{background:#edf0f5;color:#7b879d;opacity:1}
+#paper .practiceFoot{margin:10px 0;gap:9px}
+#paper [data-rpc-practice]{width:100%;margin-top:8px}
+#paper :is(#studyReturn,#theoryReturn){color:var(--nav-fg);background:var(--nav-bg);gap:6px}
+#paper :is(#studyReturn,#theoryReturn) svg{width:16px;height:16px}
+#paper:has(#studyReturn) [data-read]{display:none}
+@media(hover:hover){
+  :is(#paper,#panel) :is([data-drill],[data-section],[data-related],[data-trace],[data-peer],
+    .primer [data-jump],.links button,.pageTurn button,.practiceHead button,[data-cards],[data-quiz-range],
+    .allBank,.bankHead [data-filter],[data-to-text],[data-back],[data-reread],[data-locate],
+    [data-test=prev],[data-test=next],#studyReturn,#theoryReturn):enabled:hover{filter:brightness(.96)}
+}
+@media(min-height:540px){
+  #reader:has(.pageTurn){scroll-padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+  #paper .practicePage:not(:has(textarea:focus)) .pageTurn{
+    position:sticky;bottom:0;z-index:1;background:#f9fafe;
+    padding-bottom:calc(8px + env(safe-area-inset-bottom));box-shadow:0 -6px 10px -6px #273c6512
+  }
+}
+@media(max-width:800px),(max-width:960px) and (pointer:coarse){
+  #paper :is(.practiceHead button,.pageTurn button,[data-cards],.bankHead [data-filter],
+    .links button,.storyTools button,.breadcrumb [data-drill]){padding-inline:9px;gap:4px}
+  #paper .storyTools{gap:7px}
+  #paper .pageTurn{gap:7px}
+  #paper .practicePage .counter{margin:6px 0}
+  #paper .practiceHead [data-filter]{padding-inline:7px;font-size:13px}
+  #paper .practiceHead:has([data-read]) [data-quiz-range] svg{display:none}
+  #paper .pageTurn [data-theory] svg{display:block;width:16px;height:16px}
+}
+@media(max-width:370px){
+  #paper :is(.practiceHead button,.pageTurn button,[data-cards],.bankHead [data-filter],
+    .links button,.storyTools button,.breadcrumb [data-drill]){font-size:13px;padding-inline:6px}
+  #paper :is(.storyTools,.pageTurn,.links){gap:5px}
+  #paper .practiceHead:has([data-read]) [data-filter] svg{display:none}
 }
 </style>
 </head>
@@ -2017,8 +2072,9 @@ function results(q){
   let feedback='', check='';
   if(q.choices){
     if(tested){
-      const topic=topicOfQuestion.get(id);
-      data.analysis=analysisWithEvidence(q)+(topic?`<a class="theoryLink" href="#${topic}">回看原理 ${icon('arrow')}</a>`:'');
+      data.analysis=analysisWithEvidence(q);
+      // Keep the original source citation. The single lesson action lives in the navigation row.
+      if(data.ref) data.ref=data.ref.replace(` · <a href="#${topicOfQuestion.get(id)}">回看原理</a>`,'');
       data.answer=`<strong>${q.correct}.</strong> ${esc(q.choices[q.correct])}`;
       feedback=`<b role="status" class="${picked===q.correct?'right':'wrong'}">${picked===q.correct?'回答正确':'再想一想'}</b>`;
       check=`<button data-retry="${id}">重答</button>`;
@@ -2237,7 +2293,7 @@ function paintWalk(box){
   const [sender,receiver]=[...s.lane].map(i=>d.actors[+i-1]);
   const direction=sender===receiver?sender+' · 内部处理':sender+' → '+receiver;
   box.querySelector('.stepText').innerHTML=`<strong>${at+1} / ${d.events.length}　${esc(s.action)}</strong><span class="laneHint">${esc(direction)}</span>
-    <p>${esc(s.detail)}</p><button data-to-text="${s.key}">回看原理 · ${esc(topic.label)} ${icon('arrow')}</button>`;
+    <p>${esc(s.detail)}</p><button data-to-text="${s.key}">查看讲解 · ${esc(topic.label)} ${icon('arrow')}</button>`;
 }
 function traceTopic(id){
   const box=paper.querySelector(`.walk[data-id="${owner.get(id)}"]`);
@@ -2322,10 +2378,12 @@ function reread(id){
 }
 function chapterName(c){ return (c.file?c.id+'　':'')+c.name; }
 function toc(c){
+  // Number topics in the original reading order even when practice filters hide some.
+  const order=c.order||chapters.find(ch=>ch.id===c.id).topics.map(t=>t.id);
   return `<div class="tocGroup" data-chapter="${c.id}">
     <button class="navChapter" data-jump="${c.id}">${state.ids.length>1?esc(chapterName(c)):c.file?'篇首 · '+esc(c.name):esc(c.name)}</button>
-    ${readingOrder(c).map((t,i)=>`<div class="navTopic${!state.drill&&t.story?.level===3?' subLink':''}">
-      <div class="navHeading"><button class="topicLink" data-jump="${t.id}"><span>${String(i+1).padStart(2,'0')}</span>${esc(t.story?.title||t.name)}${noteDot(t.id)}</button>
+    ${readingOrder(c).map(t=>`<div class="navTopic${!state.drill&&t.story?.level===3?' subLink':''}">
+      <div class="navHeading"><button class="topicLink" data-jump="${t.id}"><span>${String(order.indexOf(t.id)+1).padStart(2,'0')}</span>${esc(t.story?.title||t.name)}${noteDot(t.id)}</button>
       ${t.questions.length?`<button class="navCount" data-list="${t.id}" aria-controls="list-${t.id}"
         aria-label="${esc(t.label||t.name)}，${t.questions.length} 道题" aria-expanded="${state.drill||filtered()||!c.file}">${t.questions.length} 题 ${icon('down')}</button>`:''}</div>
       <div id="list-${t.id}" class="navQuestions" ${state.drill||filtered()||!c.file?'':'hidden'}>
@@ -2894,7 +2952,6 @@ paper.addEventListener('click',e=>{
   else if(d.rpcFold){
     for(const step of all('.rpcMove',paper)) step.open=d.rpcFold==='show';
   }
-  else if('shelf' in d) shelf();
   else if('exam' in d) examRoom.home();
   else if('filter' in d) chooseFilter();
   else if('read' in d) returnReading();
@@ -3352,7 +3409,7 @@ const examRoom=(()=>{
       <div class="studyRow sheetNav">
         ${single?'':`<button data-test="prev" class="studySoft" ${index?'':'disabled'}>${icon('left')}上一题</button>`}
         <button data-test="confirm" class="${last?'studyPrimary':'studyLink'}">${last&&!q.choices?'交卷并自核':'交卷'}</button>
-        ${last?'':`<button class="studyPrimary" data-test="next">下一题 ${icon('arrow')}</button>`}
+        ${last?'':`<button class="studySoft" data-test="next">下一题 ${icon('arrow')}</button>`}
       </div>${grid}
       <p class="studyHint">关闭后可在「自测」中继续。交卷后才会记录单选结果，手动掌握和日常选项保持不变。</p>`,'takingTest');
     if(!q.choices) enableDrawing();
@@ -3397,8 +3454,8 @@ const examRoom=(()=>{
       ${steps.map(([n,who,what],i)=>`<label class="rpcStep"><input type="checkbox" data-rpc-step="${i}" ${report.steps.includes(i)?'checked':''}>
         <b>${n}</b><span><strong>${esc(who)}</strong>${esc(what)}</span></label>`).join('')}
       </details><div class="studyRow">${favoriteButton(rpcQ)}<button class="studyLink" data-start="rpc">再默画一次</button>
-        <button class="studyLink" data-locate="rpc-k01">回看 RPC 原理 ${icon('arrow')}</button>
-        <button class="studyLink" data-locate="${rpcQ.id}">回到原题 ${icon('arrow')}</button></div></section>`;
+        <button class="studyLink lessonLink" data-locate="rpc-k01">${icon('book')}查看讲解</button>
+        <button class="studyLink" data-locate="${rpcQ.id}">原题与笔记</button></div></section>`;
   }
   const resultLabels={correct:'答对',incorrect:'答错',blank:'未答'};
   function solution(id,i){
@@ -3412,7 +3469,7 @@ const examRoom=(()=>{
         <b>${k}</b><span>${esc(text)}</span><small>${k===q.correct?(pick===k?'已选 · 正确':'正确答案'):k===pick?'你的选择':''}</small></div>`).join('')}
       <div class="copy">${analysisWithEvidence(q)}</div>
       <div class="studyRow">${favoriteButton(q)}
-      <button class="studyLink" data-locate="${topicOf(q).id}">回看原理 ${icon('arrow')}</button>
+      <button class="studyLink lessonLink" data-locate="${topicOf(q).id}">${icon('book')}查看讲解</button>
       <button class="studyLink" data-locate="${q.id}">原题与笔记</button></div></div></details>`;
   }
   function retryList(){
@@ -4196,18 +4253,22 @@ function startPractice(ids,filters={},temporary=false){
   state.temporary=temporary;
   draw();
 }
-function sectionSource(cid){
+function sectionSource(cid,rows){
   const preferred=state.practice?.source;
-  // A specialised classroom set must not lock unrelated papers out of practice.
-  return /^\d+$/.test(cid)&&['peer','mock','basic','applied'].includes(preferred)?preferred:'all';
+  // If this section has no questions from the last pool, use its available questions.
+  if(/^\d+$/.test(cid)&&['peer','mock','basic','applied'].includes(preferred)
+    &&rows.some(q=>q.source===preferred||questionPool(q)===preferred)) return preferred;
+  return 'all';
 }
 function drillCount(cid,rows){
-  const source=sectionSource(cid);
+  const source=sectionSource(cid,rows);
   return source==='all'?rows.length:sources[source]+' '+rows.filter(q=>q.source===source||questionPool(q)===source).length;
 }
 function drillSection(id,source){
   const section=owner.has(id)?id:null, cid=section?owner.get(id):id;
-  startPractice([cid],{section,source:source||sectionSource(cid)},true);
+  const chapter=chapters.find(c=>c.id===cid);
+  const rows=section?chapter.topics.find(t=>t.id===section).questions:questions(chapter);
+  startPractice([cid],{section,source:source||sectionSource(cid,rows)},true);
 }
 function returnReading(){
   const ids=savedRead();
@@ -4362,20 +4423,23 @@ function practiceCard(id){
   const c=chapters.find(c=>c.id===owner.get(q?.id));
   state.current=q?.id;
   const filters=[state.section?'本节':state.ids.length===1&&state.source!=='rpc'?scope()[0].name:state.ids.length===keys.length||state.source==='rpc'?'':state.ids.length+' 篇',sources[state.source],state.collection==='saved'?'收藏':'',state.outcome!=='all'?outcomes[state.outcome]:'',state.status!=='all'?states[state.status]:'',state.format==='choice'?'单选':state.format==='manual'?'自核':''].filter(Boolean);
-  return `<div class="practiceHead"><button data-shelf>${icon('left')}题库</button><button data-filter>${icon('filter')}${esc(filters.join(' · '))}</button>
-      <button data-exam>组卷</button></div>
+  const back=state.temporary&&state.places[savedRead().join(',')]?`<button data-read>${icon('left')}返回阅读</button>`:'';
+  const batch=qs.some(q=>q.choices)?`<button data-quiz-range title="闭卷练习当前范围内的单选题">${icon('exam')}闭卷练习</button>`:'';
+  const topic=c?.topics.find(t=>t.id===topicOfQuestion.get(q?.id));
+  const dynamic=state.collection==='saved'||state.outcome!=='all'||state.status!=='all';
+  return `<div class="practiceHead">${back}<button data-filter aria-label="筛选习题，${esc(filters.join(' · '))}">${icon('filter')}${esc(filters.join(' · '))}</button>${batch}</div>
     ${q?`<article class="practicePage" data-chapter="${c.id}" data-pdf="${c.pdf||''}">
-      <div class="counter"><span>${esc(chapterName(c))}</span><button data-cards aria-haspopup="dialog" aria-label="选择题号，当前第 ${index+1} 题，共 ${qs.length} 题">${icon('grid')}${index+1} / ${qs.length} ${icon('down')}</button></div>
-      ${q.source==='rpc'?'<button class="rpcIntro" data-theory="rpc-k01">先学习 RPC 调用与返回</button>':''}
+      <div class="counter"><span>${esc(chapterName(c))}</span>
+        ${qs.length>1?`<button data-cards aria-haspopup="dialog" aria-label="选择题号，当前第 ${index+1} 题，共 ${qs.length} 题">${icon('grid')}${index+1} / ${qs.length} ${icon('down')}</button>`:''}</div>
       ${question(q)}
       ${q.source==='rpc'?'<button class="solid" data-rpc-practice>打开画板 · 闭卷默画与自核</button>':''}
-      <div class="pageTurn"><button data-step="-1" ${index?'':'disabled'}>${icon('left')}上一题</button>
-        ${q.source==='rpc'?'':`<button data-theory="${topicOfQuestion.get(q.id)}">回看原理</button>`}
-        ${qs[index+1]?`<button class="solid" data-step="1">下一题 ${icon('arrow')}</button>`:'<button class="solid" data-shelf>返回题库</button>'}</div>
+      <div class="pageTurn" role="group" aria-label="习题导航">
+        ${qs.length>1?`<button data-step="-1" ${index?'':'disabled'}>${icon('left')}上一题</button>`:''}
+        <button data-theory="${topic.id}" title="${esc(topic.story?.title||topic.name)}">${icon('book')}查看讲解</button>
+        ${qs.length>1?`<button data-step="1" ${qs[index+1]?'':'disabled'}>下一题 ${icon('arrow')}</button>`:''}
+      </div>
     </article>`:`<div class="empty"><h2>没有符合条件的习题</h2><button data-reset>${state.section?'本节全部来源':'清除筛选'}</button><button data-widen>在全课中筛选</button></div>`}
-    <div class="practiceFoot">${state.temporary?'<button data-read>返回阅读</button>':''}
-    ${q&&filtered()?'<button data-refresh>重新筛选</button><button data-reset>清除筛选</button>':''}
-    ${qs.some(q=>q.choices)?'<button data-quiz-range>闭卷练这组单选</button>':''}</div>`;
+    ${q&&dynamic?'<div class="practiceFoot"><button data-refresh>刷新题目</button></div>':''}`;
 }
 function showCards(){
   const labels={right:'答对',wrong:'答错',unseen:'未核对',manual:'自核'};
@@ -4402,6 +4466,7 @@ function showRelated(key){
   const before=position(), previous={...state}, verified=[...checked], card=paper.querySelector('.question');
   const open=card?all('[data-show][aria-expanded=true]',card).map(el=>el.dataset.show):[];
   const quote=card?.querySelector('.evidence')?.open;
+  const editing=card?.querySelector('.noteBox:not([hidden]) textarea');
   const oldBack=$('theoryReturn')||$('studyReturn'), places={...state.places};
   const list=visible;
   visit(key);
@@ -4409,7 +4474,7 @@ function showRelated(key){
   state.places=places;
   const button=document.createElement('button');
   button.id='theoryReturn';
-  button.textContent=card?'← 返回 '+byId.get(card.id).num+' 解析':'← 返回上文';
+  button.innerHTML=icon('left')+(card?'返回原题 · '+esc(byId.get(card.id).num):'返回上文');
   paper.prepend(button);
   button.onclick=()=>{
     const {ids,drill,current,section,shelf,temporary,readIds,source,collection,status,outcome,format}=previous;
@@ -4426,6 +4491,7 @@ function showRelated(key){
       }
       const excerpt=$(card.id).querySelector('.evidence');
       if(excerpt) excerpt.open=!!quote;
+      if(editing) toggleNote(card.id,true);
     }
     restore(before);
     remember();

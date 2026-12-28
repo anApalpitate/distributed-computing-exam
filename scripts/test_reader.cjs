@@ -30,7 +30,7 @@ async function inventory(p){
   await p.click('[data-pool=all]');
   const result=await p.evaluate(()=>{
     const lib=JSON.parse(document.getElementById('library').textContent);
-    const qs=lib.chapters.flatMap(c=>c.topics.flatMap(t=>t.questions));
+    const qs=lib.chapters.flatMap(c=>c.topics.flatMap(t=>t.questions.map(q=>({...q,topic:t.id}))));
     const errors=[];
     let count=0;
     for(const q of qs){
@@ -39,6 +39,8 @@ async function inventory(p){
       const el=document.getElementById(q.id);
       if(!el||el.querySelector('.prompt strong').textContent!==q.name) throw Error('missing '+q.id);
       if(!link.querySelector('[data-saved]')||!link.querySelector('[data-noted]')||!el.querySelector('[data-favorite]')) errors.push(q.id);
+      const actions=document.querySelectorAll('.pageTurn [data-theory]');
+      if(actions.length!==1||actions[0].dataset.theory!==q.topic) errors.push(q.id+' lesson link');
       if(el.querySelector('.result:not([hidden])')) errors.push(q.id+' spoiler');
       if(!q.choices) continue;
       const inputs=[...el.querySelectorAll('.choices input')];

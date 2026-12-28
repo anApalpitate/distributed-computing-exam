@@ -61,14 +61,13 @@
 .myTabs small{color:var(--muted)}
 .practicing #paper{max-width:790px}
 .practiceHead{font-size:14px;gap:6px}
-.practiceHead button:first-child,.practiceHead button:last-child{flex:none;min-width:44px;color:var(--blue)}
-.practiceHead button:nth-child(2){padding:4px 10px;background:var(--light);line-height:1.5}
+.practiceHead button:not([data-filter]){flex:none;min-width:44px;color:var(--blue)}
+.practiceHead [data-filter]{min-width:0;padding:4px 10px;background:white;line-height:1.5;border:1px solid var(--line);border-radius:10px}
+.practiceHead [data-filter] svg{flex:none}
 .counter{margin-top:12px;font-size:14px;color:var(--muted)}
 .counter button{color:var(--blue);font-weight:650}
 .practicePage .question{margin:4px 0 14px}
 .practicePage .review .inlineCompare{margin-bottom:12px}
-.pageTurn{flex-wrap:wrap;gap:4px}
-.pageTurn button{padding-inline:11px}
 button.solid{color:white;background:var(--blue);min-height:44px;padding:8px 14px;font-weight:600;font-size:14px;white-space:nowrap}
 button.solid:hover{color:white;background:#2143b3}
 .practiceFoot{margin:22px 0;flex-wrap:wrap;justify-content:center;gap:6px 20px;font-size:13px}
@@ -118,7 +117,6 @@ button.solid:hover{color:white;background:#2143b3}
   .practicePage .prompt>.copy{clear:both}
   .practicePage .prompt .tag{white-space:normal}
   .practicePage .counter{margin-top:3px}
-  .pageTurn button{padding-inline:6px}
   .bankHead{margin-top:6px}
   .sources button{padding:11px 5px}
   .sources .subSources{padding-inline:0}

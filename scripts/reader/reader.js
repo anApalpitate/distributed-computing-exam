@@ -135,8 +135,9 @@ function results(q){
   let feedback='', check='';
   if(q.choices){
     if(tested){
-      const topic=topicOfQuestion.get(id);
-      data.analysis=analysisWithEvidence(q)+(topic?`<a class="theoryLink" href="#${topic}">回看原理 ${icon('arrow')}</a>`:'');
+      data.analysis=analysisWithEvidence(q);
+      // Keep the original source citation. The single lesson action lives in the navigation row.
+      if(data.ref) data.ref=data.ref.replace(` · <a href="#${topicOfQuestion.get(id)}">回看原理</a>`,'');
       data.answer=`<strong>${q.correct}.</strong> ${esc(q.choices[q.correct])}`;
       feedback=`<b role="status" class="${picked===q.correct?'right':'wrong'}">${picked===q.correct?'回答正确':'再想一想'}</b>`;
       check=`<button data-retry="${id}">重答</button>`;
@@ -197,10 +198,12 @@ function reread(id){
 }
 function chapterName(c){ return (c.file?c.id+'　':'')+c.name; }
 function toc(c){
+  // Number topics in the original reading order even when practice filters hide some.
+  const order=c.order||chapters.find(ch=>ch.id===c.id).topics.map(t=>t.id);
   return `<div class="tocGroup" data-chapter="${c.id}">
     <button class="navChapter" data-jump="${c.id}">${state.ids.length>1?esc(chapterName(c)):c.file?'篇首 · '+esc(c.name):esc(c.name)}</button>
-    ${readingOrder(c).map((t,i)=>`<div class="navTopic${!state.drill&&t.story?.level===3?' subLink':''}">
-      <div class="navHeading"><button class="topicLink" data-jump="${t.id}"><span>${String(i+1).padStart(2,'0')}</span>${esc(t.story?.title||t.name)}${noteDot(t.id)}</button>
+    ${readingOrder(c).map(t=>`<div class="navTopic${!state.drill&&t.story?.level===3?' subLink':''}">
+      <div class="navHeading"><button class="topicLink" data-jump="${t.id}"><span>${String(order.indexOf(t.id)+1).padStart(2,'0')}</span>${esc(t.story?.title||t.name)}${noteDot(t.id)}</button>
       ${t.questions.length?`<button class="navCount" data-list="${t.id}" aria-controls="list-${t.id}"
         aria-label="${esc(t.label||t.name)}，${t.questions.length} 道题" aria-expanded="${state.drill||filtered()||!c.file}">${t.questions.length} 题 ${icon('down')}</button>`:''}</div>
       <div id="list-${t.id}" class="navQuestions" ${state.drill||filtered()||!c.file?'':'hidden'}>
@@ -769,7 +772,6 @@ paper.addEventListener('click',e=>{
   else if(d.rpcFold){
     for(const step of all('.rpcMove',paper)) step.open=d.rpcFold==='show';
   }
-  else if('shelf' in d) shelf();
   else if('exam' in d) examRoom.home();
   else if('filter' in d) chooseFilter();
   else if('read' in d) returnReading();

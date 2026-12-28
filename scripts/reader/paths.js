@@ -31,18 +31,22 @@ function startPractice(ids,filters={},temporary=false){
   state.temporary=temporary;
   draw();
 }
-function sectionSource(cid){
+function sectionSource(cid,rows){
   const preferred=state.practice?.source;
-  // A specialised classroom set must not lock unrelated papers out of practice.
-  return /^\d+$/.test(cid)&&['peer','mock','basic','applied'].includes(preferred)?preferred:'all';
+  // If this section has no questions from the last pool, use its available questions.
+  if(/^\d+$/.test(cid)&&['peer','mock','basic','applied'].includes(preferred)
+    &&rows.some(q=>q.source===preferred||questionPool(q)===preferred)) return preferred;
+  return 'all';
 }
 function drillCount(cid,rows){
-  const source=sectionSource(cid);
+  const source=sectionSource(cid,rows);
   return source==='all'?rows.length:sources[source]+' '+rows.filter(q=>q.source===source||questionPool(q)===source).length;
 }
 function drillSection(id,source){
   const section=owner.has(id)?id:null, cid=section?owner.get(id):id;
-  startPractice([cid],{section,source:source||sectionSource(cid)},true);
+  const chapter=chapters.find(c=>c.id===cid);
+  const rows=section?chapter.topics.find(t=>t.id===section).questions:questions(chapter);
+  startPractice([cid],{section,source:source||sectionSource(cid,rows)},true);
 }
 function returnReading(){
   const ids=savedRead();
@@ -197,20 +201,23 @@ function practiceCard(id){
   const c=chapters.find(c=>c.id===owner.get(q?.id));
   state.current=q?.id;
   const filters=[state.section?'本节':state.ids.length===1&&state.source!=='rpc'?scope()[0].name:state.ids.length===keys.length||state.source==='rpc'?'':state.ids.length+' 篇',sources[state.source],state.collection==='saved'?'收藏':'',state.outcome!=='all'?outcomes[state.outcome]:'',state.status!=='all'?states[state.status]:'',state.format==='choice'?'单选':state.format==='manual'?'自核':''].filter(Boolean);
-  return `<div class="practiceHead"><button data-shelf>${icon('left')}题库</button><button data-filter>${icon('filter')}${esc(filters.join(' · '))}</button>
-      <button data-exam>组卷</button></div>
+  const back=state.temporary&&state.places[savedRead().join(',')]?`<button data-read>${icon('left')}返回阅读</button>`:'';
+  const batch=qs.some(q=>q.choices)?`<button data-quiz-range title="闭卷练习当前范围内的单选题">${icon('exam')}闭卷练习</button>`:'';
+  const topic=c?.topics.find(t=>t.id===topicOfQuestion.get(q?.id));
+  const dynamic=state.collection==='saved'||state.outcome!=='all'||state.status!=='all';
+  return `<div class="practiceHead">${back}<button data-filter aria-label="筛选习题，${esc(filters.join(' · '))}">${icon('filter')}${esc(filters.join(' · '))}</button>${batch}</div>
     ${q?`<article class="practicePage" data-chapter="${c.id}" data-pdf="${c.pdf||''}">
-      <div class="counter"><span>${esc(chapterName(c))}</span><button data-cards aria-haspopup="dialog" aria-label="选择题号，当前第 ${index+1} 题，共 ${qs.length} 题">${icon('grid')}${index+1} / ${qs.length} ${icon('down')}</button></div>
-      ${q.source==='rpc'?'<button class="rpcIntro" data-theory="rpc-k01">先学习 RPC 调用与返回</button>':''}
+      <div class="counter"><span>${esc(chapterName(c))}</span>
+        ${qs.length>1?`<button data-cards aria-haspopup="dialog" aria-label="选择题号，当前第 ${index+1} 题，共 ${qs.length} 题">${icon('grid')}${index+1} / ${qs.length} ${icon('down')}</button>`:''}</div>
       ${question(q)}
       ${q.source==='rpc'?'<button class="solid" data-rpc-practice>打开画板 · 闭卷默画与自核</button>':''}
-      <div class="pageTurn"><button data-step="-1" ${index?'':'disabled'}>${icon('left')}上一题</button>
-        ${q.source==='rpc'?'':`<button data-theory="${topicOfQuestion.get(q.id)}">回看原理</button>`}
-        ${qs[index+1]?`<button class="solid" data-step="1">下一题 ${icon('arrow')}</button>`:'<button class="solid" data-shelf>返回题库</button>'}</div>
+      <div class="pageTurn" role="group" aria-label="习题导航">
+        ${qs.length>1?`<button data-step="-1" ${index?'':'disabled'}>${icon('left')}上一题</button>`:''}
+        <button data-theory="${topic.id}" title="${esc(topic.story?.title||topic.name)}">${icon('book')}查看讲解</button>
+        ${qs.length>1?`<button data-step="1" ${qs[index+1]?'':'disabled'}>下一题 ${icon('arrow')}</button>`:''}
+      </div>
     </article>`:`<div class="empty"><h2>没有符合条件的习题</h2><button data-reset>${state.section?'本节全部来源':'清除筛选'}</button><button data-widen>在全课中筛选</button></div>`}
-    <div class="practiceFoot">${state.temporary?'<button data-read>返回阅读</button>':''}
-    ${q&&filtered()?'<button data-refresh>重新筛选</button><button data-reset>清除筛选</button>':''}
-    ${qs.some(q=>q.choices)?'<button data-quiz-range>闭卷练这组单选</button>':''}</div>`;
+    ${q&&dynamic?'<div class="practiceFoot"><button data-refresh>刷新题目</button></div>':''}`;
 }
 function showCards(){
   const labels={right:'答对',wrong:'答错',unseen:'未核对',manual:'自核'};
@@ -237,6 +244,7 @@ function showRelated(key){
   const before=position(), previous={...state}, verified=[...checked], card=paper.querySelector('.question');
   const open=card?all('[data-show][aria-expanded=true]',card).map(el=>el.dataset.show):[];
   const quote=card?.querySelector('.evidence')?.open;
+  const editing=card?.querySelector('.noteBox:not([hidden]) textarea');
   const oldBack=$('theoryReturn')||$('studyReturn'), places={...state.places};
   const list=visible;
   visit(key);
@@ -244,7 +252,7 @@ function showRelated(key){
   state.places=places;
   const button=document.createElement('button');
   button.id='theoryReturn';
-  button.textContent=card?'← 返回 '+byId.get(card.id).num+' 解析':'← 返回上文';
+  button.innerHTML=icon('left')+(card?'返回原题 · '+esc(byId.get(card.id).num):'返回上文');
   paper.prepend(button);
   button.onclick=()=>{
     const {ids,drill,current,section,shelf,temporary,readIds,source,collection,status,outcome,format}=previous;
@@ -261,6 +269,7 @@ function showRelated(key){
       }
       const excerpt=$(card.id).querySelector('.evidence');
       if(excerpt) excerpt.open=!!quote;
+      if(editing) toggleNote(card.id,true);
     }
     restore(before);
     remember();

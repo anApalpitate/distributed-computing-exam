@@ -507,8 +507,6 @@ nav .noteDot{height:8px;width:8px;box-shadow:0 0 0 2px #ffedb4,inset 0 0 0 1px #
 #panel:is(.settingsPanel,.filterPanel) #options{padding-bottom:0;scroll-padding-bottom:74px}
 
 
-.theoryLink{display:inline-flex;gap:6px;align-items:center;color:var(--accent);font-size:14px;min-height:42px;font-weight:600}
-.theoryLink svg{width:15px}
 #paper .evidence summary{min-height:42px}
 #verified{line-height:1.4}
 #verified:not(:empty)+progress{margin-top:7px}

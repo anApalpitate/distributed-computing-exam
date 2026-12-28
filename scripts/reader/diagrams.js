@@ -191,7 +191,7 @@ function paintWalk(box){
   const [sender,receiver]=[...s.lane].map(i=>d.actors[+i-1]);
   const direction=sender===receiver?sender+' · 内部处理':sender+' → '+receiver;
   box.querySelector('.stepText').innerHTML=`<strong>${at+1} / ${d.events.length}　${esc(s.action)}</strong><span class="laneHint">${esc(direction)}</span>
-    <p>${esc(s.detail)}</p><button data-to-text="${s.key}">回看原理 · ${esc(topic.label)} ${icon('arrow')}</button>`;
+    <p>${esc(s.detail)}</p><button data-to-text="${s.key}">查看讲解 · ${esc(topic.label)} ${icon('arrow')}</button>`;
 }
 function traceTopic(id){
   const box=paper.querySelector(`.walk[data-id="${owner.get(id)}"]`);

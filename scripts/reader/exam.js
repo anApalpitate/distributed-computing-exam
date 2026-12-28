@@ -377,7 +377,7 @@ const examRoom=(()=>{
       <div class="studyRow sheetNav">
         ${single?'':`<button data-test="prev" class="studySoft" ${index?'':'disabled'}>${icon('left')}上一题</button>`}
         <button data-test="confirm" class="${last?'studyPrimary':'studyLink'}">${last&&!q.choices?'交卷并自核':'交卷'}</button>
-        ${last?'':`<button class="studyPrimary" data-test="next">下一题 ${icon('arrow')}</button>`}
+        ${last?'':`<button class="studySoft" data-test="next">下一题 ${icon('arrow')}</button>`}
       </div>${grid}
       <p class="studyHint">关闭后可在「自测」中继续。交卷后才会记录单选结果，手动掌握和日常选项保持不变。</p>`,'takingTest');
     if(!q.choices) enableDrawing();
@@ -422,8 +422,8 @@ const examRoom=(()=>{
       ${steps.map(([n,who,what],i)=>`<label class="rpcStep"><input type="checkbox" data-rpc-step="${i}" ${report.steps.includes(i)?'checked':''}>
         <b>${n}</b><span><strong>${esc(who)}</strong>${esc(what)}</span></label>`).join('')}
       </details><div class="studyRow">${favoriteButton(rpcQ)}<button class="studyLink" data-start="rpc">再默画一次</button>
-        <button class="studyLink" data-locate="rpc-k01">回看 RPC 原理 ${icon('arrow')}</button>
-        <button class="studyLink" data-locate="${rpcQ.id}">回到原题 ${icon('arrow')}</button></div></section>`;
+        <button class="studyLink lessonLink" data-locate="rpc-k01">${icon('book')}查看讲解</button>
+        <button class="studyLink" data-locate="${rpcQ.id}">原题与笔记</button></div></section>`;
   }
   const resultLabels={correct:'答对',incorrect:'答错',blank:'未答'};
   function solution(id,i){
@@ -437,7 +437,7 @@ const examRoom=(()=>{
         <b>${k}</b><span>${esc(text)}</span><small>${k===q.correct?(pick===k?'已选 · 正确':'正确答案'):k===pick?'你的选择':''}</small></div>`).join('')}
       <div class="copy">${analysisWithEvidence(q)}</div>
       <div class="studyRow">${favoriteButton(q)}
-      <button class="studyLink" data-locate="${topicOf(q).id}">回看原理 ${icon('arrow')}</button>
+      <button class="studyLink lessonLink" data-locate="${topicOf(q).id}">${icon('book')}查看讲解</button>
       <button class="studyLink" data-locate="${q.id}">原题与笔记</button></div></div></details>`;
   }
   function retryList(){

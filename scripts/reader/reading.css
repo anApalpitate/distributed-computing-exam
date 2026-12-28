@@ -52,8 +52,7 @@ header{box-shadow:0 2px 9px #17376004}
 .breadcrumb button:first-child{font-weight:500;gap:9px}
 .breadcrumb button:first-child span{white-space:nowrap}
 .breadcrumb i{font-style:normal;color:#a2afc5}
-.breadcrumb button:last-child{background:var(--accent);color:#fff;border-radius:9px;padding-inline:15px;min-height:38px;font-size:14px;box-shadow:0 3px 6px var(--tint)}
-.breadcrumb button:last-child:hover,button.solid:not(:disabled):hover{color:white;filter:brightness(.94)}
+button.solid:not(:disabled):hover{color:white;filter:brightness(.94)}
 .breadcrumb svg{height:16px;width:16px}
 .folio{
   position:relative;isolation:isolate;overflow:hidden;
@@ -160,7 +159,6 @@ button.solid{border-radius:10px;box-shadow:0 3px 6px #3245c420}
 .sources .subSources{padding-inline:77px 20px}
 .subSources button:hover{background:#d9f1ef}
 .bankHead button,.allBank,.counter button,.pageTurn button{gap:6px}
-.practiceHead button:nth-child(2){background:white;border:1px solid var(--line);border-radius:10px}
 .practicePage .counter{margin-top:6px;font-weight:550}
 .counter button{font-variant-numeric:tabular-nums}
 .counter button svg{width:16px}
@@ -169,8 +167,6 @@ button.solid{border-radius:10px;box-shadow:0 3px 6px #3245c420}
 .practicePage .choices label{font-size:16px;padding:11px 14px;border-radius:10px;cursor:pointer}
 .practicePage .choices input{width:17px;height:17px;flex:none}
 .practicePage .choices label:has(:checked){box-shadow:inset 0 0 0 .5px var(--accent)}
-.pageTurn button:not(.solid):not(:disabled):hover{background:var(--hover)}
-.pageTurn button:disabled{color:#818da3}
 .cardGrid button[aria-pressed=true]:is([data-result=unseen],[data-result=manual]){background:var(--hover);color:var(--blue)}
 @media(max-width:1120px){
   .tools .paths button{padding-inline:10px}
@@ -248,4 +244,67 @@ button.solid{border-radius:10px;box-shadow:0 3px 6px #3245c420}
   .folio .coverArt{width:130px}
   #paper .folio .lead{margin:0}
   #paper .chapter p.paperOverview{margin-top:8px}
+}
+
+/* Navigation uses a pale surface. Keep strong fills for actions such as grading. */
+:root{--nav-bg:#eaf0ff;--nav-fg:#304caa;--lesson-bg:#dff5ef;--lesson-fg:#09645b}
+#paper :is([data-drill],[data-section],[data-related],[data-trace],[data-peer],
+  .primer [data-jump],.links button,.pageTurn button,[data-read],
+  [data-cards],[data-quiz-range],[data-refresh],.allBank,.bankHead [data-filter]),
+:is(#paper,#panel) [data-to-text],
+#panel :is([data-back],[data-reread],[data-locate],[data-test=prev],[data-test=next],[data-test=resume]){
+  min-height:44px;padding:6px 13px;gap:6px;font-weight:600;font-size:14px;
+  color:var(--nav-fg);background:var(--nav-bg);line-height:1.45;
+  border-radius:10px;border:0;box-shadow:none;
+}
+#paper :is(.pageTurn [data-theory],[data-related]),:is(#paper,#panel) [data-to-text],
+#panel [data-locate].lessonLink,#panel [data-reread]{
+  background:var(--lesson-bg);color:var(--lesson-fg)
+}
+#paper .storyTools{gap:10px}
+#paper .storyTools [data-section]{margin-left:auto}
+#paper .rpcIntro{margin-top:10px}
+#paper :is(.primer .studyRow,.links){gap:8px}
+#paper .readingTools{grid-template-columns:repeat(2,minmax(0,1fr))}
+#paper .practiceHead button:not([data-filter]){white-space:nowrap}
+#paper .practicePage .counter{margin:10px 0}
+#paper .practicePage .counter button{flex:none}
+#paper .practicePage .question{margin-bottom:6px}
+#paper .pageTurn{display:grid;grid-template-columns:1fr 1.16fr 1fr;gap:10px;padding-block:8px}
+#paper .pageTurn button{white-space:nowrap}
+#paper .pageTurn button:only-child{grid-column:1/-1}
+#paper .pageTurn button:disabled,#panel .sheetNav button:disabled{background:#edf0f5;color:#7b879d;opacity:1}
+#paper .practiceFoot{margin:10px 0;gap:9px}
+#paper [data-rpc-practice]{width:100%;margin-top:8px}
+#paper :is(#studyReturn,#theoryReturn){color:var(--nav-fg);background:var(--nav-bg);gap:6px}
+#paper :is(#studyReturn,#theoryReturn) svg{width:16px;height:16px}
+#paper:has(#studyReturn) [data-read]{display:none}
+@media(hover:hover){
+  :is(#paper,#panel) :is([data-drill],[data-section],[data-related],[data-trace],[data-peer],
+    .primer [data-jump],.links button,.pageTurn button,.practiceHead button,[data-cards],[data-quiz-range],
+    .allBank,.bankHead [data-filter],[data-to-text],[data-back],[data-reread],[data-locate],
+    [data-test=prev],[data-test=next],#studyReturn,#theoryReturn):enabled:hover{filter:brightness(.96)}
+}
+@media(min-height:540px){
+  #reader:has(.pageTurn){scroll-padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+  #paper .practicePage:not(:has(textarea:focus)) .pageTurn{
+    position:sticky;bottom:0;z-index:1;background:#f9fafe;
+    padding-bottom:calc(8px + env(safe-area-inset-bottom));box-shadow:0 -6px 10px -6px #273c6512
+  }
+}
+@media(max-width:800px),(max-width:960px) and (pointer:coarse){
+  #paper :is(.practiceHead button,.pageTurn button,[data-cards],.bankHead [data-filter],
+    .links button,.storyTools button,.breadcrumb [data-drill]){padding-inline:9px;gap:4px}
+  #paper .storyTools{gap:7px}
+  #paper .pageTurn{gap:7px}
+  #paper .practicePage .counter{margin:6px 0}
+  #paper .practiceHead [data-filter]{padding-inline:7px;font-size:13px}
+  #paper .practiceHead:has([data-read]) [data-quiz-range] svg{display:none}
+  #paper .pageTurn [data-theory] svg{display:block;width:16px;height:16px}
+}
+@media(max-width:370px){
+  #paper :is(.practiceHead button,.pageTurn button,[data-cards],.bankHead [data-filter],
+    .links button,.storyTools button,.breadcrumb [data-drill]){font-size:13px;padding-inline:6px}
+  #paper :is(.storyTools,.pageTurn,.links){gap:5px}
+  #paper .practiceHead:has([data-read]) [data-filter] svg{display:none}
 }
