@@ -103,7 +103,7 @@ function favoriteButton(q){
 }
 function preview(key,title,formula=''){
   const image=`<img src="${images[key]}" alt="${esc(title)}">`;
-  return `<button class="preview ${formula?'formula':''}" data-zoom="${key}" aria-label="放大${esc(title)}">${image}${icon('zoom')}</button>`+
+  return `<button class="preview ${formula?'formula':''}" data-zoom="${key}" aria-label="放大${esc(title)}">${image}${mobileLayout.figure(key)}${icon('zoom')}</button>`+
     (formula?`<pre tabindex="0"><code>${esc(formula)}</code></pre>`:'');
 }
 function tags(q){
@@ -226,6 +226,7 @@ function reread(id){
     <div class="copy">${t.lesson}${t.blocks.map(b=>b[1]).join('')}</div>
     <button data-back>‹ 返回核对</button>`;
   $('reread').hidden=false;
+  mobileLayout.tables($('reread'));
   $('options').scrollTop=0;
   $('reread').querySelector('button').focus({preventScroll:true});
 }
@@ -324,6 +325,7 @@ function renderResult(id){
   const area=$(id).querySelector('.review');
   const editing=!!area.querySelector('textarea') && !$('note-'+id).hidden;
   area.innerHTML=results(byId.get(id));
+  mobileLayout.tables(area);
   linkSources(area);
   if(editing) toggleNote(id,true);
 }
@@ -385,7 +387,7 @@ function jump(id){
     if(prompt) prompt.open=true;
   }
   if(el.tagName==='DETAILS') el.open=true;
-  scrollToPoint(el.offsetTop-14);
+  scrollToPoint(compact.matches && el===anchors[0] && el.matches('.chapter') ? 0 : el.offsetTop-14);
 }
 function draw(point=null, refresh=true, revealPrompt=false){
   prefs=options();
@@ -398,8 +400,12 @@ function draw(point=null, refresh=true, revealPrompt=false){
   }
   const first=scope()[0], num=visible.flatMap(questions).length;
   const group=groups.find(g=>inGroup(g).join()===state.ids.join());
-  $('scopeName').textContent=state.ids.length===1?chapterName(first):
-    state.ids.length===keys.length?'全部内容':group||`自选 ${state.ids.length} 篇`;
+  if(state.ids.length===1&&first.file){
+    $('scopeName').innerHTML=`<span class="scopeIndex">${first.id}</span><span class="scopeSpace">　</span><span class="scopeLabel">${esc(first.name)}</span>`;
+  }else{
+    $('scopeName').textContent=state.ids.length===1?chapterName(first):
+      state.ids.length===keys.length?'全部内容':group||`自选 ${state.ids.length} 篇`;
+  }
   $('badge').textContent=filtered()?String(num):'';
   $('filter').classList.toggle('selected',filtered());
   const hint=[state.collection==='saved'?'只看收藏':'',state.outcome!=='all'?outcomes[state.outcome]:'',
@@ -411,6 +417,7 @@ function draw(point=null, refresh=true, revealPrompt=false){
   paper.innerHTML=mode+bar+visible.map(chapter).join('')+(num?'':`<div class="empty"><h2>没有符合条件的习题</h2><p>试试其他题目来源，或切换到全部内容。</p><p><button data-widen>在全部内容中筛选</button></p></div>`);
   all('.walk',paper).forEach(paintWalk);
   all('article',paper).forEach(linkSources);
+  mobileLayout.tables(paper);
   nav.innerHTML=visible.map(toc).join('');
   active='';
   anchors=all('[data-point]', paper);
@@ -439,6 +446,7 @@ function dialog(name,title,html){
   panel.className=name;
   $('panelTitle').textContent=title;
   $('options').innerHTML=html;
+  mobileLayout.tables($('options'));
   if(!panel.open) panel.showModal();
   $('options').scrollTop=0;
 }
@@ -615,7 +623,8 @@ function settings(){
 }
 function zoom(key){
   const image=paper.querySelector(`[data-zoom="${key}"] img`);
-  dialog('imagePanel',image.alt,`<button class="zoom" title="点击切换原始大小"><img alt="图解" src="${images[key]}"></button>`);
+  const size=image.naturalWidth||1000;
+  dialog('imagePanel',image.alt,`<button class="zoom${compact.matches?' full':''}" style="--natural:${size}px" title="点击切换原始大小"><img alt="图解" src="${images[key]}"></button>`);
 }
 function resetFilter(){
   clearFilters();
@@ -864,6 +873,7 @@ function visit(key){
 // INSERT EXAM
 // INSERT RECORDS
 // INSERT STUDY
+// INSERT MOBILE
 function openRoute(){
   const key=location.hash.slice(1);
   if(studyDesk.handles(key)){

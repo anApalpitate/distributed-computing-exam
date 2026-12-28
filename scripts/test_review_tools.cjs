@@ -10,7 +10,10 @@ async function studyTools(browser,url,phone=false){
   p.on('requestfailed',r=>errors.push(r.url()));
   p.setDefaultTimeout(5500);
   const find=s=>p.locator(s);
-  const click=async s=>phone?find(s).first().tap():find(s).first().click();
+  const click=async s=>{
+    if(phone&&s.startsWith('[data-study=')&&await find('#studyBar').isHidden()) await p.tap('#toggle');
+    return phone?find(s).first().tap():find(s).first().click();
+  };
   const count=s=>find(s).count();
   const go=k=>p.goto(url+'#'+k);
   const key='distributed-computing.exam.reader.v1';
@@ -225,6 +228,7 @@ async function studyTools(browser,url,phone=false){
     const wrongPick=Object.keys(missed.choices).find(k=>k!==missed.correct);
     await click('[data-pick="'+missed.id+'"][value='+wrongPick+']');
     await click('[data-check="'+missed.id+'"]');
+    if(phone&&await find('#studyBar').isHidden()) await p.tap('#toggle');
     assert.equal(await p.innerText('#mistakeCount'),'1');
     assert.equal(await count('.mark input:checked'),0);
     assert.equal(await p.innerText('#favoriteCount'),'1');

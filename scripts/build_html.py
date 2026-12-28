@@ -259,9 +259,9 @@ def encode_data(data):
 def build_html(only=None):
     parts = {k: read(READER / name) for k, name in
              [("STYLE", "style.css"), ("SCRIPT", "reader.js"), ("ART", "chapter.svg")]}
-    for name in ("diagrams", "study", "exam"):
+    for name in ("diagrams", "study", "exam", "mobile"):
         parts["STYLE"] += "\n" + read(READER / f"{name}.css")
-    for name in ("diagrams", "study", "exam", "records"):
+    for name in ("diagrams", "study", "exam", "records", "mobile"):
         marker = "// INSERT " + name.upper()
         fail(parts["SCRIPT"].count(marker) == 1, f"缺少 {name} 脚本入口")
         parts["SCRIPT"] = parts["SCRIPT"].replace(marker, read(READER / f"{name}.js"))

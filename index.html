@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="data:,">
 <title>分布式计算系统 · 沉浸式复习</title>
@@ -849,6 +849,337 @@ details.map .quickFlow>summary{padding:4px}
   .resumeBox button{padding:7px 10px}
   .studyPanel .sourceContext{order:1;width:100%}
 }
+
+/* The phone layout uses exactly the same article, buttons, answer IDs and diagrams. */
+.phoneArt{display:none}
+@media(max-width:800px),(max-width:960px) and (pointer:coarse){
+  :root{
+    --top:calc(54px + env(safe-area-inset-top));--study-height:46px;--screen-height:100dvh;
+    --read-size:clamp(17px,4.65vw,18px);--read-leading:1.8;--read-small:16px;
+    --copy:#263852;--muted:#566881;--side:min(355px,88vw);--paper-gap:clamp(14px,4.6vw,26px);
+    --safe-l:env(safe-area-inset-left);--safe-r:env(safe-area-inset-right);--safe-b:env(safe-area-inset-bottom)
+  }
+  body{height:var(--screen-height)}
+  button,summary,label{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  button:active:not(:disabled),summary:active{background-color:var(--light)}
+  header{position:relative;z-index:4;padding:env(safe-area-inset-top) var(--safe-r) 0 var(--safe-l);height:var(--top)}
+  .tools{padding:0 5px 0 2px;gap:0}
+  .tools button,.tools .icon{min-width:44px;height:48px;color:var(--copy)}
+  #scope{font-size:14px;gap:3px;letter-spacing:-.01em;padding-inline:2px 4px}
+  #scopeName{white-space:nowrap;text-overflow:ellipsis;min-width:0;overflow:hidden}
+  #toggle svg{width:21px;height:21px}
+  #favorites,#notebook,#filter,#settings{font-size:12px;gap:4px}
+  #badge:not(:empty),#noteCount:not(:empty),#favoriteCount:not(:empty){top:0;right:0}
+  /* The second row moves with the page. Opening the contents reveals it anywhere. */
+  #studyBar,.closed #studyBar{
+    position:fixed;top:var(--top);left:0;width:100%;height:var(--study-height);
+    padding:0 calc(6px + var(--safe-r)) 0 calc(6px + var(--safe-l));z-index:3
+  }
+  .closed #studyBar{transform:translateY(var(--bar-shift,0))}
+  .closed #studyBar.pastTop:not(:has(:focus-visible)){visibility:hidden}
+  .closed #studyBar:has(:focus-visible){transform:none}
+  #studyBar button,#studyBar [data-study=search]{font-size:14px;gap:6px;min-height:44px}
+  #studyBar button svg{width:17px;height:17px}
+  #reader{
+    height:calc(var(--screen-height) - var(--top));padding-top:var(--study-height);overscroll-behavior-y:contain;
+    scroll-padding-block:8px calc(18px + var(--safe-b))
+  }
+  #scrim,#sidebar{height:calc(var(--screen-height) - var(--top) - var(--study-height));bottom:auto}
+  #sidebar{padding-left:var(--safe-l);width:min(calc(var(--side) + var(--safe-l)),95vw)}
+  #toc{padding:0 12px 14px}
+  #toc button,footer button{min-height:44px}
+  #toc .topicLink{font-size:15px;line-height:1.6}
+  #toc .qName{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:anywhere}
+  #toc .qLink{font-size:14px;padding-left:16px;color:var(--muted)}
+  .navTopic{margin-block:3px 9px}
+  #sidebar footer{padding:5px 10px;font-size:14px}
+  #sidebar .stats{padding:14px 20px 9px}
+  #paper{
+    max-width:740px;padding:16px calc(var(--paper-gap) + var(--safe-r)) calc(54px + var(--safe-b)) calc(var(--paper-gap) + var(--safe-l));
+    overflow-wrap:anywhere;line-break:auto
+  }
+  #paper .hero{margin:0 0 12px;padding:14px 16px;border-radius:16px}
+  #paper .hero>svg{display:none}
+  #paper .eyebrow{font-size:13px;letter-spacing:.04em;gap:8px}
+  #paper .eyebrow:before{width:18px}
+  #paper h1{font-size:clamp(24px,6.8vw,30px);line-height:1.32;margin:4px 0 5px;letter-spacing:-.01em}
+  #paper .subtitle{font-size:15px;margin:1px 0 7px;color:var(--copy);line-height:1.55}
+  #paper .meta{font-size:13px;gap:5px 14px;color:var(--muted)}
+  #paper .meta span{gap:4px}
+  #paper .readingTools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 0 20px}
+  #paper .readingTools button{padding:7px 3px;font-size:14px;gap:5px;min-height:44px;border-radius:10px;white-space:nowrap}
+  #paper .readingTools button:only-child{grid-column:1/-1}
+  #paper .readingTools button:first-child,.fullRead{color:#fff}
+  #paper .scenario small{color:var(--muted);font-size:13px}
+  #paper :is(.scenario h2,.finish h2,.topic h2,.core>summary){line-height:1.5;font-size:calc(var(--read-size) + 2px);font-weight:700;text-wrap:pretty}
+  #paper :is(.topic>.core>.copy,.topic>.explain>.copy,.recap>.copy,.scenario p,.finish>p,.prompt>.copy,.stepText p),
+  .recitePanel :is(p,.copy),.flash .copy,.comparePanel :is(.distinction>p,.compareAsk p,.compareCheck p,.copy),.solutionBody .copy,.rpcStep{
+    font-size:var(--read-size);line-height:var(--read-leading);color:var(--copy);overflow-wrap:anywhere
+  }
+  #paper .copy p+p{margin-top:.85em}
+  #paper .scenario p{margin-top:7px}
+  #paper .topic{padding-top:17px;margin-top:25px}
+  #paper .core>summary{min-height:44px;align-items:center;gap:10px}
+  #paper .knum{font-size:15px;min-width:30px;line-height:30px}
+  #paper .core .copy{margin:7px 0 0}
+  #paper :is(.copy [data-page],.copy .pageLink),.studyPanel .copy [data-page]{font-size:max(14px,.84em);color:var(--muted)}
+  #paper .topic>.explain{margin-top:10px}
+  #paper .explain>summary{min-height:44px;font-size:var(--read-small);line-height:1.55;font-weight:600;width:100%}
+  #paper .explain>summary svg:last-child{margin-left:auto}
+  #paper .topic>.explain[open]>.copy{padding:0;margin:2px 0 14px;border-left:none}
+  #paper .topic>.explain:not([open]){float:none;max-width:100%}
+  #paper :is(.topicTools .toBoard,.topicTools .writeNote,.work>summary,.quickFlow>summary,.chapter>.ref>summary,.recap>summary,.links button){
+    min-height:44px;font-size:15px;line-height:1.55
+  }
+  #paper .topicTools{margin:7px 0 0;gap:8px;position:static}
+  #paper .work>summary{background:var(--light);border:1px solid var(--line);padding:9px 12px;width:100%;border-radius:10px;color:var(--accent)}
+  #paper .work>summary svg:last-child{margin-left:auto}
+  #paper .work{margin-top:7px}
+  #paper .links{min-height:46px;gap:12px}
+  #paper .links button{flex:1;white-space:nowrap;gap:5px;font-size:14px;border:1px solid var(--line);background:white}
+  #paper .finish>p{margin-bottom:16px}
+  #paper .fullRead,.drillBar button,.filterBar button{min-height:44px}
+  #paper .drillBar{margin:0 0 15px;gap:7px}
+  #paper .drillBar button{padding:7px 9px}
+  #paper .noteBox textarea{font-size:var(--read-size);line-height:1.7;min-height:104px}
+  #paper .noteBox button{min-height:44px}
+  /* Fit short values side by side. Long entries put each original header next to its value. */
+  #paper details.map{background:#f4f9fb;border-color:#d9e6ec;margin:14px 0;border-radius:12px}
+  #paper details.map>summary{min-height:46px;font-size:15px;color:var(--teal);padding:10px 12px}
+  #paper details.map>.copy{padding:0 10px 10px}
+  #paper details.map:has(.tableScroll){border:0;border-radius:0;background:none}
+  #paper details.map:has(.tableScroll)>summary{padding:9px 0}
+  #paper details.map:has(.tableScroll)>.copy{padding:0}
+  .tableScroll[data-layout]::before{display:none!important}
+  .tableScroll[data-layout] table:has(th){
+    width:100%;min-width:0;font-size:var(--read-small);line-height:1.6;overflow-wrap:anywhere
+  }
+  .tableScroll[data-layout=grid] table{table-layout:fixed}
+  .tableScroll[data-layout=grid] :is(th,td){padding:9px 7px;min-width:0}
+  .tableScroll[data-layout=grid]:has(th:nth-child(4)) th{font-size:15px;line-height:1.45}
+  .tableScroll:is([data-layout=rows],[data-layout=rpc]) :is(table,tbody){display:block}
+  .tableScroll:is([data-layout=rows],[data-layout=rpc]) thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .tableScroll:is([data-layout=rows],[data-layout=rpc]) tr{display:block;padding:4px 13px;background:white;border:1px solid var(--line);border-radius:11px}
+  .tableScroll:is([data-layout=rows],[data-layout=rpc]) tr+tr{margin-top:9px}
+  .tableScroll[data-layout=rows] td{
+    display:grid;grid-template-columns:minmax(0,32%) minmax(0,1fr);gap:11px;min-width:0;width:auto;
+    border:0;background:transparent;padding:9px 0;text-align:left!important;font-size:var(--read-small);color:var(--copy)
+  }
+  .tableScroll[data-layout=rows] td+td{border-top:1px solid var(--line)}
+  .tableScroll[data-layout=rows] td>span{min-width:0}
+  .tableScroll[data-layout=rows] td::before{content:attr(data-heading);font-size:14px;font-weight:500;color:var(--muted)}
+  .tableScroll[data-layout=rows] td:first-child>span{color:var(--accent);font-weight:650}
+  .tableScroll[data-layout=rpc] tbody tr{display:grid;grid-template-columns:30px minmax(0,1fr);gap:4px 9px;padding-block:12px}
+  .tableScroll[data-layout=rpc] td{display:block;min-width:0;border:none;padding:0;grid-column:2;line-height:1.65}
+  .tableScroll[data-layout=rpc] td:first-child{grid-column:1;grid-row:1/3;align-self:start;text-align:center!important;background:var(--tint);color:var(--accent);border-radius:50%;line-height:30px;font-weight:600}
+  .tableScroll[data-layout=rpc] tr:nth-child(n+6) td:first-child{background:#fff0dd;color:#995113}
+  .tableScroll[data-layout=rpc] td:nth-child(2){font-weight:650;color:var(--ink)}
+  .tableScroll[data-layout=rpc] td:nth-child(3){font-size:var(--read-size)}
+  .copy pre{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+  .copy pre code{white-space:pre-wrap;overflow-wrap:anywhere}
+  #panel.imagePanel .zoom.full{width:max(100%,var(--natural));min-width:0}
+  #panel.imagePanel .zoom.full img{max-height:none}
+  /* Keep feedback, bookmark and note actions together. */
+  #paper .question{padding:14px 13px 0;border-radius:14px;background:white;border-color:var(--line);box-shadow:none}
+  #paper .question:has(.mark input:checked){border-color:#62b39e;box-shadow:inset 3px 0 #39ad8a}
+  #paper .question>.noteDot{top:5px;right:7px;width:8px;height:8px}
+  #paper .mark{position:absolute;inset:5px 17px auto auto;font-size:14px;min-height:44px;gap:7px;margin:0;z-index:1}
+  #paper :is(.prompt>summary,.short){max-width:calc(100% - 82px);min-height:44px;margin-top:-9px;width:100%;padding:0;font-size:15px;gap:6px}
+  #paper .number{font-size:14px;padding-inline:6px}
+  #paper .tag{font-size:12px;gap:3px;padding:1px 5px}
+  #paper .prompt>.copy{margin:4px 0 0}
+  #paper .prompt>.copy>strong{display:block;color:var(--ink);font-size:var(--read-size);line-height:1.65;font-weight:650}
+  #paper .prompt .hint{font-size:var(--read-small);margin-top:6px;color:var(--muted)}
+  #paper .choices,.examPanel .examChoices{gap:9px;margin-block:15px}
+  #paper .choices label,.examPanel .examChoices label{
+    align-items:baseline;min-height:50px;line-height:1.6;font-size:clamp(16px,calc(var(--read-size) - 1px),21px);gap:9px;
+    padding:11px 12px;color:var(--copy);background:white;border-color:var(--line);border-radius:10px
+  }
+  #paper .choices label:has(:checked),.examPanel .examChoices label:has(:checked){border-color:var(--accent);background:var(--tint)}
+  #paper .choices input,.examPanel .examChoices input{width:18px;height:18px;margin-top:5px}
+  #paper .choices b,.examPanel .examChoices b{font-size:16px}
+  #paper .actions{display:flex;align-items:center;gap:5px 8px;padding:8px 0 10px;margin-top:12px;border-color:var(--line)}
+  #paper .actions button{font-size:14px;gap:4px;min-width:44px;min-height:44px;border-radius:9px}
+  #paper .actions [data-check]{background:var(--accent);color:#fff;font-weight:600;padding-inline:13px}
+  #paper .actions [data-check]:disabled{opacity:1;background:var(--light);color:var(--muted)}
+  #paper .actions [data-retry]{background:var(--hover);padding-inline:10px}
+  #paper .actions .writeNote,#paper .actions .favorite{min-width:44px;border:1px solid var(--line);padding:4px 9px}
+  #paper .actions .writeNote svg,#paper .actions .favorite svg{width:18px;height:18px}
+  #paper .actions .favorite[aria-pressed=true]{background:#fff0f2;border-color:#ffd0d9}
+  #paper .actions .right,#paper .actions .wrong{font-size:14px}
+  #paper .actions:has([data-show]){display:grid;grid-template-columns:repeat(6,minmax(0,1fr));column-gap:4px}
+  #paper .actions [data-show]{order:1;grid-column:span 2;gap:3px;padding:4px 0;background:var(--light)}
+  #paper .actions [data-show][aria-expanded=true]{background:var(--hover);box-shadow:inset 0 0 0 1px var(--edge)}
+  #paper .actions:has([data-show]) .favorite{grid-column:5;justify-self:end}
+  #paper .actions:has([data-show]) .writeNote{grid-column:6;justify-self:end}
+  #paper .actions:has([data-show]) .favorite span,#paper .actions:has([data-show]) .writeNote span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #paper .actions:has([data-show]) [data-retry]{grid-column:1/3}
+  #paper .actions:has([data-show]) [role=status]{grid-column:3/5;text-align:center}
+  #paper .actions:has([data-show]):not(:has([data-retry])){display:flex;gap:6px}
+  #paper .actions:not(:has([data-retry])) [data-show]{order:0;flex:auto;padding:4px 7px}
+  #paper .resultName{font-size:14px}
+  #paper .result.answer,#paper .result.analysis{font-size:clamp(16px,calc(var(--read-size) - 1px),21px);padding:12px 14px}
+  #paper .result.ref{padding-top:8px;font-size:15px}
+  #paper .result.ref a{display:inline-flex;align-items:center;min-height:42px}
+  #paper .result:has([data-layout=rpc]){background:none;padding:7px 0}
+  #paper .result:has([data-layout=rpc]) p{margin:6px 0 10px}
+  #paper #studyReturn{min-height:44px}
+  /* Keep modal controls reachable on small displays and when the keyboard is up. */
+  #panel[open]{
+    display:flex;flex-direction:column;overflow:hidden;padding:0;background:white;color:var(--ink);
+    max-width:calc(100vw - 16px - var(--safe-l) - var(--safe-r));
+    max-height:calc(var(--screen-height) - env(safe-area-inset-top) - var(--safe-b) - 20px);
+    width:min(620px,calc(100vw - 16px));border-radius:18px
+  }
+  #panel .panelHead{flex:none;padding:7px 10px 7px 18px;gap:12px;min-width:0}
+  #panel .panelHead h2{font-size:18px;line-height:1.4;overflow-wrap:anywhere}
+  #panel #close{min-width:44px;min-height:44px}
+  #panel #options{min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain}
+  #options select,#options textarea,#options input[type=search],#options input[type=file]{font-size:16px}
+  #options .buttons button,#options .scopeTools button,#options fieldset label,#options .row label,
+  #options .studyTabs button,#options .studyRow button,#options .studySoft,#options .studyPrimary,
+  #options .checkpoint>summary,#options .checkpoint button,#options .paperDone{min-height:44px}
+  #options .row label{display:flex;align-items:center;justify-content:center}
+  #options .flash summary{font-size:var(--read-small);line-height:1.7}
+  #options .studyHint,#options .hint,#options .resultTotal{font-size:14px}
+  #options .testItem h3,#options .compareAsk h3{font-size:var(--read-size);line-height:1.65}
+  #options .solution summary,#options .reviewChoice,#options .missRow button:first-child,#options .hit strong,#options .savedEntry{font-size:var(--read-small);line-height:1.65}
+  #options .answerGrid{grid-template-columns:repeat(auto-fit,minmax(44px,1fr))}
+  #options .answerGrid button{min-height:44px}
+  #options .rpcTools button{min-height:44px}
+  #options .diagramKey img{background:white}
+  #notice{max-width:94vw;width:max-content;bottom:calc(var(--safe-b) + 8px);font-size:14px;z-index:5}
+  #panel.walkPanel #options{padding:0}
+  #panel.walkPanel .board{max-height:calc(var(--screen-height) * .48)}
+  .walkTabs button,.walkTabs button:last-child{min-height:44px;font-size:14px;padding:7px 10px}
+  .walk .walkControls{gap:5px;padding:8px 9px;background:white}
+  .walk .walkControls>[data-delta]{min-width:44px;min-height:46px;font-size:25px;color:var(--accent);border-color:var(--line)}
+  .walkControls>.steps{flex:1;gap:3px}
+  .walkControls .steps button{min-width:0;width:100%;height:42px;font-size:15px}
+  .walk .stepText{padding:14px 15px 8px;display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px}
+  .walk .stepText button{width:100%;min-height:44px;color:var(--blue);font-size:15px;padding:5px 0;justify-content:flex-start}
+  .stepText p{margin:3px 0;flex-basis:100%}
+  .stepText strong{font-size:var(--read-size);line-height:1.5;color:var(--accent)}
+  .walk .legend{font-size:12px;color:var(--muted);padding:6px 10px;gap:4px 10px}
+  .walk .legend small{flex-basis:auto}
+  .walk .laneHint{font-size:14px;margin:0}
+  .walkPanel .walk{--accent:var(--blue)}
+  .walkPanel .walk .stepText p{font-size:var(--read-size);line-height:var(--read-leading)}
+  .walkControls>.steps{display:grid;grid-template-columns:repeat(var(--steps),minmax(0,1fr))}
+  .walk .steps button{min-width:0;width:100%;height:42px;padding-inline:0}
+  .quickFlow .flowRow{min-height:44px}
+  .quickFlow .routeNodes{font-size:14px}
+}
+@media(max-width:680px){
+  /* The same diagram labels are repositioned in the available inline size. */
+  #paper details.map:has(.preview)>.copy{padding:0 5px 6px}
+  #paper .preview{overflow:hidden;display:flex;flex-direction:column;border-radius:9px;margin:0}
+  #paper .preview>svg{position:static;align-self:flex-end;margin:4px 9px 6px;width:20px;height:20px}
+  #paper .preview:has(.phoneArt)>img{display:none}
+  .phoneArt{display:block;box-sizing:border-box;width:100%;padding:13px 10px 0;font-size:clamp(14px,3.9vw,16px);font-weight:500;line-height:1.5}
+  .artCaption{display:block;text-align:left;color:var(--muted);margin:13px 3px 0;line-height:1.65;font-size:14px}
+  .blockGrid,.bufferGrid,.reduceGrid{display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .phoneArt .tile{background:#edf2ff;color:#294aa6;display:grid;place-items:center;padding:7px 3px;border-radius:7px;line-height:1.5}
+  .phoneArt .green{color:#09695c;background:#dff7f1}
+  .phoneArt .purple{color:#65379f;background:#f0eaff}
+  .phoneArt .amber{color:#864c09;background:#fff1d8}
+  .tileLabel,.bufferGrid>b{grid-column:1/-1;text-align:left;margin-top:5px;font-weight:650}
+  .blockGrid .keep{grid-column:1/3;color:#09695c}
+  .blockGrid .clone{color:#65379f}
+  .blockGrid :is(.keep,.clone){font-size:14px}
+  .bufferGrid{grid-template-columns:4fr 3fr 4fr;column-gap:0;margin-inline:8px}
+  .bufferGrid .wideEnd{grid-column:2/4}
+  .bufferGrid .wideStart{grid-column:1/3;position:relative}
+  .bufferGrid .wideStart::after{content:"";position:absolute;right:-1px;top:calc(-3em - 33px);bottom:-8px;border-right:2px dashed #238a77}
+  .artScale{position:relative;display:block;border-top:1px solid #a0b0ca;height:29px;margin:10px 8px 0}
+  .artScale span{position:absolute;top:2px;transform:translateX(-50%);font-size:14px;white-space:nowrap}
+  .artScale span::before{content:"";display:block;background:#8195b5;width:1px;height:6px;margin:-5px auto 2px}
+  .waitBands{position:relative;display:block;margin:0 11px}
+  .waitBands .artScale{margin-inline:0}
+  .waitLine{display:flex;align-items:center;gap:8px;margin:9px 0 4px}
+  .timeBand{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));height:17px;background:var(--light);position:relative}
+  .timeBand i{background:#a5bdfc;border:1px solid #5277cf;border-radius:4px}
+  .timeBand:nth-of-type(5) i{background:#ffdc9d;border-color:#bb771e}
+  .timeBand:last-child i{background:#a3e0d3;border-color:#208672}
+  .timeBand:after{content:"";position:absolute;left:72.7273%;top:-3px;bottom:-3px;border-left:2px dashed #a93451}
+  .reduceGrid{row-gap:21px}
+  .reduceGrid .green{position:relative}
+  .reduceGrid .green::before,.reduceGrid .green::after{content:"";position:absolute;left:50%;width:1.5px;background:#90a1bd}
+  .reduceGrid .green::before{bottom:100%;height:21px}
+  .reduceGrid .green::after{top:100%;height:12px}
+  .reduceGrid .green:nth-child(5)::after{height:21px}
+  .tileTotal{position:relative;grid-column:1/-1;justify-self:center;width:100%}
+  .tileTotal::before{content:"";position:absolute;top:-10px;left:calc(16.667% - 2px);right:calc(16.667% - 2px);height:1.5px;background:#90a1bd}
+  .splitPlates,.splitEquation{padding:0}
+  .splitPlates i,.splitEquation i{display:block;background-image:var(--plate);background-repeat:no-repeat}
+  /* Stack the original left and right panels at the whitespace between them. */
+  .splitPlates i{aspect-ratio:763.5/360;background-size:200% 100%}
+  .splitPlates i+i{background-position:right;margin-top:8px}
+  /* Collapse only the gap before the equation number. */
+  .splitEquation{display:grid;grid-template-columns:540fr 56fr}
+  .splitEquation i{aspect-ratio:540/96;background-size:auto 100%}
+  .splitEquation i+i{aspect-ratio:56/96;background-position:right}
+  #paper details.map:has(.walk)>.copy{padding:0 0 4px}
+  #paper details.map:has(.walk){background:transparent;border:0}
+  #paper details.map:has(.walk)>summary{padding:8px 0}
+  .walk{border:1px solid var(--line);border-radius:14px}
+  .walk .walkTabs{padding:4px;gap:2px}
+  .walk .walkTabs button,.walk .walkTabs button:last-child{flex:auto;padding:7px 5px;gap:4px;white-space:nowrap}
+  .walk .walkTabs button:last-child svg{display:block;width:15px}
+  .walk .stepText{padding:12px 14px 8px}
+  .walkPanel .magnified svg.drawing{min-width:830px}
+  .walk .drawing{max-width:430px;margin:auto}
+  .walkPanel .magnified .drawing{max-width:none}
+  .quickFlow{margin-top:4px}
+}
+@media(max-width:480px){
+  #paper .meta{font-size:12px;gap:5px 10px}
+  #paper .actions [data-show] svg{width:12px}
+  #paper .actions [data-show]{font-size:13px}
+  #paper .readingTools button svg{width:16px;height:16px}
+  #options .studyRow button{padding-inline:8px}
+}
+@media(max-width:385px){
+  #scope:has(.scopeIndex){position:relative;padding-inline:0;text-align:left}
+  #scope:has(.scopeIndex) svg{position:absolute;top:3px;left:49px;width:14px}
+  #scopeName:has(.scopeIndex){width:100%;display:block;line-height:1.35}
+  .scopeSpace{display:none}
+  .scopeIndex{display:block;color:var(--muted);font-size:12px;line-height:18px;font-weight:500}
+  .scopeIndex::before{content:"第 "}
+  .scopeIndex::after{content:" 篇"}
+  .scopeLabel{display:block;overflow:hidden;text-overflow:ellipsis;font-size:clamp(12.5px,4.1vw,14px);line-height:1.5}
+}
+@media(max-width:375px){
+  #studyBar button,#studyBar [data-study=search]{gap:4px;font-size:13px}
+  #paper .hero{padding:13px 14px}
+  #paper .meta{gap:6px 9px}
+  #paper .meta span{gap:3px}
+  #paper .meta svg{display:none}
+  #paper .meta span+span:before{content:"·";margin-right:4px}
+  #paper .readingTools button svg{display:none}
+  #paper .actions [data-show] svg{display:none}
+  #paper .actions .writeNote,#paper .actions .favorite{padding-inline:6px}
+  #paper .question{padding-inline:11px}
+  #paper .choices label,.examPanel .examChoices label{padding-inline:9px;gap:7px}
+  .walk .walkControls{gap:3px;padding:5px 4px}
+  .walk .walkTabs button{font-size:13px}
+  .walk .walkTabs button:last-child svg{display:none}
+  #options .row label{padding-inline:5px;font-size:13px;min-width:44px}
+  .phoneArt:not(.splitPlates,.splitEquation){padding-inline:7px}
+  .blockGrid,.reduceGrid{column-gap:4px}
+  .phoneArt .tile{padding-inline:1px}
+  .blockGrid .clone{font-size:13px}
+  .reduceGrid .tile{font-size:13px}
+  .tools button,.tools .icon{min-width:42px}
+  .tableScroll[data-layout=grid] :is(td,th){padding:7px 5px;font-size:15px}
+}
+@media(max-width:800px) and (max-height:480px) and (orientation:landscape),
+      (max-width:960px) and (pointer:coarse) and (max-height:480px) and (orientation:landscape){
+  :root{--top:calc(46px + env(safe-area-inset-top))}
+  #sidebar .stats{padding-block:5px}
+  #sidebar footer button{min-height:39px}
+  #sidebar footer{padding-block:2px}
+}
 </style>
 </head>
 <body>
@@ -1058,7 +1389,7 @@ function favoriteButton(q){
 }
 function preview(key,title,formula=''){
   const image=`<img src="${images[key]}" alt="${esc(title)}">`;
-  return `<button class="preview ${formula?'formula':''}" data-zoom="${key}" aria-label="放大${esc(title)}">${image}${icon('zoom')}</button>`+
+  return `<button class="preview ${formula?'formula':''}" data-zoom="${key}" aria-label="放大${esc(title)}">${image}${mobileLayout.figure(key)}${icon('zoom')}</button>`+
     (formula?`<pre tabindex="0"><code>${esc(formula)}</code></pre>`:'');
 }
 function tags(q){
@@ -1136,22 +1467,22 @@ function pathMark(d,angle,x,y,color,active,dash){
   <path transform="translate(${x} ${y}) rotate(${angle})" d="M0 0l-9-5v10Z" fill="${color}"/>
   ${active&&!matchMedia('(prefers-reduced-motion: reduce)').matches?`<circle r="5" fill="${color}" stroke="white" stroke-width="1.5" opacity="0"><animateMotion path="${d}" dur="1.5s" repeatCount="2"/><animate attributeName="opacity" values="0;1;1;0" dur="1.5s" repeatCount="2"/></circle>`:''}`;
 }
-function connection(a,b,reverse,lit,control,small){
+function connection(a,b,reverse,lit,control,layout){
   const [x,y]=a, [u,v]=b, dx=u-x, dy=v-y;
-  const w=small?41:84, h=small?46:38;
+  const {col,row,columns}=layout, w=layout.width/2+1,h=layout.height/2+1;
   let points;
-  if(!dy && Math.abs(dx)>1.5*(small?108:206)){
-    const sign=y>250?-1:1,mid=y+sign*((small?65:66)-Math.sign(dx)*6);
+  if(!dy && Math.abs(dx)>1.5*col){
+    const sign=y>1.8*row?-1:1,mid=y+sign*(row/2-Math.sign(dx)*6);
     const inset=Math.sign(dx)*w*.47;
     points=[[x+inset,y+sign*h],[x+inset,mid],[u-inset,mid],[u-inset,v+sign*h]];
-  }else if(!dx && Math.abs(dy)>190){
-    const sign=x>3*(small?108:206)?-1:1,mid=x+sign*((small?54:103)-Math.sign(dy)*5);
+  }else if(!dx && Math.abs(dy)>1.5*row){
+    const sign=x>(columns-1)*col?-1:1,mid=x+sign*(col/2-Math.sign(dy)*5);
     const inset=Math.sign(dy)*h*.53;
     points=[[x+sign*w,y+inset],[mid,y+inset],[mid,v-inset],[u+sign*w,v-inset]];
-  }else if(Math.abs(dx)>1.5*(small?108:206) && dy){
+  }else if(Math.abs(dx)>1.5*col && dy){
     const mid=(y+v)/2+(reverse?Math.sign(dx)*4:0);
     points=[[x,y+Math.sign(dy)*h],[x,mid],[u,mid],[u,v-Math.sign(dy)*h]];
-  }else if(Math.abs(dy)>190 && dx){
+  }else if(Math.abs(dy)>1.5*row && dx){
     const mid=(x+u)/2+(reverse?Math.sign(dy)*4:0);
     points=[[x+Math.sign(dx)*w,y],[mid,y],[mid,v],[u-Math.sign(dx)*w,v]];
   }else{
@@ -1165,9 +1496,32 @@ function connection(a,b,reverse,lit,control,small){
   return pathMark('M'+points.map(p=>p.join(' ')).join(' L'),angle,tx,ty,
     lit?(control?'#c35d06':'#225eef'):(control?'#bc8b55':'#8196b5'),lit,control);
 }
+function nodeLabels(node,color,w,small){
+  if(!small) return ink(20,-4,node.name,106,16)+ink(20,16,node.value,106,14,color,500);
+  const text=node.value,room=w-8;
+  measure.font='500 16px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+  if(measure.measureText(text).width<=room+4)
+    return ink(0,8,node.name,room,17)+ink(0,29,text,room,16,color,500);
+  // Split a long caption at the most balanced break, avoiding partial words/numbers.
+  const split=[...text].map((_,i)=>i).slice(1).sort((a,b)=>cost(a)-cost(b))[0];
+  function cost(i){
+    const left=text.slice(0,i),right=text.slice(i);
+    const penalty=/[a-z0-9]$/i.test(left)&&/^[a-z0-9]/i.test(right)||/^[、·・，]/.test(right)?80:0;
+    return Math.abs(measure.measureText(left).width-measure.measureText(right).width)+penalty;
+  }
+  return ink(0,-2,node.name,room,17)+ink(0,17,text.slice(0,split).trim(),room,16,color,500)
+    +ink(0,35,text.slice(split).trim(),room,16,color,500);
+}
 function architecture(d,at,small){
-  const dx=small?108:206,dy=small?130:132,w=small?80:166,h=small?90:74;
-  const pos=k=>{const i=k.charCodeAt(0)-97;return [dx*(i%4+.5),dy*(Math.floor(i/4)+.5)];};
+  // Transpose the original four-column grid for phones. IDs and paths never change.
+  const bands=Object.keys(d.graph).some(k=>k>='i')?3:2;
+  const layout=small?{col:354/bands,row:112,columns:bands,width:354/bands-24,height:88}:
+    {col:206,row:132,columns:4,width:166,height:74};
+  const {col,row,width:w,height:h}=layout;
+  const pos=k=>{
+    const i=k.charCodeAt(0)-97,x=i%4+.5,y=Math.floor(i/4)+.5;
+    return small?[col*y,row*x]:[col*x,row*y];
+  };
   const edges=new Map(),focus=new Set();
   d.events.forEach((s,i)=>s.paths.forEach(path=>{
     const control=path[0]==='!',route=path.replace('!','');
@@ -1178,32 +1532,31 @@ function architecture(d,at,small){
     }
   }));
   const links=[...edges].sort((a,b)=>Number(a[1].lit)-Number(b[1].lit)).map(([[a,b],s])=>
-    connection(pos(a),pos(b),edges.has(b+a),s.lit,s.control,small)).join('');
+    connection(pos(a),pos(b),edges.has(b+a),s.lit,s.control,layout)).join('');
   const nodes=Object.entries(d.graph).map(([key,n])=>{
     const [x,y]=pos(key),color=tint(n.kind),on=focus.has(key);
-    const tx=small?0:20,ty=small?14:-4;
     return `<g transform="translate(${x} ${y})" data-node="${key}" class="unit ${on?'on':''}" color="${color}">
       <title>${esc(n.name)} · ${esc(n.value)}</title>
       ${on?`<rect x="${-w/2-4}" y="${-h/2-4}" width="${w+8}" height="${h+8}" rx="15" fill="currentColor" opacity=".16"/>`:''}
       <rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="11" stroke="${on?color:'#c9d7e9'}" stroke-width="${on?2:1.3}" fill="white"/>
-      <g transform="translate(${small?-14:-73} ${small?-37:-16}) scale(${small ? .85 : 1})">
+      <g transform="translate(${small?-9:-73} ${small?-38:-16}) scale(${small ? .56 : 1})">
         <rect x="-4" y="-4" width="40" height="40" rx="9" fill="currentColor" opacity=".09"/>
         <path d="${drawIcons[n.kind]}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
       </g>
-      ${ink(tx,ty,n.name,small?74:106,small?14:16)}${ink(tx,ty+20,n.value,small?74:106,small?13:14,color,500)}
+      ${nodeLabels(n,color,w,small)}
     </g>`;
   }).join('');
-  const height=Object.keys(d.graph).some(k=>k>='i')?dy*3:dy*2+24;
-  return `<svg class="drawing" viewBox="0 0 ${dx*4} ${height}" role="img" aria-label="系统架构图">${links}${nodes}</svg>`;
+  const height=small?row*4:row*bands+(bands===2?24:0);
+  return `<svg class="drawing" viewBox="0 0 ${col*layout.columns} ${height}" role="img" aria-label="系统架构图">${links}${nodes}</svg>`;
 }
 function sequence(d,at,small){
-  const width=small?432:824,pitch=small?60:59,height=69+pitch*d.events.length;
-  const x=i=> (small?76:140)+(i-1)*(small?100:198);
+  const width=small?360:824,pitch=small?60:59,height=69+pitch*d.events.length;
+  const x=i=> (small?62:140)+(i-1)*(small?84:198);
   const lanes=d.actors.map((name,i)=>{
-    const cx=x(i+1),color=pigments[i],w=small?92:158;
+    const cx=x(i+1),color=pigments[i],w=small?80:158;
     return `<path stroke="#c2cee0" d="M${cx} 43V${height-6}" stroke-dasharray="4 4"/>
       <rect x="${cx-w/2}" y="9" width="${w}" height="35" rx="9" fill="${color}"/>
-      ${ink(cx,32,name,w-8,small?14:16,'white')}`;
+      ${ink(cx,32,name,w-8,16,'white')}`;
   }).join('');
   const steps=d.events.map((s,i)=>{
     const [a,b]=[...s.lane].map(Number),from=x(a),to=x(b),on=i===at;
@@ -1212,7 +1565,7 @@ function sequence(d,at,small){
     const dir=a===4?-1:1, same=a===b;
     const path=same?`M${from} ${py-16}h${dir*34}v16H${to}`:`M${from} ${py}H${to}`;
     const angle=same?(dir>0?180:0):(a>b?180:0);
-    const labelWidth=Math.min(small?206:290,24+s.action.length*(small?14:15));
+    const labelWidth=Math.min(small?235:290,24+s.action.length*(small?17:15));
     const cx=Math.max(labelWidth/2+36,Math.min(width-labelWidth/2-6,(from+to)/2+(same?dir*45:0)));
     const cy=y+15;
     return `<g data-event="${i}" class="event ${on?'on':''}">
@@ -1222,7 +1575,7 @@ function sequence(d,at,small){
       ${pathMark(path,angle,to,py,color,on,control)}
       <circle cx="${from}" cy="${same?py-16:py}" r="4.5" fill="${color}"/>
       <rect x="${cx-labelWidth/2}" y="${cy-12}" width="${labelWidth}" height="23" rx="6" fill="${on?'#e9f1ff':'#f8faff'}"/>
-      ${ink(cx,cy+5,s.action,labelWidth-6,small?15:16,color)}
+      ${ink(cx,cy+5,s.action,labelWidth-6,small?17:16,color)}
     </g>`;
   }).join('');
   return `<svg class="drawing" viewBox="0 0 ${width} ${height}" role="img" aria-label="执行流程图，从上往下阅读">${lanes}${steps}</svg>`;
@@ -1250,7 +1603,16 @@ function paintWalk(box){
   const small=narrowDiagram.matches && !box.classList.contains('magnified');
   const board=box.querySelector('.board');
   board.innerHTML=(isArch?architecture:sequence)(d,at,small);
-  if(!isArch && board.scrollHeight>board.clientHeight){
+  if(box.classList.contains('magnified')){
+    const selected=all(isArch?'.unit.on':'.event.on path[stroke]',board).map(el=>el.getBoundingClientRect());
+    if(selected.length){
+      const rect=board.getBoundingClientRect();
+      const x=(Math.min(...selected.map(r=>r.left))+Math.max(...selected.map(r=>r.right)))/2;
+      const y=(Math.min(...selected.map(r=>r.top))+Math.max(...selected.map(r=>r.bottom)))/2;
+      board.scrollLeft+=x-rect.left-board.clientWidth/2;
+      board.scrollTop+=y-rect.top-board.clientHeight/2;
+    }
+  }else if(!isArch && board.scrollHeight>board.clientHeight){
     const activeRow=board.querySelector('.on').getBoundingClientRect();
     const windowBox=board.getBoundingClientRect();
     if(activeRow.top<windowBox.top || activeRow.bottom>windowBox.bottom)
@@ -1401,6 +1763,7 @@ function reread(id){
     <div class="copy">${t.lesson}${t.blocks.map(b=>b[1]).join('')}</div>
     <button data-back>‹ 返回核对</button>`;
   $('reread').hidden=false;
+  mobileLayout.tables($('reread'));
   $('options').scrollTop=0;
   $('reread').querySelector('button').focus({preventScroll:true});
 }
@@ -1499,6 +1862,7 @@ function renderResult(id){
   const area=$(id).querySelector('.review');
   const editing=!!area.querySelector('textarea') && !$('note-'+id).hidden;
   area.innerHTML=results(byId.get(id));
+  mobileLayout.tables(area);
   linkSources(area);
   if(editing) toggleNote(id,true);
 }
@@ -1560,7 +1924,7 @@ function jump(id){
     if(prompt) prompt.open=true;
   }
   if(el.tagName==='DETAILS') el.open=true;
-  scrollToPoint(el.offsetTop-14);
+  scrollToPoint(compact.matches && el===anchors[0] && el.matches('.chapter') ? 0 : el.offsetTop-14);
 }
 function draw(point=null, refresh=true, revealPrompt=false){
   prefs=options();
@@ -1573,8 +1937,12 @@ function draw(point=null, refresh=true, revealPrompt=false){
   }
   const first=scope()[0], num=visible.flatMap(questions).length;
   const group=groups.find(g=>inGroup(g).join()===state.ids.join());
-  $('scopeName').textContent=state.ids.length===1?chapterName(first):
-    state.ids.length===keys.length?'全部内容':group||`自选 ${state.ids.length} 篇`;
+  if(state.ids.length===1&&first.file){
+    $('scopeName').innerHTML=`<span class="scopeIndex">${first.id}</span><span class="scopeSpace">　</span><span class="scopeLabel">${esc(first.name)}</span>`;
+  }else{
+    $('scopeName').textContent=state.ids.length===1?chapterName(first):
+      state.ids.length===keys.length?'全部内容':group||`自选 ${state.ids.length} 篇`;
+  }
   $('badge').textContent=filtered()?String(num):'';
   $('filter').classList.toggle('selected',filtered());
   const hint=[state.collection==='saved'?'只看收藏':'',state.outcome!=='all'?outcomes[state.outcome]:'',
@@ -1586,6 +1954,7 @@ function draw(point=null, refresh=true, revealPrompt=false){
   paper.innerHTML=mode+bar+visible.map(chapter).join('')+(num?'':`<div class="empty"><h2>没有符合条件的习题</h2><p>试试其他题目来源，或切换到全部内容。</p><p><button data-widen>在全部内容中筛选</button></p></div>`);
   all('.walk',paper).forEach(paintWalk);
   all('article',paper).forEach(linkSources);
+  mobileLayout.tables(paper);
   nav.innerHTML=visible.map(toc).join('');
   active='';
   anchors=all('[data-point]', paper);
@@ -1614,6 +1983,7 @@ function dialog(name,title,html){
   panel.className=name;
   $('panelTitle').textContent=title;
   $('options').innerHTML=html;
+  mobileLayout.tables($('options'));
   if(!panel.open) panel.showModal();
   $('options').scrollTop=0;
 }
@@ -1790,7 +2160,8 @@ function settings(){
 }
 function zoom(key){
   const image=paper.querySelector(`[data-zoom="${key}"] img`);
-  dialog('imagePanel',image.alt,`<button class="zoom" title="点击切换原始大小"><img alt="图解" src="${images[key]}"></button>`);
+  const size=image.naturalWidth||1000;
+  dialog('imagePanel',image.alt,`<button class="zoom${compact.matches?' full':''}" style="--natural:${size}px" title="点击切换原始大小"><img alt="图解" src="${images[key]}"></button>`);
 }
 function resetFilter(){
   clearFilters();
@@ -2930,6 +3301,143 @@ const studyDesk=(()=>{
     e.preventDefault(); search();
   });
   return {open,handles,compareButton,supplement};
+})();
+
+// Reflow the existing content. Reading mode and all study data stay unchanged.
+const mobileLayout=(()=>{
+  const root=document.documentElement;
+  const bar=$('studyBar');
+  const phoneArt=new Map();
+  function figure(key){
+    if(!phoneArt.has(key)) phoneArt.set(key,layoutFigure(key));
+    return phoneArt.get(key);
+  }
+  function layoutFigure(key){
+    // The source contains two figures side by side, or an equation and its far-right number.
+    if(key==='10-k02'||key==='12-k02'){
+      const kind=key==='10-k02'?'splitPlates':'splitEquation';
+      return `<span class="phoneArt ${kind}" aria-hidden="true" style="--plate:url(${images[key]})"><i></i><i></i></span>`;
+    }
+    // Reuse the labels and caption of each original teaching diagram. The unmodified
+    // original is also the desktop, zoom and fallback view.
+    const count={'03-k03':12,'10-k03':19,'16-k02':15,'18-k05':9}[key];
+    if(!count) return '';
+    const bytes=Uint8Array.from(atob(images[key].split(',')[1]),c=>c.charCodeAt(0));
+    const source=new DOMParser().parseFromString(new TextDecoder().decode(bytes),'image/svg+xml');
+    const t=all('text',source).map(n=>esc(n.textContent));
+    if(t.length!==count) return '';
+    const block=(i,kind='')=>`<span class="tile ${kind}">${key==='16-k02'?t[i]:t[i].replace(' · ','<br>').replaceAll('　',' ')}</span>`;
+    const scale=(labels,points)=>`<span class="artScale">${labels.map((label,i)=>
+      `<span style="left:${100*points[i]/11}%">${label}</span>`).join('')}</span>`;
+    let body='';
+    if(key==='03-k03'){
+      body=`<span class="waitBands">${scale(t.slice(1,5),[0,4,8,10])}
+        ${[5,7,9].map((i,k)=>`<span class="waitLine"><b>${t[i]}</b>${t[i+1]}</span>
+          <span class="timeBand"><i style="grid-column:${['1/9','7/11','10/12'][k]}"></i></span>`).join('')}</span>`;
+    }else if(key==='10-k03'){
+      body=`<span class="blockGrid">${t.slice(1,4).map(s=>`<b>${s}</b>`).join('')}
+        ${[4,5,6].map((i,k)=>`<span class="tileLabel">${t[i]}</span>${block(7+k*3,'green')}${block(8+k*3,'green')}
+          ${block(9+k*3,k===1?'purple':'amber')}
+          ${k===0?`<span class="keep">${t[16]}</span><span class="clone">${t[17]}</span>`:''}`).join('')}</span>`;
+    }else if(key==='16-k02'){
+      body=`<span class="bufferGrid"><b>${t[1]}</b>${block(2)}${block(3,'green wideEnd')}
+        <b>${t[4]}</b>${block(5)}${block(6,'amber')}${block(7)}
+        <b>${t[8]}</b>${block(9,'green wideStart')}</span>${scale(t.slice(10,14),[0,4,7,11])}`;
+    }else{
+      body=`<span class="reduceGrid">${[1,3,5].map(i=>block(i)).join('')}
+        ${[2,4,6].map(i=>block(i,'green')).join('')}${block(7,'purple tileTotal')}</span>`;
+    }
+    return `<span class="phoneArt" aria-hidden="true">${body}<span class="artCaption">${t.at(-1)}</span></span>`;
+  }
+  function tables(container){
+    if(!compact.matches) return;
+    for(const scroll of all('.tableScroll:not([data-layout])',container)){
+      const table=scroll.querySelector('table');
+      if(!table?.tHead||!table.tBodies.length) continue;
+      const cells=[...table.tHead.rows[0].cells];
+      const rows=[...table.tBodies[0].rows];
+      if(!rows.every(r=>r.cells.length===cells.length)) continue;
+      const labels=cells.map(c=>c.textContent.trim());
+      const rpc=labels.join('/')==='步骤/执行方/操作';
+      const short=rows.every(row=>[...row.cells].every(td=>
+        td.textContent.trim().length<=(cells.length>3?5:12)&&!td.querySelector('code')));
+      scroll.dataset.layout=rpc?'rpc':short?'grid':'rows';
+      cells.forEach(c=>c.scope='col');
+      if(short||rpc) continue;
+      for(const row of rows) [...row.cells].forEach((cell,i)=>{
+        cell.dataset.heading=labels[i];
+        const value=document.createElement('span');
+        value.append(...cell.childNodes);
+        cell.append(value);
+      });
+    }
+  }
+  // Let the secondary toolbar scroll away with the article. The original drawer
+  // exposes the same tools at any reading position, including deep links.
+  function alignBar(){
+    if(!compact.matches) return;
+    const shift=Math.max(0,Math.min(bar.offsetHeight,reader.scrollTop));
+    bar.style.setProperty('--bar-shift',-shift+'px');
+    bar.classList.toggle('pastTop',shift>=bar.offsetHeight);
+  }
+  let width=innerWidth, pinned=null, frame=0, turning=false;
+  function capture(){
+    frame=0;
+    if(!compact.matches||innerWidth!==width||turning||panel.open||drawerOpen) return;
+    if(reader.scrollTop<2){pinned=null;return;}
+    const top=reader.getBoundingClientRect().top;
+    const hit=document.elementFromPoint(innerWidth/2,top+24);
+    const el=hit?.closest('p,summary,tr,h1,h2,.choices label,.walk,.question,.topic,.chapter,.finish');
+    if(!el||!paper.contains(el)) return;
+    const rect=el.getBoundingClientRect();
+    const gap=rect.top-top;
+    pinned={el,gap,height:rect.height};
+  }
+  function alignScreen(){
+    const viewport=window.visualViewport;
+    if(viewport&&Math.abs(viewport.scale-1)>.02&&width===innerWidth) return;
+    if(compact.matches){
+      const h=Math.floor(viewport?Math.min(viewport.height,innerHeight):innerHeight);
+      root.style.setProperty('--screen-height',h+'px');
+      const input=document.activeElement;
+      if(input?.matches('textarea,input[type=search]')){
+        requestAnimationFrame(()=>{
+          if(document.activeElement===input) input.scrollIntoView({block:'nearest'});
+        });
+      }
+    }else root.style.removeProperty('--screen-height');
+    if(width!==innerWidth){
+      width=innerWidth;
+      if(compact.matches&&pinned?.el.isConnected&&!document.activeElement?.matches('textarea')){
+        turning=true;
+        requestAnimationFrame(()=>{
+          const {el,gap,height}=pinned;
+          const rect=el.getBoundingClientRect();
+          if(el.isConnected&&rect.height){
+            const offset=gap<0&&height?gap*rect.height/height:gap;
+            scrollToPoint(reader.scrollTop+rect.top-reader.getBoundingClientRect().top-offset);
+          }
+          turning=false;
+          capture();
+          alignBar();
+        });
+      }
+    }
+    alignBar();
+  }
+  reader.addEventListener('scroll',()=>{
+    alignBar();
+    if(!frame&&compact.matches) frame=requestAnimationFrame(capture);
+  },{passive:true});
+  compact.addEventListener('change',()=>{
+    tables(reader);
+    tables(panel);
+    alignScreen();
+  });
+  window.visualViewport?.addEventListener('resize',alignScreen);
+  window.addEventListener('resize',alignScreen);
+  alignScreen();
+  return {tables,figure};
 })();
 
 function openRoute(){

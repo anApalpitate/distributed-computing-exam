@@ -182,6 +182,47 @@ async function desktop(browser,url){
   await ctx.close();
   console.log('Offline interaction, progress, resume, note export, preferences and routes passed');
 }
+async function readingLayout(p){
+  // Check the rendered layout and data at phone sizes. A tablet can use the wide table.
+  const result=await p.evaluate(()=>{
+    const all=s=>[...document.querySelectorAll(s)];
+    const bad=[];
+    const check=(ok,name)=>{if(!ok) bad.push(name);};
+    const norm=s=>s.replace(/[\s·]/g,'');
+    for(const el of all('.tableScroll,.phoneArt,.tile,.walk,.question,.actions,.readingTools,.hero,.links,.tocGroup')){
+      if(el.clientWidth) check(el.scrollWidth<=el.clientWidth+1,el.className+' overflow');
+    }
+    const labels=all('.drawing .unit text').map(n=>parseFloat(n.getAttribute('font-size'))*n.getScreenCTM().a);
+    check(labels.length>350&&Math.min(...labels)>=12,'architecture label too small');
+    const body=document.querySelector('.core>.copy');
+    check(parseFloat(getComputedStyle(body).fontSize)>=17,'body type too small');
+    const art=all('.preview .phoneArt');
+    check(art.length===6,'missing phone figures');
+    for(const fig of art){
+      check(fig.offsetWidth>240,'figure hidden');
+      const original=fig.parentElement.querySelector('img');
+      if(original.src.startsWith('data:image/svg')){
+        const bytes=Uint8Array.from(atob(original.src.split(',')[1]),c=>c.charCodeAt(0));
+        const doc=new DOMParser().parseFromString(new TextDecoder().decode(bytes),'image/svg+xml');
+        const labels=[...doc.querySelectorAll('text')].slice(1).map(t=>norm(t.textContent));
+        const visible=norm(fig.innerText);
+        check(labels.every(s=>visible.includes(s)),original.alt+' missing caption');
+      }else{
+        check([...fig.children].every(e=>e.offsetHeight>30&&getComputedStyle(e).backgroundImage.startsWith('url(')),original.alt+' empty');
+      }
+    }
+    for(const tick of all('.artScale span')) check(tick.offsetHeight<32,'wrapped numeric tick');
+    const grids=all('#paper .tableScroll');
+    for(const grid of grids){
+      check(['grid','rows','rpc'].includes(grid.dataset.layout),'table not adapted');
+      check(grid.querySelectorAll('td').length>0,'missing cells');
+    }
+    return {bad,tables:grids.length};
+  });
+  assert.deepEqual(result.bad,[]);
+  // The two classroom explanations repeat tables already used in the supplemental lessons.
+  assert.equal(result.tables,34);
+}
 async function mobile(browser,url){
   const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
   const p=await ctx.newPage();
@@ -194,23 +235,43 @@ async function mobile(browser,url){
   await tap('#toggle');
   await tap('[data-jump="10-k02"]');
   assert.ok(await p.locator('#sidebar').isHidden());
+  await p.waitForSelector('#studyBar',{state:'hidden'});
+  const anchor=()=>p.locator('[id="10-k02"]').evaluate(el=>el.getBoundingClientRect().top-document.querySelector('header').getBoundingClientRect().bottom);
+  const gap=await anchor();
+  for(const viewport of [{width:844,height:390},{width:390,height:844}]){
+    await p.setViewportSize(viewport);
+    await p.waitForFunction(g=>Math.abs(document.getElementById('10-k02').getBoundingClientRect().top-
+      document.querySelector('header').getBoundingClientRect().bottom-g)<6,gap);
+    assert.ok(Math.abs(await anchor()-gap)<6,'preserve the reading anchor after rotation');
+  }
   assert.ok(await p.locator('[id="10-k02"] .map .tableScroll').isVisible());
-  assert.ok(await p.locator('[id="10-k02"] .tableScroll').evaluate(el=>el.scrollWidth>el.clientWidth));
+  const grid=p.locator('[id="10-k02"] .tableScroll');
+  assert.equal(await grid.getAttribute('data-layout'),'grid');
+  assert.ok(await grid.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  assert.equal(await grid.locator('tbody tr:nth-child(2) td:nth-child(3)').innerText(),'2');
+  const stacked=p.locator('[id="10-k01"] .tableScroll');
+  assert.equal(await stacked.getAttribute('data-layout'),'rows');
+  assert.ok(await stacked.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   await noOverflow(p);
   await snap(p,'mobile-table');
-  assert.ok(await p.locator('[id="10-k02-fig"] img').isVisible());
+  assert.ok(await p.locator('[id="10-k02-fig"] .splitPlates').isVisible());
+  assert.equal(await p.locator('[id="10-k02-fig"] .splitPlates i').count(),2);
   await tap('[data-zoom="10-k02"]');
-  await tap('.zoom');
   assert.ok(await p.locator('.zoom.full img').evaluate(el=>el.naturalWidth>0));
+  await tap('.zoom');
+  assert.ok(await p.locator('.zoom:not(.full) img').isVisible());
   await tap('#close');
   await p.goto(url+'#rpc');
   assert.ok(await p.locator('.result.answer').isHidden());
   await tap('[data-show="answer"]');
   assert.equal(await p.locator('tbody tr').count(),10);
+  assert.equal(await p.getAttribute('.tableScroll','data-layout'),'rpc');
+  assert.ok(await p.locator('.tableScroll').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   await tap('[data-show="map"]');
   assert.ok(await p.locator('.preview img').evaluate(el=>el.naturalWidth>0));
   await snap(p,'rpc');
   await tap('.preview');
+  assert.ok(await p.locator('.zoom.full img').isVisible());
   await tap('.zoom');
   await tap('#close');
   await p.goto(url+'#class');
@@ -228,6 +289,7 @@ async function mobile(browser,url){
   for(const width of [320,390,768,820,1024]){
     await p.setViewportSize({width,height:800});
     await noOverflow(p);
+    if(width<=390) await readingLayout(p);
   }
   await p.setViewportSize({width:320,height:640});
   for(const s of ['#scope','#filter','#settings']){

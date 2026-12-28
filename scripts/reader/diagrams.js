@@ -32,22 +32,22 @@ function pathMark(d,angle,x,y,color,active,dash){
   <path transform="translate(${x} ${y}) rotate(${angle})" d="M0 0l-9-5v10Z" fill="${color}"/>
   ${active&&!matchMedia('(prefers-reduced-motion: reduce)').matches?`<circle r="5" fill="${color}" stroke="white" stroke-width="1.5" opacity="0"><animateMotion path="${d}" dur="1.5s" repeatCount="2"/><animate attributeName="opacity" values="0;1;1;0" dur="1.5s" repeatCount="2"/></circle>`:''}`;
 }
-function connection(a,b,reverse,lit,control,small){
+function connection(a,b,reverse,lit,control,layout){
   const [x,y]=a, [u,v]=b, dx=u-x, dy=v-y;
-  const w=small?41:84, h=small?46:38;
+  const {col,row,columns}=layout, w=layout.width/2+1,h=layout.height/2+1;
   let points;
-  if(!dy && Math.abs(dx)>1.5*(small?108:206)){
-    const sign=y>250?-1:1,mid=y+sign*((small?65:66)-Math.sign(dx)*6);
+  if(!dy && Math.abs(dx)>1.5*col){
+    const sign=y>1.8*row?-1:1,mid=y+sign*(row/2-Math.sign(dx)*6);
     const inset=Math.sign(dx)*w*.47;
     points=[[x+inset,y+sign*h],[x+inset,mid],[u-inset,mid],[u-inset,v+sign*h]];
-  }else if(!dx && Math.abs(dy)>190){
-    const sign=x>3*(small?108:206)?-1:1,mid=x+sign*((small?54:103)-Math.sign(dy)*5);
+  }else if(!dx && Math.abs(dy)>1.5*row){
+    const sign=x>(columns-1)*col?-1:1,mid=x+sign*(col/2-Math.sign(dy)*5);
     const inset=Math.sign(dy)*h*.53;
     points=[[x+sign*w,y+inset],[mid,y+inset],[mid,v-inset],[u+sign*w,v-inset]];
-  }else if(Math.abs(dx)>1.5*(small?108:206) && dy){
+  }else if(Math.abs(dx)>1.5*col && dy){
     const mid=(y+v)/2+(reverse?Math.sign(dx)*4:0);
     points=[[x,y+Math.sign(dy)*h],[x,mid],[u,mid],[u,v-Math.sign(dy)*h]];
-  }else if(Math.abs(dy)>190 && dx){
+  }else if(Math.abs(dy)>1.5*row && dx){
     const mid=(x+u)/2+(reverse?Math.sign(dy)*4:0);
     points=[[x+Math.sign(dx)*w,y],[mid,y],[mid,v],[u-Math.sign(dx)*w,v]];
   }else{
@@ -61,9 +61,32 @@ function connection(a,b,reverse,lit,control,small){
   return pathMark('M'+points.map(p=>p.join(' ')).join(' L'),angle,tx,ty,
     lit?(control?'#c35d06':'#225eef'):(control?'#bc8b55':'#8196b5'),lit,control);
 }
+function nodeLabels(node,color,w,small){
+  if(!small) return ink(20,-4,node.name,106,16)+ink(20,16,node.value,106,14,color,500);
+  const text=node.value,room=w-8;
+  measure.font='500 16px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+  if(measure.measureText(text).width<=room+4)
+    return ink(0,8,node.name,room,17)+ink(0,29,text,room,16,color,500);
+  // Split a long caption at the most balanced break, avoiding partial words/numbers.
+  const split=[...text].map((_,i)=>i).slice(1).sort((a,b)=>cost(a)-cost(b))[0];
+  function cost(i){
+    const left=text.slice(0,i),right=text.slice(i);
+    const penalty=/[a-z0-9]$/i.test(left)&&/^[a-z0-9]/i.test(right)||/^[、·・，]/.test(right)?80:0;
+    return Math.abs(measure.measureText(left).width-measure.measureText(right).width)+penalty;
+  }
+  return ink(0,-2,node.name,room,17)+ink(0,17,text.slice(0,split).trim(),room,16,color,500)
+    +ink(0,35,text.slice(split).trim(),room,16,color,500);
+}
 function architecture(d,at,small){
-  const dx=small?108:206,dy=small?130:132,w=small?80:166,h=small?90:74;
-  const pos=k=>{const i=k.charCodeAt(0)-97;return [dx*(i%4+.5),dy*(Math.floor(i/4)+.5)];};
+  // Transpose the original four-column grid for phones. IDs and paths never change.
+  const bands=Object.keys(d.graph).some(k=>k>='i')?3:2;
+  const layout=small?{col:354/bands,row:112,columns:bands,width:354/bands-24,height:88}:
+    {col:206,row:132,columns:4,width:166,height:74};
+  const {col,row,width:w,height:h}=layout;
+  const pos=k=>{
+    const i=k.charCodeAt(0)-97,x=i%4+.5,y=Math.floor(i/4)+.5;
+    return small?[col*y,row*x]:[col*x,row*y];
+  };
   const edges=new Map(),focus=new Set();
   d.events.forEach((s,i)=>s.paths.forEach(path=>{
     const control=path[0]==='!',route=path.replace('!','');
@@ -74,32 +97,31 @@ function architecture(d,at,small){
     }
   }));
   const links=[...edges].sort((a,b)=>Number(a[1].lit)-Number(b[1].lit)).map(([[a,b],s])=>
-    connection(pos(a),pos(b),edges.has(b+a),s.lit,s.control,small)).join('');
+    connection(pos(a),pos(b),edges.has(b+a),s.lit,s.control,layout)).join('');
   const nodes=Object.entries(d.graph).map(([key,n])=>{
     const [x,y]=pos(key),color=tint(n.kind),on=focus.has(key);
-    const tx=small?0:20,ty=small?14:-4;
     return `<g transform="translate(${x} ${y})" data-node="${key}" class="unit ${on?'on':''}" color="${color}">
       <title>${esc(n.name)} · ${esc(n.value)}</title>
       ${on?`<rect x="${-w/2-4}" y="${-h/2-4}" width="${w+8}" height="${h+8}" rx="15" fill="currentColor" opacity=".16"/>`:''}
       <rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="11" stroke="${on?color:'#c9d7e9'}" stroke-width="${on?2:1.3}" fill="white"/>
-      <g transform="translate(${small?-14:-73} ${small?-37:-16}) scale(${small ? .85 : 1})">
+      <g transform="translate(${small?-9:-73} ${small?-38:-16}) scale(${small ? .56 : 1})">
         <rect x="-4" y="-4" width="40" height="40" rx="9" fill="currentColor" opacity=".09"/>
         <path d="${drawIcons[n.kind]}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
       </g>
-      ${ink(tx,ty,n.name,small?74:106,small?14:16)}${ink(tx,ty+20,n.value,small?74:106,small?13:14,color,500)}
+      ${nodeLabels(n,color,w,small)}
     </g>`;
   }).join('');
-  const height=Object.keys(d.graph).some(k=>k>='i')?dy*3:dy*2+24;
-  return `<svg class="drawing" viewBox="0 0 ${dx*4} ${height}" role="img" aria-label="系统架构图">${links}${nodes}</svg>`;
+  const height=small?row*4:row*bands+(bands===2?24:0);
+  return `<svg class="drawing" viewBox="0 0 ${col*layout.columns} ${height}" role="img" aria-label="系统架构图">${links}${nodes}</svg>`;
 }
 function sequence(d,at,small){
-  const width=small?432:824,pitch=small?60:59,height=69+pitch*d.events.length;
-  const x=i=> (small?76:140)+(i-1)*(small?100:198);
+  const width=small?360:824,pitch=small?60:59,height=69+pitch*d.events.length;
+  const x=i=> (small?62:140)+(i-1)*(small?84:198);
   const lanes=d.actors.map((name,i)=>{
-    const cx=x(i+1),color=pigments[i],w=small?92:158;
+    const cx=x(i+1),color=pigments[i],w=small?80:158;
     return `<path stroke="#c2cee0" d="M${cx} 43V${height-6}" stroke-dasharray="4 4"/>
       <rect x="${cx-w/2}" y="9" width="${w}" height="35" rx="9" fill="${color}"/>
-      ${ink(cx,32,name,w-8,small?14:16,'white')}`;
+      ${ink(cx,32,name,w-8,16,'white')}`;
   }).join('');
   const steps=d.events.map((s,i)=>{
     const [a,b]=[...s.lane].map(Number),from=x(a),to=x(b),on=i===at;
@@ -108,7 +130,7 @@ function sequence(d,at,small){
     const dir=a===4?-1:1, same=a===b;
     const path=same?`M${from} ${py-16}h${dir*34}v16H${to}`:`M${from} ${py}H${to}`;
     const angle=same?(dir>0?180:0):(a>b?180:0);
-    const labelWidth=Math.min(small?206:290,24+s.action.length*(small?14:15));
+    const labelWidth=Math.min(small?235:290,24+s.action.length*(small?17:15));
     const cx=Math.max(labelWidth/2+36,Math.min(width-labelWidth/2-6,(from+to)/2+(same?dir*45:0)));
     const cy=y+15;
     return `<g data-event="${i}" class="event ${on?'on':''}">
@@ -118,7 +140,7 @@ function sequence(d,at,small){
       ${pathMark(path,angle,to,py,color,on,control)}
       <circle cx="${from}" cy="${same?py-16:py}" r="4.5" fill="${color}"/>
       <rect x="${cx-labelWidth/2}" y="${cy-12}" width="${labelWidth}" height="23" rx="6" fill="${on?'#e9f1ff':'#f8faff'}"/>
-      ${ink(cx,cy+5,s.action,labelWidth-6,small?15:16,color)}
+      ${ink(cx,cy+5,s.action,labelWidth-6,small?17:16,color)}
     </g>`;
   }).join('');
   return `<svg class="drawing" viewBox="0 0 ${width} ${height}" role="img" aria-label="执行流程图，从上往下阅读">${lanes}${steps}</svg>`;
@@ -146,7 +168,16 @@ function paintWalk(box){
   const small=narrowDiagram.matches && !box.classList.contains('magnified');
   const board=box.querySelector('.board');
   board.innerHTML=(isArch?architecture:sequence)(d,at,small);
-  if(!isArch && board.scrollHeight>board.clientHeight){
+  if(box.classList.contains('magnified')){
+    const selected=all(isArch?'.unit.on':'.event.on path[stroke]',board).map(el=>el.getBoundingClientRect());
+    if(selected.length){
+      const rect=board.getBoundingClientRect();
+      const x=(Math.min(...selected.map(r=>r.left))+Math.max(...selected.map(r=>r.right)))/2;
+      const y=(Math.min(...selected.map(r=>r.top))+Math.max(...selected.map(r=>r.bottom)))/2;
+      board.scrollLeft+=x-rect.left-board.clientWidth/2;
+      board.scrollTop+=y-rect.top-board.clientHeight/2;
+    }
+  }else if(!isArch && board.scrollHeight>board.clientHeight){
     const activeRow=board.querySelector('.on').getBoundingClientRect();
     const windowBox=board.getBoundingClientRect();
     if(activeRow.top<windowBox.top || activeRow.bottom>windowBox.bottom)
