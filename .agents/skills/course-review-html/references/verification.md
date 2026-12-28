@@ -1,31 +1,75 @@
-# 工具与验收
+# 交互与验收
 
-工具路径相对于本技能目录。以下示例在课程工作区运行，先把 $skill 设为实际技能目录，$py 设为已配置的 Python 解释器。Python 3.11+，浏览器脚本要求 Node.js、playwright-core 和本机 Chrome。若项目已提供依赖就复用。按需在课程临时目录执行 npm install --prefix ./tmp/reader-qa --no-save playwright-core，然后在 PowerShell 设置 $env:NODE_PATH = (Resolve-Path ./tmp/reader-qa/node_modules).Path。REVIEW_BROWSER 可选已有 Chromium 通道。浏览器脚本仅对可信本地构建使用，隔离上下文不读取用户浏览器。
+先判断页面类型，再选择脚本。只在可信本地构建上跑浏览器测试。下载的 HTML 先用静态盘点，不执行其中脚本。隔离浏览器不连接用户日常浏览器，不用真实学习记录。
 
-## 先静态，再实测
+## 选工具
+
+| 任务 | 直接可用的检查 | 结果边界 |
+| --- | --- | --- |
+| 混合来源、课程归属、题号变更 | [audit_bank.py](../scripts/audit_bank.py) | 发现数据块与字段差异，不能判定语义相同或答案正确 |
+| Exam 论文改稿 | [audit_narratives.py](../scripts/audit_narratives.py)、[check_reading.cjs](../scripts/check_reading.cjs) | 结构、默认可见内容、插图与自核，原文论证另查原件 |
+| Exam 单题版导航 | [check_navigation.cjs](../scripts/check_navigation.cjs) | 全量题目入口映射，按题源和作答方式抽样实点 |
+| 通用模板 | [build.py](../scripts/build.py)、[smoke.cjs](../scripts/smoke.cjs) | 参考[构建说明](build.md)，不能拿它检查 Exam |
+| 手机布局和改版前后对照 | [audit_layout.cjs](../scripts/audit_layout.cjs) | 输出分尺寸截图与 metrics.json，仍要看图和实点 |
+| Exam 组卷 | [check_exam.cjs](../scripts/check_exam.cjs) | 多卷抽样。课程里的 test_exam_sources.cjs 覆盖更多组合 |
+| 网站发布、技能打包 | [verify_release.py](../scripts/verify_release.py)、[package_skill.py](../scripts/package_skill.py) | 前者只读，后者仅显式指定 --write-zip 才生成文件 |
+
+命令在课程工作区执行。以下为 PowerShell 示例。使用项目已有 Python 3.11+、Node.js、playwright-core 和 Chrome。若无浏览器依赖，可在课程临时目录安装 `npm install --prefix ./tmp/reader-qa --no-save playwright-core`。Edge 可将 `$env:REVIEW_BROWSER` 设为 `msedge`。
 
 ```powershell
-& $py "$skill/scripts/audit_narratives.py" ./index.html --before ./tmp/previous.html
+$skill = (Resolve-Path "./.agents/skills/course-review-html").Path
+$py = "python"   # 或已有虚拟环境的解释器
+$env:NODE_PATH = (Resolve-Path ./tmp/reader-qa/node_modules).Path
+```
+
+## 内容和题库
+
+只在确有上版时使用 `--before`。每个命令单独看退出码，失败先定位，不用最后一项成功覆盖前面的错误。
+
+```powershell
 & $py "$skill/scripts/audit_bank.py" ./incoming.html --inventory
 & $py "$skill/scripts/audit_bank.py" ./index.html --before ./tmp/previous.html
 & $py "$skill/scripts/audit_bank.py" ./index.html --before ./tmp/previous.html --strict
-node "$skill/scripts/audit_layout.cjs" ./index.html ./tmp/layout 1366x768,390x844,320x568,568x320 home
+& $py "$skill/scripts/audit_narratives.py" ./index.html --lessons --before ./tmp/previous.html
 ```
 
-- [audit_bank.py](../scripts/audit_bank.py) 支持通用源 JSON、通用 course 和 Exam library 数据块。盘点只读，不调用浏览器，不将题干全文写入报告。普通比较给出题量、来源、相同题干候选和按 ID 的改动。--expect N 检查总题量，--strict 还在题干重复、旧题被删、选项与答案等字段变化时返回非零。精简时应先普通比较并确认清单。该工具无法判断语义重复、正确性或引用是否恰当。
-- [audit_narratives.py](../scripts/audit_narratives.py) 只读 Exam 型 library HTML 或含 chapters 的 JSON。论文含 pages、headline、order 和 topics。每个 topic 的 story 含 title、section、page、end、paragraphs。--outline 输出带页码的原文提纲。--before 可用旧版无讲稿的 Exam 页面，检查知识点换篇、题目换节或缺失。通过返回 0，发现不符返回 1，输入格式错误返回 2。页序检查只能发现结构异常，论证和引文须回查原件。
-- 新版 Exam 讲稿另加 --lessons，检查 overview、story.level、evidence 标题、来源、正文与页码。兼容旧版时省略此选项。运行 `node "$skill/scripts/check_reading.cjs" index.html 320,390,1366` 可在隔离 Chrome 中检查可信本地构建的默认可见段落、表格和图示溢出、唯一锚点、RPC 请求与应答各五步、遮答和单步复述。它不核定课程知识、课堂图或学习效果。通用模板仍用 smoke.cjs。
-- [audit_layout.cjs](../scripts/audit_layout.cjs) 输出 PNG 和 metrics.json。可在最后一个参数指定实际入口，例如 Exam 的 home,practice,peer,01-q02,rpc,mistakes,search,exam。注意相同输出目录会覆盖同名报告。每个尺寸和入口均用新会话。检查真实页面是否打开指定功能；不存在的片段可能落到首页。横向溢出、网页脚本异常或意外网络请求返回非零。控件数、阅读高度与首知识点位置只用作前后比较。overview、firstParagraph、firstPrompt、firstChoice 分别记录新版页面概览、首节正文、首题和首个选项的纵坐标，未找到或隐藏时为 null。另查控件是否遮挡正文。手工检查折叠、遮挡、字号、题卡、滚动、虚拟键盘和旋转。不要把触控模拟说成真机测试。
-- 新建通用阅读器使用 [build.py](../scripts/build.py) 的 --validate 和 --check，再运行 node "$skill/scripts/smoke.cjs" ./index.html。已有项目先跑自身测试套件。
-- [check_exam.cjs](../scripts/check_exam.cjs) 只用于具有 Exam 题库多选和课堂轮换逻辑的页面。例如 node "$skill/scripts/check_exam.cjs" ./index.html full 12 mock,basic,applied,class 或同样使用 quick。检查来源组合、卷长、简答、去重与轮换，报告相邻卷重合。重复试卷仅存于临时上下文，不交卷。课堂单选不足固定卷长时不要单独传 class。抽样本身不能证明所有组合。
+- 题库脚本读取通用源 JSON、course 和 Exam library 数据。`--inventory` 只列候选结构，不运行网页。`--expect N` 核对总量。`--strict` 遇重复题干候选、旧题消失或已比较的字段变化返回 1。检查范围包括归属、题型、来源、题干、选项和顺序、答案、等价组、引用。新增 ID 单列，不自动判错。输入异常返回 2。精简题库先普通比较，人工核对删除和改写清单。评语、解题过程和图表另查。
+- 讲稿脚本适用于带 chapters 的 Exam 数据。`--outline` 列出节号、页码与标题。`--lessons` 加验概览、分节层级与实验或架构依据。可拿旧版无讲稿的页面检查知识点换篇、题目换节和遗漏。发现不符返回 1，输入异常返回 2。
+- 查来源或答案时按 ID 和原件核实。不要把每个年份、倍率、相同句式都判为重复。课堂作答标准与论文论断分别列出处。
 
-## 发布核验
+## 导航和版式
 
-按用户指定的仓库和项目规则提交。先确认远端、分支、工作树和改动清单，只暂存本次文件。发布分支按现有历史更新，独立站点可从主分支的已校验 HTML 对象构造发布树，避免混入资料、截图、个人记录、隐藏目录或路径换行符。推送前核对文件列表与字节，不强推。发生远端分叉时先检查差异。
+```powershell
+node "$skill/scripts/check_reading.cjs" ./index.html 320,390,568,1366
+node "$skill/scripts/check_navigation.cjs" ./index.html 1366x768,390x844,320x568,568x320
+node "$skill/scripts/audit_layout.cjs" ./index.html ./tmp/layout-new 1366x768,390x844,320x568,568x320 home,practice,peer,01-q02,rpc,mistakes,search,exam
+node "$skill/scripts/check_exam.cjs" ./index.html full 12 mock,basic,applied,class
+```
+
+- **阅读**　检查全课可见段落、表格、正文与证据、唯一锚点。带篇首插图的版本检查图形是否有内容、长标题和标签是否压到图形。RPC 检查请求与应答的分步展开和自核。
+- **导航**　仅适用于有 #practice、单题卡和 data-theory 的 Exam 版。按课程数据核对每题在目录中的唯一入口、讲解目标、正文节号和核对前遮答。按来源和是否客观题各取一例，实际点击或触摸。单选在选错后和核对后各走一次，核对落点未被返回栏遮住、返回原题时的选择、出处、解析与滚动位置。测量点击发生时的题卡坐标，固定按钮自身位置不足以证明正文没有跳动。另跑项目的 test_ux.cjs 测来源筛选、只剩一道题、笔记和搜索、答卷返回。
+- **布局**　每个尺寸和入口用新会话。入口名按实际页面调整，通用模板用 home、单元 ID、知识点或题目 ID。脚本对这两类阅读器检查片段是否被消费，部分 Exam 入口还查目标控件。溢出、脚本错误、未处理的片段或意外网络请求会返回非零。自定义阅读器的路由语义需另验。改版前后用不同输出目录，比较首段、首题、首选项、查看讲解与返回控件的位置。数值是页面纵坐标，可能在屏外，缺失或隐藏为 null。控件数只能辅助判断。
+- **组卷**　现有 Exam 支持 full 和 quick。核对来源组合、卷长、同组去重、课堂轮换、简答位置和相邻卷重合。课堂单选不足完整卷长时不要单独指定 class。先确认本课来源与卷长约定适用。测试只用合成草稿，不向真实系统交卷。
+
+手动复核多行按钮、长题、浮动栏、笔记输入与横屏短视口。试一次输入未完成的笔记、取消收藏后查看讲解、从答卷返回已展开题解。首次读题、从原理回来、刷新重进是三条不同路径。模拟触控不等于验证了系统软键盘、Safari 或真机。
+
+## 交付检查
+
+**只更新技能**　仓库版、已安装版和分发包分开核对。先查三方是否有独立改动，解决差异后再同步。只改技能不会自动更新已生成的课程页。不要为同步技能额外发布网站。
+
+```powershell
+& $py "$skill/scripts/package_skill.py"
+& $py "$skill/scripts/package_skill.py" --write-zip ./tmp/course-review-html.zip
+& $py "$skill/scripts/package_skill.py" --check-zip ./tmp/course-review-html.zip --installed $installedSkill
+```
+
+将 `$installedSkill` 设为本机已安装的技能根目录。脚本检查文件清单、空文件和 Markdown 相对链接。新增资源时检查用途并更新清单。写包前保证输出目录存在，路径在技能目录外。ZIP 只含清单内的文件，顶层目录为 course-review-html。检查 ZIP 和安装副本时逐文件比对字节，不替换安装目录。另跑技能格式校验和真实构建，避免只验证文件存在。
+
+**发布复习网站**　先确认请求涵盖发布。按实际仓库核对远端、分支、工作树与清单，只暂存本次文件。保留发布历史，远端前进时先查差异。独立站点可从已校验的 HTML 对象构造发布树，防止混入原件、测试截图和个人记录。
 
 ```powershell
 & $py "$skill/scripts/verify_release.py" ./index.html --ref origin/gh-pages --only index.html .nojekyll
 & $py "$skill/scripts/verify_release.py" ./index.html --url $publicUrl
 ```
 
-[verify_release.py](../scripts/verify_release.py) 只读。--ref 使用本地 Git 引用，先更新所需的远端引用。--path 可指定分支内路径。仅在项目明确约定独立发布树时使用 --only。--url 只访问提供的公开 HTTP(S) 地址；需要公开版与本地版字节相同的场景才适用。文件或清单不一致时返回非零。另查部署状态和最终无参数 URL；缓存未刷新时在合理范围内重试，避免反复提交。最后从公开入口在独立浏览器实际完成一个用户流程。
+`--ref` 使用本地 Git 引用，先更新所需远端引用。`--path` 可指定分支内路径，`--only` 只用于已约定独立清单的站点。`--url` 比对公开 HTTP(S) 地址的实际响应和本地字节，适用于未做服务器转换的静态站。另查部署状态、无参数网址及实际交互，遇缓存未刷新时有限重试，不反复提交。

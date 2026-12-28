@@ -163,7 +163,7 @@ $py = ".\.venv\Scripts\python.exe"
 
 ### 可复用的课程技能
 
-项目附带 [course-review-html](../.agents/skills/course-review-html/SKILL.md)。[工具说明](../.agents/skills/course-review-html/references/verification.md)涵盖题库盘点和版本比较、多尺寸布局、组卷抽样及发布字节核验。通用模板适用于新课，本项目继续使用 scripts 下的生成器与测试。
+项目附带 [course-review-html](../.agents/skills/course-review-html/SKILL.md)。[工具说明](../.agents/skills/course-review-html/references/verification.md)涵盖题库与选项顺序比对、导航往返、多尺寸布局、组卷抽样和发布字节核验。技能维护可用 [package_skill.py](../.agents/skills/course-review-html/scripts/package_skill.py) 核对清单、相对链接、安装副本与分发包。通用模板适用于新课，本项目继续使用 scripts 下的生成器与测试。
 
 ### 浏览器回归
 
@@ -178,6 +178,7 @@ node scripts/test_exam_sources.cjs
 node scripts/test_ux.cjs
 & $py .agents/skills/course-review-html/scripts/audit_narratives.py index.html --lessons
 node .agents/skills/course-review-html/scripts/check_reading.cjs index.html
+node .agents/skills/course-review-html/scripts/check_navigation.cjs index.html
 ```
 
 脚本在离线桌面与手机触控模拟下检查收藏、金点、跳转、筛选和取消后的原地保留。它也调用[考前工具测试](./test_review_tools.cjs)检查搜索、文内小结与对照、抽题、续答、画板、交卷、改错和跨设备备份。可将改版前的 HTML 副本路径作为 `node scripts/test_reader.cjs` 的额外参数，在隔离环境验证偏好、笔记、掌握、收藏和作答。旧版迁移测试支持提交 `b942532`、`98528cd` 和 `04f09c0` 的 HTML，分别覆盖旧版布局、讲稿改写后的知识点回退和现行段落定位。

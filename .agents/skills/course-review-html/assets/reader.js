@@ -60,6 +60,11 @@ function save(){
   const anchor=all('.topic,.question,#board',page).findLast(e=>e.offsetHeight&&e.getBoundingClientRect().top<=top+30);
   const folds=all('.topic details[open]',page).map(el=>el.closest('.topic').id);
   const place={unit:state.unit,mode:state.mode,folds,id:anchor?.id,offset:anchor?anchor.getBoundingClientRect().top-top:0};
+  // Keep a stable return target after reload. Grading visibility stays in this document.
+  if(back?.question){
+    place.returnTo={question:back.question,mode:back.mode,unit:back.unit,offset:back.offset,
+      ids:back.mode==='practice'?selectedQuestions.map(q=>q.id):undefined};
+  }
   try { localStorage.setItem(storage, JSON.stringify({...state,place,step:board,graph,top:reader.scrollTop})); }
   catch { $('warning').hidden=false; }
 }
@@ -152,8 +157,8 @@ function reviewSaved(){
   state.filter={collection:'saved'};
   go('practice');
 }
-function readLink(id){
-  return `<button class="link" data-read="${id}">回看原理 ${icon('right')}</button>`;
+function readLink(id,question=''){
+  return `<button class="link" data-read="${id}"${question?` data-from="${question}"`:''}>${icon('book')}查看讲解</button>`;
 }
 function choiceList(q){
   if(!q.options) return '';
@@ -177,16 +182,18 @@ function feedback(q){
     const answer=objective?[...q.answer].map(a=>a+'. '+q.options[a.charCodeAt(0)-65]).join('\n'):q.answer;
     result=`<div class="feedback ${objective&&!correct?'wrong':''}" role="status"><b>${label}</b>
     <p>${esc(answer)}</p>${blocks(q.solution)}${q.why?`<p>${esc(q.why)}</p>`:''}
-    ${refs(q.refs||t.refs)}${state.mode==='practice'&&t.brief?readLink(t.id):''}</div>`;
+    ${refs(q.refs||t.refs)}</div>`;
   }
   return `<div class="actions">${control}${note(q.id)}<label class="mark"><input type="checkbox" data-mark="${q.id}" ${state.marks[q.id]?'checked':''}>已掌握</label></div>${result}`;
 }
 function question(q){
+  const {t}=member.get(q.id);
+  const link=t.brief||t.blocks?.length?readLink(t.id,q.id):'';
   return `<section class="question" id="item-${q.id}">${noteDot(q.id)}
     <div class="tagline"><b>${pad(q.n)}　${esc(q.type)}</b>
     <span>${esc(q.origin)}</span>${possible(q)?'':note(q.id)}${favoriteButton(q)}</div>
     <h3>${esc(q.prompt)}</h3>${q.note?`<p class="hint">${esc(q.note)}</p>`:''}
-    ${blocks(q.given)}${choiceList(q)}<div class="result">${feedback(q)}</div></section>`;
+    ${blocks(q.given)}${choiceList(q)}<div class="result">${feedback(q)}</div>${link}</section>`;
 }
 
 // Both views share the same event index. A topic may own several events.
@@ -283,7 +290,7 @@ function select(key,label,pairs){
   return `<label>${label}<select aria-label="${label}" data-filter="${key}">${pairs.map(([k,v])=>
     `<option value="${esc(k)}" ${state.filter[key]===k?'selected':''}>${esc(v)}</option>`).join('')}</select></label>`;
 }
-function practice(){
+function practice(resume){
   const controls=[select('unit','范围',[['','全部单元'],...units.map(u=>[u.id,u.title])])];
   controls.push(select('collection','收藏',[['','不限'],['saved','只看收藏']]));
   for(const [k,label] of [['type','题型'],['origin','来源']]){
@@ -291,7 +298,8 @@ function practice(){
     if(values.length>1) controls.push(select(k,label,[['','全部'+label],...values.map(v=>[v,v])]));
   }
   if(counted.length) controls.push(select('status','状态',Object.entries(statuses)));
-  selectedQuestions=bank.filter(inFilter);
+  // A changed mark or bookmark must not remove the question during a lesson visit.
+  if(!resume) selectedQuestions=bank.filter(inFilter);
   return `<div class="heading"><div class="eyebrow">自主练习</div><h1>习题集</h1></div>
     <div class="filters">${controls.join('')}</div>
     <div class="actions"><b>当前 ${selectedQuestions.length} 题</b><button class="link" data-refresh>重新筛选</button>
@@ -306,13 +314,15 @@ function chapter(){
   const u=current(), m=state.mode, read=m==='read';
   const qs=u.topics.flatMap(t=>t.questions||[]);
   const list=u.topics.filter(t=>m==='recall'?t.cue:read||t.brief);
-  const quick=m==='recall'?'先独立作答，再逐项核对。':m==='recap'?'考前速记':'';
+  const quick=m==='recall'?'先独立作答，再逐项核对。':m==='recap'?'本节提要':'';
+  const summary=C.start!=='recap'&&(m==='recap'||(read&&u.topics.some(t=>t.brief)&&u.topics.some(t=>t.blocks?.length)));
+  const toggle=summary?`<button class="link" data-mode="${read?'recap':'read'}">${read?'只看提要':'展开正文'}</button>`:'';
   const next=units.slice(u.n).find(v=>allowed(v,m));
   return `<article><div class="heading"><div class="eyebrow">${esc(u.group||'第 '+u.n+' 单元')}<span>${pad(u.n)} / ${pad(units.length)}</span></div>
     <h1>${esc(u.title)}</h1>
     ${read&&u.summary?`<p class="summary">${esc(u.summary)}</p>`:''}
     <div class="meta">${quick||`${u.topics.length} 个知识点${u.trace?.length?'　·　'+u.trace.length+' 步图解':''}${qs.length?'　·　'+qs.length+' 道练习':''}`}
-    ${read&&qs.length?`<button class="link" data-practice="${u.id}">只看本节练习 ${icon('right')}</button>`:''}</div></div>
+    ${toggle}${read&&qs.length?`<button class="link" data-practice="${u.id}">只看本节练习 ${icon('right')}</button>`:''}</div></div>
     ${m!=='recap'&&u.case?`<div class="case"><b>${icon('case')}情境</b><p>${esc(u.case)}</p></div>`:''}
     ${read&&u.trace?.length?`<div id="board">${diagram(u)}</div>`:''}
     ${list.map(m==='recall'?recall:lesson).join('')}
@@ -390,8 +400,12 @@ function draw({id='',top=0,keep=false}={}){
   if(!keep) checked.clear();
   const m=state.mode;
   if(!allowed(current(),m)&&m!=='practice') state.unit=units.find(u=>allowed(u,m)).id;
-  $('modes').innerHTML=Object.entries(modes).map(([k,label])=>`<button data-mode="${k}" aria-pressed="${m===k}">${label}</button>`).join('');
-  page.innerHTML=(back?`<div class="return"><button data-back>← 返回${modes[back.mode]}</button></div>`:'')+(m==='practice'?practice():chapter());
+  const inlineRecap=C.start!=='recap';
+  const active=inlineRecap&&m==='recap'?'read':m;
+  $('modes').innerHTML=Object.entries(modes).filter(([k])=>k!=='recap'||!inlineRecap)
+    .map(([k,label])=>`<button data-mode="${k}" aria-pressed="${active===k}">${label}</button>`).join('');
+  const target=back?.question?'原题 · '+pad(member.get(back.question).q.n):modes[back?.mode];
+  page.innerHTML=(back?`<div class="return"><button data-back>← 返回${target}</button></div>`:'')+(m==='practice'?practice(keep):chapter());
   progress(); toc(); closeMenu();
   if(id) jump(id);
   else reader.scrollTop=top;
@@ -520,11 +534,18 @@ document.addEventListener('click',e=>{
   else if(b.id==='reviewSaved') reviewSaved();
   else if(d.find) find(d.find);
   else if(d.jump){ closeMenu(); jump(d.jump); }
-  else if(d.practice) go('practice',d.practice);
+  else if(d.practice){
+    // “只看本节练习” explicitly asks for every question from this unit.
+    state.filter={};
+    go('practice',d.practice);
+  }
   else if(d.read){
-    if(state.mode==='read') jump(d.read);
+    if(state.mode==='read'&&!d.from) jump(d.read);
     else{
-      back={mode:state.mode,unit:state.unit,top:reader.scrollTop,checked:new Set(checked),
+      // In-page exercises have their own return point, possibly above an earlier practice visit.
+      back={previous:back?.mode==='read'?back.previous:back,
+        mode:state.mode,unit:state.unit,top:reader.scrollTop,checked:new Set(checked),board,graph,
+        question:d.from,offset:b.getBoundingClientRect().top-reader.getBoundingClientRect().top,
         folds:all('details[open]',page).map(el=>el.closest('.topic')?.id).filter(Boolean)};
       state.mode='read';
       state.unit=member.get(d.read).u.id;
@@ -533,10 +554,18 @@ document.addEventListener('click',e=>{
     }
   }else if('back' in d&&back){
     const p=back;
-    back=null; state.mode=p.mode; state.unit=p.unit; checked=p.checked;
+    back=p.previous; state.mode=p.mode; state.unit=p.unit; checked=p.checked;
+    board=p.board; graph=p.graph;
     draw({keep:true});
     for(const id of p.folds){ const fold=$(id)?.querySelector('details'); if(fold) fold.open=true; }
-    reader.scrollTop=p.top; save();
+    const origin=p.question&&page.querySelector(`[data-from="${p.question}"]`);
+    if(origin){
+      const view=reader.getBoundingClientRect();
+      const offset=Math.max(0,Math.min(p.offset,view.height-origin.offsetHeight));
+      reader.scrollTop+=origin.getBoundingClientRect().top-view.top-offset;
+      origin.focus({preventScroll:true});
+    }else reader.scrollTop=p.top;
+    save();
   }else if(d.graph){ graph=d.graph; traceStep(board); }
   else if(d.step!==undefined) traceStep(Number(d.step));
   else if(d.trace!==undefined){
@@ -583,7 +612,17 @@ $('scope').hidden=!C.scope;
 setSize();
 favoriteCount();
 if(!route()){
-  const place=state.place;
+  const place=state.place, saved=place?.returnTo;
+  const source=member.get(saved?.question);
+  if(state.mode==='read'&&source?.q&&source.u.id===state.unit&&Number.isFinite(saved.offset)&&
+      (saved.mode==='read'||(saved.mode==='practice'&&Array.isArray(saved.ids)))){
+    const ids=new Set(saved.mode==='practice'?saved.ids:[]);
+    selectedQuestions=bank.filter(q=>ids.has(q.id));
+    if(saved.mode==='read'||ids.has(source.q.id)){
+      back={question:source.q.id,mode:saved.mode,unit:member.get(saved.unit)?.u.id||state.unit,
+        offset:saved.offset,top:0,board:0,graph:'map',checked:new Set(),folds:['item-'+source.t.id]};
+    }
+  }
   draw({top:last});
   if(Array.isArray(place?.folds)){
     for(const id of place.folds){

@@ -16,7 +16,7 @@ async function inspect(browser,size,route){
   try{
     await p.goto(url+(route==='home'?'':'#'+route),{timeout:15000});
     await p.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
-    const metrics=await p.evaluate(()=>{
+    const metrics=await p.evaluate(route=>{
       const $=s=>document.querySelector(s);
       const box=e=>e.getBoundingClientRect();
       const root=$('dialog[open]')||document;
@@ -27,7 +27,7 @@ async function inspect(browser,size,route){
         if(!r.width||r.top<0||r.bottom>innerHeight) return false;
         return el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
       });
-      const overflow=[...document.querySelectorAll('body,header,main,#paper,#page,.question,.actions,dialog[open],#options,.studyTabs,.examMenu,.readingTools,.filters,.searchBox,.primer,.confirmActions,.paths,.practiceHead,.myTabs,.storyTools,.prose,.sources,.cardGrid')]
+      const overflow=[...document.querySelectorAll('body,header,main,#paper,#page,.question,.actions,.pageTurn,.return,.counter,.practiceFoot,.sheetNav,.links,.stepText,dialog[open],#options,.studyTabs,.examMenu,.readingTools,.filters,.searchBox,.primer,.confirmActions,.paths,.practiceHead,.myTabs,.storyTools,.prose,.sources,.cardGrid')]
         .filter(e=>e.clientWidth&&e.scrollWidth-e.clientWidth>2)
         .map(e=>e.id||e.className||e.tagName);
       const top=e=>e?Math.round(box(e).top):null;
@@ -36,13 +36,24 @@ async function inspect(browser,size,route){
         const node=root.querySelector(selector);
         return node&&box(node).height?top(node):null;
       };
-      return {viewport:[innerWidth,innerHeight],visibleControls:targets.length,
+      // Both supported readers consume valid hash routes. An invalid fragment can render a plausible home page.
+      const exam=!!$('#library'), generic=!!$('#course');
+      const destination=exam?({
+        practice:'.sources [data-pool]',search:'#searchTerms',exam:'dialog[open] [name=examSource]',
+        mistakes:'dialog[open] [data-errors]',rpc:'[id="rpc-q01"]',peer:'.practicePage .tag.peer'
+      })[route]:null;
+      const routeError=route==='home'||(!exam&&!generic)?null:
+        location.hash?'unconsumed route '+route:
+        typeof destination==='string'&&visibleTop(destination)===null?'missing target '+route:null;
+      return {routeError,lessonButton:visibleTop('.pageTurn [data-theory],.question [data-from]'),
+        returnButton:visibleTop('#theoryReturn,#studyReturn,.return [data-back]'),viewport:[innerWidth,innerHeight],visibleControls:targets.length,
         readerHeight:active.clientHeight,scrollHeight:active.scrollHeight,
         overview:visibleTop('.paperOverview'),firstTopic:visibleTop('.topic'),firstParagraph:visibleTop('.story .prose p'),
         firstPrompt:visibleTop('.question .prompt strong,#sheetPrompt'),firstChoice:visibleTop('.choices label'),
         confirmTop:top($('[data-test=submit],#filterForm .primary')),
         searchHeight:search?Math.round(box(search).height):null,overflow:[...new Set(overflow)]};
-    });
+    },route);
+    if(metrics.routeError) errors.push(metrics.routeError);
     const name=size+'-'+route;
     await p.screenshot({path:path.join(folder,name+'.png')});
     report.push({size,route,...metrics,errors});

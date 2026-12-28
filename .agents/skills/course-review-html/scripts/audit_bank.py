@@ -67,12 +67,24 @@ def scan(data):
                 sources[source] += 1
                 options = q.get("options", q.get("choices"))
                 answer = q.get("correct", q.get("answer"))
-                if options and q.get("type") != "待核实":
+                kind = q.get("type")
+                if kind == "判断" and options is None:
+                    options = ["正确", "错误"]
+                if kind == "待核实" and answer is not None:
+                    raise ValueError(f"{key} 待核实题含答案")
+                if (options is not None and kind != "待核实") or kind in ("单选", "多选", "判断"):
+                    if not isinstance(options, (list, dict)) or len(options) < 2 or len(options) > 26:
+                        raise ValueError(f"{key} 缺少有效选项")
                     labels = options if isinstance(options, dict) else "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[:len(options)]
-                    if not answer or not all(k in labels for k in answer):
+                    if (not isinstance(answer, str) or not answer or not all(k in labels for k in answer)
+                            or len(set(answer)) != len(answer)
+                            or (len(answer) < 2 if kind == "多选" else len(answer) != 1)):
                         raise ValueError(f"{key} 选项与答案不匹配")
                 groups[normalize(text)].append(key)
-                rows[key] = dict(unit=uid, topic=tid, source=source, prompt=text, options=options, answer=answer)
+                rows[key] = dict(unit=uid, topic=tid, source=source, prompt=text, options=options,
+                                 option_order=list(options) if isinstance(options, dict) else None,
+                                 answer=answer, kind=kind, examGroup=q.get("examGroup"),
+                                 refs=q.get("refs", q.get("ref", topic.get("refs"))))
     return rows, dict(units=len(units), questions=len(rows), by_source=sources,
                       repeated_stems=[g for g in groups.values() if len(g)>1])
 
@@ -106,4 +118,9 @@ def main():
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except (ValueError, OSError, TypeError, KeyError, AttributeError) as error:
+        import sys
+        print(f"无法核对题库 {error}", file=sys.stderr)
+        raise SystemExit(2)

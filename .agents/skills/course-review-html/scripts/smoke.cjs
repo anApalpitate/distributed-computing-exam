@@ -44,8 +44,37 @@ async function exercise(browser, phone) {
     const q = qs.find(q=>q.options && q.type!=='待核实') || qs.find(q=>q.type!=='待核实') || qs[0];
     const t = topics.find(t=>t.questions?.includes(q)) || topics[0];
     const u = units.find(u=>u.topics.includes(t));
+    const roundTrip=async checked=>{
+      const link=page.locator(byId('read',t.id)+'[data-from="'+q.id+'"]');
+      const hasLesson=!!(t.brief||t.blocks?.length);
+      assert.equal(await link.count(),Number(hasLesson));
+      if(!hasLesson) return;
+      await link.scrollIntoViewIfNeeded();
+      const y=(await link.boundingBox()).y;
+      await use(byId('from',q.id));
+      assert.ok(await page.isVisible('[id="item-'+t.id+'"] h2'));
+      if(!checked){
+        await page.reload();
+        assert.equal(await count('[data-back]'),1,'Lost return route on refresh');
+      }
+      await use('[data-back]');
+      assert.equal(await count('.question'),1);
+      assert.equal(await count('.feedback'),Number(checked));
+      assert.ok(Math.abs((await link.boundingBox()).y-y)<4,'Question position lost on return');
+      assert.equal(await page.inputValue('[data-filter=collection]'),'saved');
+      await marked(q.id,true);
+    };
     await layout();
     await page.goto(url+'#'+u.id);
+    if(c.start!=='recap'){
+      assert.equal(await count('#modes [data-mode=recap]'),0);
+      if(await count('.meta [data-mode=recap]')){
+        await use('.meta [data-mode=recap]');
+        assert.equal(await count('.topic'),u.topics.filter(item=>item.brief).length);
+        await use('.meta [data-mode=read]');
+        assert.equal(await count('.topic'),u.topics.length);
+      }
+    }
     await note(t.id,'示例笔记');
     await page.reload();
     await marked(t.id,true);
@@ -63,6 +92,19 @@ async function exercise(browser, phone) {
       assert.equal(await count('[data-mode=practice]'),0);
       assert.ok(await page.isHidden('#favorites'));
     } else {
+      await use('[data-mode=read]');
+      await page.goto(url+'#'+u.id);
+      const fold='[id="item-'+t.id+'"] .practice';
+      await use(fold+' > summary');
+      const inline=byId('from',q.id);
+      assert.equal(await count(inline),Number(!!(t.brief||t.blocks?.length)));
+      if(await count(inline)){
+        if(!q.options&&q.type!=='待核实') await use(byId('verify',q.id));
+        await use(inline);
+        await use('[data-back]');
+        assert.ok(await page.isVisible(inline));
+        if(!q.options&&q.type!=='待核实') assert.ok(await page.isVisible('[id="item-'+q.id+'"] .feedback'));
+      }
       await use('[data-mode=practice]');
       assert.equal(await count('.question'),qs.length);
       assert.equal(await count('[data-favorite]'),qs.length);
@@ -95,6 +137,7 @@ async function exercise(browser, phone) {
       }
       if(q.type!=='待核实') await page.selectOption('[data-filter=status]','todo');
       assert.equal(await count('.question'),1);
+      await roundTrip(false);
       if(q.type!=='待核实'){
         if(q.options) {
           for(const a of q.answer) await use(`${byId('pick',q.id)}[value="${a}"]`);
@@ -112,6 +155,9 @@ async function exercise(browser, phone) {
       assert.ok(Math.abs(await top()-before)<2,'Removing a bookmark moved the reader');
       assert.equal(await count('.question'),1);
       if(q.type!=='待核实') assert.equal(await count('.feedback'),1);
+      await roundTrip(q.type!=='待核实');
+      assert.equal(await button.getAttribute('aria-pressed'),'false');
+      if(q.options&&q.type!=='待核实') assert.equal(await count(byId('pick',q.id)+':checked'),q.answer.length);
       await marked(q.id,true);
       await note(q.id,'');
       await layout();

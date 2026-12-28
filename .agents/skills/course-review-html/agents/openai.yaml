@@ -1,4 +1,4 @@
 interface:
   display_name: "课程复习 HTML"
-  short_description: "按原文梳理论文讲稿，制作复习网站，精选题库并验证移动端、记录迁移和发布结果"
-  default_prompt: "使用 $course-review-html，根据课程要求和现有工程制作或改进复习网站，实测阅读、练题、续读和手机布局。"
+  short_description: "按原文整理课程讲解和题库，制作离线复习网站，验证读题往返、手机布局与记录迁移"
+  default_prompt: "使用 $course-review-html，根据课程要求和现有资料制作或改进复习网站，实测从习题查看讲解、返回原题和手机端阅读。"

@@ -242,3 +242,20 @@ textarea {resize:vertical; width:100%; font-size:16px; padding:12px; line-height
 #toc .navQuiz:has(.savedIcon:not([hidden])) summary{color:#b51e32}
 #toc .navQuiz:has(.noteDot:not([hidden])) summary::after{content:"";display:inline-block;border-radius:50%;background:#dba42f;width:7px;height:7px}
 @media(max-width:800px){#toc .navQuiz summary{min-height:42px}}
+
+/* Keep destinations distinct from grading actions across screen sizes. */
+#page :is(.meta button[data-mode],button[data-practice],button[data-trace],.end button,.return button,button[data-read]){
+  min-height:44px; padding:7px 12px; border:none; border-radius:9px;
+  background:#eaf0ff; color:#304caa; line-height:1.45
+}
+#page button[data-read]{background:var(--mint); color:#075f56}
+#page .question>[data-read]{margin-top:12px}
+#page .return{background:white; padding:4px 0; top:0}
+#page .return button{width:100%}
+@media(hover:hover){
+  #page :is(button[data-read],.meta button[data-mode],button[data-practice],button[data-trace],.end button,.return button):hover{filter:brightness(.95)}
+}
+@media(max-width:800px){
+  #page .question>[data-read]{width:100%}
+  #page .end{flex-wrap:wrap}
+}
