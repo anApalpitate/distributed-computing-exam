@@ -2,7 +2,7 @@
 .phoneArt{display:none}
 @media(max-width:800px),(max-width:960px) and (pointer:coarse){
   :root{
-    --top:calc(54px + env(safe-area-inset-top));--study-height:46px;--screen-height:100dvh;
+    --top:calc(54px + env(safe-area-inset-top));--study-height:0px;--screen-height:100dvh;
     --read-size:clamp(17px,4.65vw,18px);--read-leading:1.8;--read-small:16px;
     --copy:#263852;--muted:#566881;--side:min(355px,88vw);--paper-gap:clamp(14px,4.6vw,26px);
     --safe-l:env(safe-area-inset-left);--safe-r:env(safe-area-inset-right);--safe-b:env(safe-area-inset-bottom)
@@ -18,16 +18,6 @@
   #toggle svg{width:21px;height:21px}
   #favorites,#notebook,#filter,#settings{font-size:12px;gap:4px}
   #badge:not(:empty),#noteCount:not(:empty),#favoriteCount:not(:empty){top:0;right:0}
-  /* The second row moves with the page. Opening the contents reveals it anywhere. */
-  #studyBar,.closed #studyBar{
-    position:fixed;top:var(--top);left:0;width:100%;height:var(--study-height);
-    padding:0 calc(6px + var(--safe-r)) 0 calc(6px + var(--safe-l));z-index:3
-  }
-  .closed #studyBar{transform:translateY(var(--bar-shift,0))}
-  .closed #studyBar.pastTop:not(:has(:focus-visible)){visibility:hidden}
-  .closed #studyBar:has(:focus-visible){transform:none}
-  #studyBar button,#studyBar [data-study=search]{font-size:14px;gap:6px;min-height:44px}
-  #studyBar button svg{width:17px;height:17px}
   #reader{
     height:calc(var(--screen-height) - var(--top));padding-top:var(--study-height);overscroll-behavior-y:contain;
     scroll-padding-block:8px calc(18px + var(--safe-b))

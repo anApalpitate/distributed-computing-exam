@@ -16,29 +16,7 @@
 .copy [lang=en]{overflow-wrap:anywhere;font-size:0.94em}
 .copy [lang=en] strong{color:#086e69;background:#e6f6f1}
 @media(max-width:480px){.primer{padding-inline:10px}.primerBar{gap:8px;font-size:12px}.primerBar small{font-size:12px}}
-/* One set of entry points, above the desktop contents or below the mobile header. */
-:root{--study-height:124px;--teal:#08766e}
-#studyBar{
-  position:fixed;top:var(--top);left:0;width:var(--side);height:var(--study-height);
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:38px 1fr;
-  gap:7px 3px;overflow:visible;padding:14px 15px 9px;background:#f8f9fd;
-  border:solid var(--line);border-width:0 1px 1px 0
-}
-#studyBar button{position:relative;flex-direction:column;justify-content:center;gap:3px;padding:3px;color:#425273;font-size:13px;font-weight:600;line-height:1.4}
-#studyBar button:hover{background:#e8eefa;color:var(--blue)}
-#studyBar [data-study=search]{grid-column:1/-1;flex-direction:row;justify-content:flex-start;background:#fff;border:1px solid #dae2f0;gap:8px;padding-inline:10px;color:var(--muted);font-weight:400}
-#studyBar [data-study=search]:hover{border-color:#8aacef}
-#studyBar kbd{margin-left:auto;font:11px "Segoe UI",sans-serif;white-space:nowrap;padding:1px 6px;background:var(--light);border:1px solid var(--line);border-radius:5px}
-#studyBar [data-study=recap] svg{color:#915709}
-#studyBar [data-study=compare] svg{color:var(--teal)}
-#studyBar [data-study=exam] svg{color:var(--blue)}
-#studyBar [data-study=mistakes] svg{color:#ae3c43}
-#mistakeCount:not(:empty){position:absolute;top:1px;left:calc(50% + 5px);background:#b32e43;color:white;border-radius:12px;padding:0 4px;font-size:10px;line-height:15px;min-width:15px}
-#sidebar{top:calc(var(--top) + var(--study-height))}
-.closed #studyBar{display:flex;top:0;height:var(--top);padding:5px 8px;background:white}
-.closed #studyBar button{flex:1;min-width:0}
-.closed #studyBar [data-study=search]{flex-direction:column;justify-content:center;gap:3px;border:0;font-weight:600}
-.closed #studyBar :is(kbd,.searchTail){display:none}
+:root{--study-height:0px;--teal:#08766e}
 #searchCategory{display:none}
 .stats{padding-top:17px}
 .filterBar{flex-wrap:wrap}

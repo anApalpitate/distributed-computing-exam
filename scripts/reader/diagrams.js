@@ -214,14 +214,6 @@ function handleWalk(e){
   }
   if(el.toText){
     if(panel.open) panel.close();
-    if(hidden('core')){
-      fullReading=true;
-      draw(null,false);
-      const restored=paper.querySelector(`.walk[data-id="${c.id}"]`);
-      restored.dataset.at=at;
-      restored.dataset.view=box.dataset.view;
-      paintWalk(restored);
-    }
     jump(el.toText);
     return;
   }

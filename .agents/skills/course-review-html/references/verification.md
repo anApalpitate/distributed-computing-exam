@@ -5,6 +5,7 @@
 ## 先静态，再实测
 
 ```powershell
+& $py "$skill/scripts/audit_narratives.py" ./index.html --before ./tmp/previous.html
 & $py "$skill/scripts/audit_bank.py" ./incoming.html --inventory
 & $py "$skill/scripts/audit_bank.py" ./index.html --before ./tmp/previous.html
 & $py "$skill/scripts/audit_bank.py" ./index.html --before ./tmp/previous.html --strict
@@ -12,7 +13,8 @@ node "$skill/scripts/audit_layout.cjs" ./index.html ./tmp/layout 1366x768,390x84
 ```
 
 - [audit_bank.py](../scripts/audit_bank.py) 支持通用源 JSON、通用 course 和 Exam library 数据块。盘点只读，不调用浏览器，不将题干全文写入报告。普通比较给出题量、来源、相同题干候选和按 ID 的改动。--expect N 检查总题量，--strict 还在题干重复、旧题被删、选项与答案等字段变化时返回非零。精简时应先普通比较并确认清单。该工具无法判断语义重复、正确性或引用是否恰当。
-- [audit_layout.cjs](../scripts/audit_layout.cjs) 输出 PNG 和 metrics.json。可在最后一个参数指定实际入口，例如 Exam 的 home,search,exam,practice。注意相同输出目录会覆盖同名报告。每个尺寸和入口均用新会话。检查真实页面是否打开指定功能；不存在的片段可能落到首页。横向溢出、网页脚本异常或意外网络请求返回非零。控件数、阅读高度与首知识点位置只用作前后比较。手工检查折叠、遮挡、字号、题卡、滚动、虚拟键盘和旋转。不要把触控模拟说成真机测试。
+- [audit_narratives.py](../scripts/audit_narratives.py) 只读 Exam 型 library HTML 或含 chapters 的 JSON。论文含 pages、headline、order 和 topics。每个 topic 的 story 含 title、section、page、end、paragraphs。--outline 输出带页码的原文提纲。--before 可用旧版无讲稿的 Exam 页面，检查知识点换篇、题目换节或缺失。通过返回 0，发现不符返回 1，输入格式错误返回 2。页序检查只能发现结构异常，论证和引文须回查原件。
+- [audit_layout.cjs](../scripts/audit_layout.cjs) 输出 PNG 和 metrics.json。可在最后一个参数指定实际入口，例如 Exam 的 home,practice,peer,01-q02,rpc,mistakes,search,exam。注意相同输出目录会覆盖同名报告。每个尺寸和入口均用新会话。检查真实页面是否打开指定功能；不存在的片段可能落到首页。横向溢出、网页脚本异常或意外网络请求返回非零。控件数、阅读高度与首知识点位置只用作前后比较。firstParagraph、firstPrompt、firstChoice 分别记录新版页面首段、首题和首个选项的纵坐标，未找到或隐藏时为 null。另查控件是否遮挡正文。手工检查折叠、遮挡、字号、题卡、滚动、虚拟键盘和旋转。不要把触控模拟说成真机测试。
 - 新建通用阅读器使用 [build.py](../scripts/build.py) 的 --validate 和 --check，再运行 node "$skill/scripts/smoke.cjs" ./index.html。已有项目先跑自身测试套件。
 - [check_exam.cjs](../scripts/check_exam.cjs) 只用于具有 Exam 题库多选和课堂轮换逻辑的页面。例如 node "$skill/scripts/check_exam.cjs" ./index.html full 12 mock,basic,applied,class 或同样使用 quick。检查来源组合、卷长、简答、去重与轮换，报告相邻卷重合。重复试卷仅存于临时上下文，不交卷。课堂单选不足固定卷长时不要单独传 class。抽样本身不能证明所有组合。
 

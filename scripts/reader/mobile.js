@@ -1,7 +1,7 @@
 // Reflow the existing content. Reading mode and all study data stay unchanged.
 const mobileLayout=(()=>{
   const root=document.documentElement;
-  const bar=$('studyBar');
+
   const phoneArt=new Map();
   function figure(key){
     if(!phoneArt.has(key)) phoneArt.set(key,layoutFigure(key));
@@ -67,21 +67,6 @@ const mobileLayout=(()=>{
       });
     }
   }
-  // Reveal tools on an upward gesture. Programmatic jumps stay aligned to the text.
-  let previousTop=0,showTools=false,gestureUntil=0;
-  for(const event of ['touchmove','wheel']) reader.addEventListener(event,()=>{
-    gestureUntil=performance.now()+450;
-  },{passive:true});
-  function alignBar(){
-    if(!compact.matches) return;
-    const now=reader.scrollTop,delta=now-previousTop;
-    if(delta>0||now<bar.offsetHeight) showTools=false;
-    else if(delta<-2&&performance.now()<gestureUntil) showTools=true;
-    previousTop=now;
-    const shift=showTools?0:Math.max(0,Math.min(bar.offsetHeight,now));
-    bar.style.setProperty('--bar-shift',-shift+'px');
-    bar.classList.toggle('pastTop',shift>=bar.offsetHeight);
-  }
   let width=innerWidth, pinned=null, frame=0, turning=false;
   function capture(){
     frame=0;
@@ -121,14 +106,14 @@ const mobileLayout=(()=>{
           }
           turning=false;
           capture();
-          alignBar();
+
         });
       }
     }
-    alignBar();
+
   }
   reader.addEventListener('scroll',()=>{
-    alignBar();
+
     if(!frame&&compact.matches) frame=requestAnimationFrame(capture);
   },{passive:true});
   compact.addEventListener('change',()=>{

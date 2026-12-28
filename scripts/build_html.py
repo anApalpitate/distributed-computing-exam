@@ -112,6 +112,28 @@ def guide(data, topics):
                 variation=prompt, solution=solution, topics=ordered)
 
 
+def narrative(data, topics):
+    """Keep the author's sequence separate from the demonstration's execution order."""
+    n = data["id"]
+    path = ROOT / "guides" / "narratives" / f"{n}.md"
+    heading, *blocks = read(path).strip().split("\n\n## ")
+    fail(heading.startswith(f"# {n} ") and " · " in heading, n + " 缺文章主问题")
+    order, previous = [], 0
+    for block in blocks:
+        line, citation, *body = block.split("\n\n")
+        key, title = line.split(" ", 1)
+        ref = re.fullmatch(r"> (.+) · 第 (\d+)(?:–(\d+))? 页", citation)
+        fail(key in topics and key not in order and title and ref, line)
+        start, end = int(ref[2]), int(ref[3] or ref[2])
+        fail(previous <= start <= end <= data["pages"] and start > 0, line + " 章节页序异常")
+        fail(body and len("".join(body)) >= 65 and all(p.strip() for p in body), line + " 缺讲解")
+        previous = start
+        order.append(key)
+        topics[key]["story"] = dict(title=title, section=ref[1], page=start, end=end, paragraphs=body)
+    fail(set(order) == set(topics), n + " 讲稿未覆盖全部知识点")
+    return dict(headline=heading.split(" · ", 1)[1], order=order)
+
+
 def paper(data, images):
     file, n = data["file"], data["id"]
     notes, qs, ans = sources(file)
@@ -160,7 +182,7 @@ def paper(data, images):
         )
     return dict(**data, diagrams=diagrams(n, topics), title=title[5:], pdf=pdf, intro=render(intro),
                 citation=render(citation).replace('href="../', 'href="'),
-                **guide(data, topics))
+                **guide(data, topics), **narrative(data, topics))
 
 
 def extras(chapters, images):
@@ -207,7 +229,7 @@ def extras(chapters, images):
     item = topic("rpc-k01", "请求与返回")
     item["questions"].append(dict(id="rpc-q01", num="简答", source="rpc",
                                   name=prompt, answer=render(answer), figure=caption))
-    chapters.append(dict(id="rpc", name="RPC 十步简答", group="课堂延伸", topics=[item]))
+    chapters.append(dict(id="rpc", name="RPC 调用基础", group="课堂延伸", topics=[item]))
 
 
 def assign_exam_groups(questions, partial=False):
@@ -286,9 +308,9 @@ def encode_data(data):
 def build_html(only=None):
     parts = {k: read(READER / name) for k, name in
              [("STYLE", "style.css"), ("SCRIPT", "reader.js"), ("ART", "chapter.svg")]}
-    for name in ("diagrams", "study", "exam", "mobile"):
+    for name in ("diagrams", "study", "exam", "mobile", "paths"):
         parts["STYLE"] += "\n" + read(READER / f"{name}.css")
-    for name in ("diagrams", "study", "exam", "records", "mobile"):
+    for name in ("diagrams", "study", "exam", "records", "mobile", "paths"):
         marker = "// INSERT " + name.upper()
         fail(parts["SCRIPT"].count(marker) == 1, f"缺少 {name} 脚本入口")
         parts["SCRIPT"] = parts["SCRIPT"].replace(marker, read(READER / f"{name}.js"))

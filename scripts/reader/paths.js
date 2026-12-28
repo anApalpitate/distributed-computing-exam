@@ -1,0 +1,211 @@
+// Reading order follows the paper. The case study retains its own sequence.
+const topicOfQuestion=new Map(chapters.flatMap(c=>c.topics.flatMap(t=>t.questions.map(q=>[q.id,t.id]))));
+const groupsToCompare=JSON.parse($('contrasts').textContent);
+const readingOrder=c=>c.order?c.order.map(id=>c.topics.find(t=>t.id===id)).filter(Boolean):c.topics;
+const sourceName=q=>sources[questionPool(q)];
+const available=()=>visible.flatMap(questions);
+const savedRead=()=>state.readIds?.length?state.readIds:[keys[0]];
+const drillFields=['ids','source','collection','status','outcome','format','section','current'];
+function storePractice(){
+  if(state.drill&&!state.shelf){
+    const snapshot=Object.fromEntries(drillFields.map(k=>[k,state[k]]));
+    if(state.temporary) state.session=snapshot;
+    else {state.practice=snapshot;state.session=null;}
+  }
+}
+function changeView(ids,practice=false){
+  if(anchors.length) remember();
+  storePractice();
+  closeDrawer();
+  if(panel.open) panel.close();
+  state.ids=ids;
+  state.drill=practice;
+  state.current=state.section=null;
+  state.shelf=state.temporary=false;
+  clearFilters();
+  if(!practice) state.readIds=ids;
+}
+function startPractice(ids,filters={},temporary=false){
+  changeView(ids,true);
+  Object.assign(state,filters);
+  state.temporary=temporary;
+  draw();
+}
+function sectionSource(cid){
+  const preferred=state.practice?.source;
+  // A specialised classroom set must not lock unrelated papers out of practice.
+  return /^\d+$/.test(cid)&&['peer','mock','basic','applied'].includes(preferred)?preferred:'all';
+}
+function drillCount(cid,rows){
+  const source=sectionSource(cid);
+  return source==='all'?rows.length:sources[source]+' '+rows.filter(q=>q.source===source||questionPool(q)===source).length;
+}
+function drillSection(id,source){
+  const section=owner.has(id)?id:null, cid=section?owner.get(id):id;
+  startPractice([cid],{section,source:source||sectionSource(cid)},true);
+}
+function returnReading(){
+  const ids=savedRead();
+  changeView(ids);
+  draw(state.places[ids.join(',')]);
+}
+function shelf(){
+  changeView(keys,true);
+  state.shelf=true;
+  draw();
+}
+function personal(tab=state.myTab||'saved'){
+  if(tab==='mistakes') examRoom.mistakes();
+  else if(tab==='notes') showNotebook();
+  else showFavorites();
+}
+function personalTabs(tab){
+  state.myTab=tab;
+  const sections={saved:['收藏',favorites.size],mistakes:['错题集',bank.filter(q=>examRoom.outcome(q)==='wrong').length],notes:['笔记',notes.size]};
+  return `<div class="myTabs">${Object.entries(sections).map(([id,[title,n]])=>
+    `<button data-personal="${id}" aria-pressed="${id===tab}">${title} <small>${n}</small></button>`).join('')}</div>`;
+}
+function updatePath(){
+  document.body.classList.toggle('practicing',!!state.drill);
+  document.body.classList.toggle('shelf',!!state.shelf);
+  for(const id of ['learn','overview']) $(id).setAttribute('aria-pressed',String((id==='overview')===!!state.drill));
+  $('settings').hidden=!!state.drill;
+  $('filter').hidden=!state.drill;
+  document.documentElement.style.setProperty('--prose',({small:'16px',large:'20px'})[state.font]||'17.5px');
+}
+function inlineCompare(t,link=true){
+  return groupsToCompare.filter(g=>g.items.some(([k])=>k===t)).map(g=>
+    `<details class="inlineCompare" id="${t}-vs-${g.id}"><summary>${icon('compare')}${esc(g.title)} ${icon('down')}</summary>
+      <p>${esc(g.ask)}</p>${g.items.map(([id,label,signal,edge])=>
+        `<p><b>${esc(label)}</b>　${esc(signal)}　${esc(edge)}
+         ${link&&id!==t?`<button data-related="${id}">读这一段 ${icon('arrow')}</button>`:''}</p>`).join('')}
+      <p>${esc(g.answer)}</p></details>`).join('');
+}
+function printStory(t){
+  const id=t.id, s=t.story;
+  const title=s?.title||t.name;
+  const details=t.blocks.map(([kind,text],j)=>fragment(id+'-'+j,
+    kind==='map'?'示例表格':esc(t.name),kind,text,false)).join('');
+  const extra=t.figure?fragment(id+'-fig',icon('map')+esc(t.figure),'map',preview(id,t.figure,t.formula),false):'';
+  const citation=s?`<span data-page="${s.page}">${esc(s.section)} · 第 ${s.page}${s.end===s.page?'':'–'+s.end} 页</span>`:'课堂延伸';
+  const body=s?s.paragraphs.map((p,j)=>`<p data-read-block id="${id}-p${j}">${studyDesk.annotate(p)}</p>`).join(''):
+    (owner.get(id)==='rpc'?rpcLesson():studyDesk.supplement(t));
+  return `<section id="${id}" class="topic story" data-point>
+    <div class="origin">${citation}</div><h2>${esc(title)}${noteDot(id)}</h2>
+    <div class="prose">${body}</div>
+    ${s?`<details class="example" id="${id}-case"><summary>${icon('layers')}案例 · ${esc(t.label)} ${icon('down')}</summary>
+      <div class="copy">${t.lesson}</div>${details}${extra}</details>`:''}
+    ${inlineCompare(id)}
+    <div class="storyTools">${s?`<button data-trace="${id}">${icon('map')}图解</button>`:''}
+      ${noteButton(id)}
+      ${t.questions.length?`<button data-section="${id}">练这一节 · ${drillCount(owner.get(id),t.questions)} ${icon('arrow')}</button>`:''}</div>${noteBox(id)}
+    </section>`;
+}
+function rpcLesson(){
+  const q=byId.get('rpc-q01');
+  return `<p>客户端调用本地存根。存根把参数打包，交给操作系统跨网络发送。服务器存根解包后，才在服务端发起真正的本地调用。</p>
+    <p>返回值按反向路径传回来。先用手指沿蓝色请求走五步，再沿橙色应答走五步。存根负责转换数据，操作系统负责传输，过程本身负责计算。</p>
+    ${preview('rpc',q.figure)}<div class="copy">${q.answer}</div>`;
+}
+function articleView(c){
+  const rpc=['04','05','06','07','08','09'].includes(c.id)&&byId.has('rpc-q01');
+  return `<article data-chapter="${c.id}" data-pdf="${c.pdf||''}">
+    <div class="chapter" id="${c.id}" data-point>
+      <div class="breadcrumb"><button data-catalog>${icon('book')}${esc(c.group)} ${icon('down')}</button>
+      <button data-drill="${c.id}">练本篇 · ${drillCount(c.id,questions(c))}</button></div>
+      <h1>${c.file?`<span>${c.id}</span> `:''}${esc(c.name)}</h1>
+      ${c.headline?`<p class="lead">${esc(c.headline)}</p>`:''}
+      ${rpc?`<button class="rpcIntro" data-related="rpc-k01">${icon('map')}先读懂一次 RPC 调用 ${icon('arrow')}</button>`:''}
+    </div>
+    ${readingOrder(c).map(printStory).join('')}
+    ${c.file?`<section class="finish" id="${c.id}-finish" data-point>
+      <h2>本篇小结</h2><p class="digest">${esc(c.primer.overview)}</p>
+      ${fragment(c.id+'-recap','复习要点','recap',c.intro,false)}
+      ${fragment(c.id+'-flow',icon('map')+'图解 · '+esc(c.caseTitle),'map',`<p>${esc(c.case)}</p>`+walkthrough(c),false)}
+      ${fragment(c.id+'-compare','案例对照','map',c.comparison,false)}
+      ${studyDesk.primer(c)}
+      ${fragment(c.id+'-ref',icon('book')+'原文出处','ref',c.citation,false)}
+      <p>${esc(c.recall)}</p><div class="readingTools">
+      <button data-recite="${c.id}">闭卷复述</button><button data-drill="${c.id}">练本篇 ${icon('arrow')}</button></div>
+    </section>`:''}
+    <div class="end"><div class="links"><button data-jump="${c.id}">回到篇首</button>
+    ${state.ids.length===1&&c.file&&chapters[keys.indexOf(c.id)+1]?.file?`<button data-next>下一篇 ${icon('arrow')}</button>`:''}</div></div></article>`;
+}
+function scopeShortcuts(){
+  return `<h3>按篇练习</h3>`+chapters.map(c=>`<button data-scope-id="${c.id}">${esc(chapterName(c))}<small>${questions(c).length} 题</small></button>`).join('');
+}
+function sourceShelf(){
+  const group=(k,caption)=>`<button data-pool="${k}"><span><b>${sources[k]}</b>${caption?`<small>${caption}</small>`:''}</span><strong>${bank.filter(q=>q.source===k||questionPool(q)===k).length} 题 ${icon('arrow')}</strong></button>`;
+  const last=state.session||state.practice, item=byId.get(last?.current);
+  return `<div class="bankTitle"><h1>习题集</h1><button class="solid" data-exam>${icon('exam')}组卷与自测</button></div>
+    <div class="bankHead"><b>按来源练习</b><button data-filter>${icon('filter')}按篇目和题型筛选</button></div>
+    ${item?`<button class="resumePractice" data-continue>继续练习 · ${esc(sourceName(item))}　${esc(item.num)} ${icon('arrow')}</button>`:''}
+    <div class="sources">${group('mock','单选')}${group('peer','单选 · 每篇精选 4 题')}
+    <div class="subSources">${group('basic')}${group('applied')}</div>
+    ${byId.has('rpc-q01')?group('class','课堂照片中的单选题')+group('rpc','画图简答 · 十步自核')+group('extra','RDD 与 Dynamo · 自核'):''}</div>
+    <button class="allBank" data-pool="all">全部 ${bank.length} 题 ${icon('arrow')}</button>`;
+}
+function practiceCard(id){
+  const qs=available(), q=qs.find(q=>q.id===id)||qs[0], index=qs.indexOf(q);
+  const c=chapters.find(c=>c.id===owner.get(q?.id));
+  state.current=q?.id;
+  const filters=[state.section?'本节':state.ids.length===1&&state.source!=='rpc'?scope()[0].name:state.ids.length===keys.length||state.source==='rpc'?'':state.ids.length+' 篇',sources[state.source],state.collection==='saved'?'收藏':'',state.outcome!=='all'?outcomes[state.outcome]:'',state.status!=='all'?states[state.status]:'',state.format==='choice'?'单选':state.format==='manual'?'自核':''].filter(Boolean);
+  return `<div class="practiceHead"><button data-shelf>${icon('left')}题库</button><button data-filter>${icon('filter')}${esc(filters.join(' · '))}</button>
+      <button data-exam>组卷</button></div>
+    ${q?`<article class="practicePage" data-chapter="${c.id}" data-pdf="${c.pdf||''}">
+      <div class="counter"><span>${esc(chapterName(c))}</span><button data-cards>${index+1} / ${qs.length} ${icon('down')}</button></div>
+      ${question(q)}
+      ${q.source==='rpc'?'<button class="solid" data-rpc-practice>打开画板 · 闭卷默画与自核</button>':''}
+      <div class="pageTurn"><button data-step="-1" ${index?'':'disabled'}>${icon('left')}上一题</button>
+        <button data-theory="${topicOfQuestion.get(q.id)}">回看原理</button>
+        ${qs[index+1]?`<button class="solid" data-step="1">下一题 ${icon('arrow')}</button>`:'<button class="solid" data-shelf>返回题库</button>'}</div>
+    </article>`:`<div class="empty"><h2>没有符合条件的习题</h2><button data-reset>${state.section?'本节全部来源':'清除筛选'}</button><button data-widen>在全课中筛选</button></div>`}
+    <div class="practiceFoot">${state.temporary?'<button data-read>返回阅读</button>':''}
+    ${q&&filtered()?'<button data-refresh>重新筛选</button><button data-reset>清除筛选</button>':''}
+    ${qs.some(q=>q.choices)?'<button data-quiz-range>闭卷练这组单选</button>':''}</div>`;
+}
+function selectCard(id,point=null){
+  if(!available().some(q=>q.id===id)) return;
+  paper.innerHTML=practiceCard(id);
+  mobileLayout.tables(paper);
+  linkSources(paper.querySelector('article'));
+  anchors=all('[data-point]',paper);
+  active='';
+  restore(point);
+  storePractice();
+  save();
+}
+function showRelated(key){
+  const before=position(), previous={...state}, verified=[...checked], card=paper.querySelector('.question');
+  const open=card?all('[data-show][aria-expanded=true]',card).map(el=>el.dataset.show):[];
+  const quote=card?.querySelector('.evidence')?.open;
+  const oldBack=$('theoryReturn'), places={...state.places};
+  const list=visible;
+  visit(key);
+  state.readIds=previous.readIds;
+  state.places=places;
+  const button=document.createElement('button');
+  button.id='theoryReturn';
+  button.textContent=card?'← 返回 '+byId.get(card.id).num+' 解析':'← 返回上文';
+  paper.prepend(button);
+  button.onclick=()=>{
+    const {ids,drill,current,section,shelf,temporary,readIds,source,collection,status,outcome,format}=previous;
+    Object.assign(state,{ids,drill,current,section,shelf,temporary,readIds,source,collection,status,outcome,format});
+    visible=list;
+    checked.clear();verified.forEach(id=>checked.add(id));
+    draw(null,false);
+    if(oldBack) paper.prepend(oldBack);
+    if(card){
+      for(const b of all('[data-show]',$(card.id))){
+        const on=open.includes(b.dataset.show);
+        b.setAttribute('aria-expanded',on);
+        $(b.getAttribute('aria-controls')).hidden=!on;
+      }
+      const excerpt=$(card.id).querySelector('.evidence');
+      if(excerpt) excerpt.open=!!quote;
+    }
+    restore(before);
+    remember();
+  };
+  jump(key);
+}

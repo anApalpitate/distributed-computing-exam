@@ -42,8 +42,9 @@ async function check(browser,phone){
   await fit();
   await click('.primer [data-jump="01-s007"]');
   assert.ok(await p.isVisible('[id="01-s007"] .choices'));
+  await click('#learn');
   await click('[data-peer="01"]');
-  assert.equal(await count('.question'),4);
+  assert.equal(await count('.qLink'),4);
   await click('[data-pick="01-s007"][value=A]');
   await click('[data-check="01-s007"]');
   assert.equal(await count('.right'),1);
@@ -58,7 +59,7 @@ async function check(browser,phone){
   assert.equal(await count('[id="01-s007"] .noteDot:not([hidden])'),1);
   for(const [key,n] of [['basic',44],['applied',44],['peer',88]]){
     await go(key);
-    assert.equal(await count('.question'),n);
+    assert.equal(await count('.qLink'),n);
     await fit();
   }
   await go('exam');
@@ -102,7 +103,8 @@ async function check(browser,phone){
   await click('[data-import-records]');
   await click('[data-finish]');
   await go('favorites');
-  assert.equal(await count('.question'),2);
+  assert.equal(await count('.qLink'),2);
+  await click('[data-step="1"]');
   assert.ok(await p.isVisible('[id="01-s011"]'));
   assert.deepEqual(errors,[]);
   await ctx.close();

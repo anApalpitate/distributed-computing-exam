@@ -27,14 +27,20 @@ async function inspect(browser,size,route){
         if(!r.width||r.top<0||r.bottom>innerHeight) return false;
         return el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
       });
-      const overflow=[...document.querySelectorAll('body,header,main,#paper,#page,.question,.actions,dialog[open],#options,.studyTabs,.examMenu,.readingTools,.filters,.searchBox,.primer,.confirmActions')]
+      const overflow=[...document.querySelectorAll('body,header,main,#paper,#page,.question,.actions,dialog[open],#options,.studyTabs,.examMenu,.readingTools,.filters,.searchBox,.primer,.confirmActions,.paths,.practiceHead,.myTabs,.storyTools,.prose,.sources,.cardGrid')]
         .filter(e=>e.clientWidth&&e.scrollWidth-e.clientWidth>2)
         .map(e=>e.id||e.className||e.tagName);
       const top=e=>e?Math.round(box(e).top):null;
       const search=$('.searchBox');
+      const visibleTop=selector=>{
+        const node=root.querySelector(selector);
+        return node&&box(node).height?top(node):null;
+      };
       return {viewport:[innerWidth,innerHeight],visibleControls:targets.length,
         readerHeight:active.clientHeight,scrollHeight:active.scrollHeight,
-        firstTopic:top($('.topic')),confirmTop:top($('[data-test=submit],#filterForm .primary')),
+        firstTopic:visibleTop('.topic'),firstParagraph:visibleTop('.story .prose p'),
+        firstPrompt:visibleTop('.question .prompt strong,#sheetPrompt'),firstChoice:visibleTop('.choices label'),
+        confirmTop:top($('[data-test=submit],#filterForm .primary')),
         searchHeight:search?Math.round(box(search).height):null,overflow:[...new Set(overflow)]};
     });
     const name=size+'-'+route;

@@ -38,7 +38,7 @@ const examRoom=(()=>{
   function updateTotal(){
     const n=wrong().length;
     $('mistakeCount').textContent=n||'';
-    $('mistakeCount').parentElement.setAttribute('aria-label',`错题本，${n} 题待订正`);
+    $('mistakeCount').parentElement.setAttribute('aria-label',`我的复习，${n} 题待订正`);
   }
   updateTotal();
   function record(entries){
@@ -69,7 +69,7 @@ const examRoom=(()=>{
     return result;
   }
   // Filter first, so a single-source test can still use every variant in that bank.
-  const poolNames={mock:'自编模拟',basic:'补充基础',applied:'补充应用',class:'课堂示例'};
+  const poolNames=Object.fromEntries(['mock','basic','applied','class'].map(k=>[k,sources[k]]));
   const poolKey=storeKey+'.examSources.v1';
   const poolKeys=Object.keys(poolNames).filter(k=>graded.some(q=>questionPool(q)===k));
   const savedPools=readLocal(poolKey);
@@ -87,7 +87,7 @@ const examRoom=(()=>{
   const eligible=()=>graded.filter(q=>selectedPools.includes(questionPool(q)));
   function poolControls(){
     return `<fieldset class="examPools">
-      <legend>题库来源 <small>用于期末模拟卷和随机 10 题</small></legend>
+      <legend>题库来源 <small>仅筛选模拟卷和随机卷的单选题</small></legend>
       <div class="poolOptions">${poolKeys.map(key=>`<label>
         <input type="checkbox" name="examSource" value="${key}" ${selectedPools.includes(key)?'checked':''}>
         ${poolNames[key]} <small>${graded.filter(q=>questionPool(q)===key).length}</small></label>`).join('')}</div>
@@ -197,17 +197,17 @@ const examRoom=(()=>{
   function home(){
     pending=null;
     const list=visibleChoices(), fav=bookmarked(), mistakes=wrong();
-    show('闭卷自测',`${draft?`<div class="resumeBox"><div><strong>${esc(draft.title)}</strong>
+    show('组卷与自测',`${draft?`<div class="resumeBox"><div><strong>${esc(draft.title)}</strong>
       <small>已作答 ${answered(draft)} / ${draft.ids.length} · ${draft.omitted?'已跳过 '+Number(draft.omitted)+' 道下架题':'保留了原题序和标记'}</small></div>
       <button class="studyPrimary" data-test="resume">继续作答 ${icon('arrow')}</button></div>`:''}
       ${report?`<button class="lastReport" data-test="report">${icon('file')} 查看上次结果 · ${esc(report.title)} ${icon('arrow')}</button>`:''}
       ${poolControls()}
       ${rpcQ?`<button class="fullExam" data-start="full"><span class="examLabel">${icon('exam')} 期末模拟卷</span>
-        <strong>22 道单选 <em>＋</em> RPC 画图简答</strong><span>跨专题抽题，优先练未核对题。简答按十步自核。</span>
+        <strong>22 道单选 <em>＋</em> RPC 画图简答</strong><span>跨专题抽题，优先练未核对题。固定简答按十步自核。</span>
         <b>开始模拟 ${icon('arrow')}</b></button>`:''}
       <div class="examMenu">
       ${entry('quick','随机 10 题','从上方勾选的题库抽取',1,'flash')}
-      ${rpcQ?entry('peer','同学补充卷 · 44 题','从 88 道精选补充题中每篇随机抽 2 题',1,'book'):''}
+      ${rpcQ?entry('peer','同学精选卷 · 44 题','从 88 道精选补充题中每篇随机抽 2 题',1,'book'):''}
       ${entry('range','当前范围',`沿用当前篇目和筛选 · ${list.length} 道单选`,list.length,'layers')}
       ${entry('wrong','错题重练',`上次答错 · ${mistakes.length} 道单选`,mistakes.length,'repeat')}
       ${entry('saved','收藏重练',`全课收藏 · ${fav.length} 道单选`,fav.length,'bookmark')}
@@ -358,7 +358,7 @@ const examRoom=(()=>{
     pending=null;
     const {ids,index}=draft, id=ids[index], q=byId.get(id);
     const needContext=q.source==='peer'||q.source==='mock'&&/论文|原文|文中|图 \d|两款设备|该超节点|提交等待|排队持续|总信用|同一任务的|TF32/.test(q.name);
-    const subject=needContext?`<span class="sourceContext">题设来自 ${esc(chapterOf(q).name)}</span>`:'';
+    const subject=`<span class="sourceContext">${sourceName(q)} · ${esc(q.num)}${needContext?' · '+esc(chapterOf(q).name):''}</span>`;
     const choiceHtml=q.choices?`<div class="choices examChoices" role="radiogroup" aria-label="第 ${index+1} 题">
       ${Object.entries(q.choices).map(([key,text])=>`<label><input type="radio" name="sheetPick" value="${key}" ${draft.picks[id]===key?'checked':''}>
       <b>${key}</b><span>${esc(text)}</span></label>`).join('')}</div>`:rpcPrompt();
@@ -395,7 +395,7 @@ const examRoom=(()=>{
     const hasRpc=draft.ids.some(id=>byId.get(id).source==='rpc');
     show('交卷前检查',`<div class="examConfirm">
       <h3>已答 ${answered(draft)} / ${draft.ids.length} 题</h3>
-      <p>${missing.length?`还有 ${missing.length} 题没作答。未答题会单列，不计入错题本。`:'已全部作答。'}
+      <p>${missing.length?`还有 ${missing.length} 题没作答。未答题会单列，不计入错题集。`:'已全部作答。'}
       ${draft.flags.length?`有 ${draft.flags.length} 题标为待回看。`:''}${hasRpc?'RPC 简答按十步自核，不参与单选计分。':''}</p>
       ${answerGrid(draft)}
       <p class="studyHint">交卷后保留本次答卷供复盘，替换上一次答卷。错题记录按最近一次实际核对更新。</p>
@@ -461,7 +461,7 @@ const examRoom=(()=>{
       <div class="studyRow reportActions">
       ${pending.length?`<button class="studyPrimary" data-test="redo">重练错题和未答 · ${pending.length}</button>`:''}
       <button class="studySoft" data-test="home">自测首页</button>
-      <button class="studyLink" data-test="mistakes">错题本 ${icon('arrow')}</button></div>
+      <button class="studyLink" data-test="mistakes">错题集 ${icon('arrow')}</button></div>
       ${rpc?rpcReview():''}
       ${ids.length?`<div class="studyTabs reviewTabs">${Object.entries(tabs).map(([k,name])=>
         `<button data-report-kind="${k}" aria-pressed="${tab===k}">${name}</button>`).join('')}</div>
@@ -485,11 +485,11 @@ const examRoom=(()=>{
       const rows=list.filter(q=>owner.get(q.id)===c.id);
       if(!rows.length) return '';
       return `<h3>${esc(chapterName(c))}</h3>`+rows.map(q=>
-        `<div class="missRow"><button data-go="${q.id}"><small>${esc(q.num)} · 错过 ${attempts.get(q.id).errors} 次</small>
+        `<div class="missRow"><button data-go="${q.id}"><small>${sources[questionPool(q)]} · ${esc(q.num)} · 错过 ${attempts.get(q.id).errors} 次</small>
           <span>${esc(q.name)} ${noteDot(q.id)}${savedIcon(q.id)}</span></button>
           <button data-one="${q.id}" class="studySoft">重练</button></div>`).join('');
     }).join('');
-    show('错题本',`<div class="gradeLine">
+    show('我的复习',`<div class="gradeLine">
       <div><b>${todo.length}</b><span>待订正</span></div><div><b>${corrected.length}</b><span>已改对</span></div>
       <div><b>${graded.length-untried().length}<small> / ${graded.length}</small></b><span>已核对单选</span></div>
       </div>

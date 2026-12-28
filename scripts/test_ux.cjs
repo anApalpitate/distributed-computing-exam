@@ -27,34 +27,27 @@ async function exercise(browser,phone){
     const snap=n=>p.screenshot({path:path.join(folder,'ux-'+n+(phone?'-mobile':'')+'.png')});
     const r=await go('01');
     assert.ok((await r.body()).equals(fs.readFileSync(file)));
-    assert.ok(await first('.leadRecall').isVisible());
+    await inView('.story .prose p');
     assert.equal(await p.locator('.qLink:visible').count(),0);
-    await tap('#toggle');
-    await inView('[data-study=exam]');
-    await tap('#toggle');
-    await tap('#filter');
-    await tap('[name=source][value=mock]');
-    await tap('#filterForm .primary');
+    assert.equal(await p.locator('.question').count(),0);
+    await tap('#overview');
+    await tap('[data-pool="mock"]');
+    await inView('.question .prompt strong');
+    await tap('#learn');
     await tap('[data-drill="01"]');
-    assert.equal(await p.locator('.question').count(),5);
+    assert.equal(await p.locator('.qLink').count(),5);
     assert.equal(await p.locator('.tag.peer').count(),0);
-    await tap('[data-full=""]');
-    assert.equal(await p.locator('.question').count(),5);
-    await tap('#filter');
+    await tap('[data-filter]');
     await tap('[name=source][value=class]');
     await tap('#filterForm .primary');
     await inView('[data-widen]');
     await tap('[data-widen]');
-    assert.equal(await p.locator('.question').count(),4);
+    assert.equal(await p.locator('.qLink').count(),4);
     await go('01');
-    for(const preset of ['quick','deep','drill','default']){
-      await tap('#settings');
-      await tap(preset==='default'?'[data-set=default]':'[data-preset='+preset+']');
-      await tap('#displayForm .primary');
-      if(preset==='quick') assert.ok(await p.isVisible('.leadRecall[open] .copy'));
-      if(preset==='deep') assert.ok(await p.isVisible('.walk'));
-      if(preset==='drill') assert.equal(await p.locator('.question:visible').count(),9);
-    }
+    if(phone) await tap('#toggle');
+    await tap('#settings');
+    await tap('[data-font=large]');
+    assert.equal(await first('.prose').evaluate(el=>getComputedStyle(el).fontSize),'20px');
     await tap('[id="01-intro"] summary');
     const para=first('[id="01-intro"] .copy p:last-child');
     await para.evaluate(e=>e.scrollIntoView({block:'center'}));
@@ -75,7 +68,7 @@ async function exercise(browser,phone){
       await p.mouse.move(180,490);
       await p.mouse.wheel(0,600);await p.waitForTimeout(250);
       await p.mouse.wheel(0,-180);
-      await first('#studyBar').waitFor({state:'visible'});
+      await first('.paths').waitFor({state:'visible'});
     }
     await go('01');
     await tap('[data-peer="01"]');
@@ -88,9 +81,9 @@ async function exercise(browser,phone){
     await tap(q+' a[href^="#"]');
     await tap('#theoryReturn');
     assert.ok(await p.isVisible(q+' .evidence p'));
-    assert.equal(await p.locator('.question').count(),4);
+    assert.equal(await p.locator('.qLink').count(),4);
     assert.equal(await p.innerText('#verified'),'单选已核对 1 / 4');
-    await go('practice');
+    await go('practice');await tap('[data-pool=all]');
     await tap('[data-quiz-range]');
     assert.equal(await p.inputValue('#batchSize'),'10');
     await tap('[data-size="22"]');
@@ -103,7 +96,7 @@ async function exercise(browser,phone){
     await tap('[data-test=confirm]');await tap('[data-test=submit]');
     await tap('[data-test=continueBatch]');
     assert.deepEqual((await sheet()).ids,batch.tail.slice(0,12));
-    await tap('#close');await go('practice');
+    await tap('#close');await go('practice');await tap('[data-pool=all]');
     await tap('[data-quiz-range]');await tap('[data-size="205"]');
     await tap('#batchForm .studyPrimary');await tap('[data-test=replace]');
     await tap('[data-test=confirm]');
@@ -138,10 +131,10 @@ async function exercise(browser,phone){
       await inView('.hit strong');
       await snap('search');
       await tap('#close');await p.setViewportSize({width:320,height:568});
-      await tap('#filter');await inView('#filterForm .primary');
+      await go('practice');await tap('[data-filter]');await inView('#filterForm .primary');
     }
     assert.deepEqual(errors,[]);
-    console.log(phone?'Phone':'Desktop','filters, presets, resume, theory return, 205-item pagination, batches, drawing and tools passed');
+    console.log(phone?'Phone':'Desktop','filters, font size, resume, theory return, 205-item pagination, batches, drawing and tools passed');
   }finally{await ctx.close()}
 }
 (async()=>{

@@ -11,7 +11,6 @@ async function studyTools(browser,url,phone=false){
   p.setDefaultTimeout(5500);
   const find=s=>p.locator(s);
   const click=async s=>{
-    if(phone&&s.startsWith('[data-study=')&&await find('#studyBar').isHidden()) await p.tap('#toggle');
     return phone?find(s).first().tap():find(s).first().click();
   };
   const count=s=>find(s).count();
@@ -23,7 +22,7 @@ async function studyTools(browser,url,phone=false){
   const modal=action=>click('[data-test="'+action+'"]');
   async function layout(){
     const bad=await p.evaluate(()=>[...document.querySelectorAll(
-      'body,header,#studyBar,#options,dialog[open],.examChoices,.studyRow,.studyTabs,.sheetNav,.answerGrid,.contrastHead,.hit'
+      'body,header,.paths,#options,dialog[open],.examChoices,.studyRow,.studyTabs,.sheetNav,.answerGrid,.contrastHead,.hit'
     )].filter(el=>el.clientWidth&&el.scrollWidth>el.clientWidth+1).map(el=>el.id||el.className));
     assert.deepEqual(bad,[],'Overflow: '+bad);
   }
@@ -57,8 +56,8 @@ async function studyTools(browser,url,phone=false){
     await category('topic');
     await p.fill('#searchTerms','lineage');
     await click('[data-hit="0"]');
-    assert.ok(await p.isVisible('[id="more-k01-supplement"] .copy'));
-    assert.doesNotMatch(await p.innerText('[id="more-k01-supplement"] .copy'),/选 [A-D]，/);
+    assert.ok(await p.isVisible('[id="more-k01"] .prose'));
+    assert.doesNotMatch(await p.innerText('[id="more-k01"] .prose'),/选 [A-D]，/);
     await go('search');
     await p.fill('#searchTerms','信用');
     assert.match(await find('#searchList').innerText(),/Breakwater/);
@@ -70,44 +69,30 @@ async function studyTools(browser,url,phone=false){
     await click('[data-hit="0"]');
     assert.equal(await count('[data-pick="class-q15"]'),3);
     assert.equal(await count('[id="class-q15"] .result'),0);
+    await go('01');
     await go('recap');
-    assert.equal(await count('.flash'),22);
-    assert.equal(await count('.flash[open]'),0);
-    await p.selectOption('#recapGroup',{label:'数据处理与存储'});
-    await click('[data-flip-all]');
-    assert.equal(await count('.flash[open]'),3);
-    await click('[data-flip-all]');
-    assert.equal(await count('.flash[open]'),0);
-    await click('.flash summary');
-    await click('[data-oral="01"]');
+    assert.equal(await count('.flash'),0);
+    assert.ok(await p.isVisible('.digest'));
+    await click('[data-recite="01"]');
     assert.equal(await count('.checkpoint[open]'),0);
     await click('#close');
     await go('compare');
+    assert.equal(await count('.inlineCompare[open]'),1);
     const data=JSON.parse(await find('#contrasts').textContent());
-    assert.equal(await count('#contrastSelect option'),data.length);
-    for(const [i,g] of data.entries()){
-      await p.selectOption('#contrastSelect',String(i));
-      assert.equal(await count('.distinction'),g.items.length);
-      assert.equal(await find('.compareAsk p').textContent(),g.ask);
-      assert.ok(await find('.compareCheck p').isHidden());
+    await go('all');
+    for(const g of data){
+      const el=find('[id="'+g.items[0][0]+'-vs-'+g.id+'"]');
+      await el.locator('summary').click();
+      assert.ok((await el.innerText()).includes(g.ask));
       await layout();
     }
-    await p.selectOption('#contrastSelect','3');
-    await click('[data-cover]');
-    assert.ok(await p.isHidden('#compareRows'));
-    await click('.compareCheck summary');
-    assert.ok(await p.isVisible('.compareCheck p'));
-    await click('[data-cover]');
-    await click('.distinction summary');
-    await click('.distinction [data-locate="04-k04"]');
-    assert.equal(await p.getAttribute('#toc [aria-current]','data-jump'),'04-k04');
-    await click('#studyReturn');
-    assert.equal(await p.inputValue('#contrastSelect'),'3');
-    assert.equal(await count('.distinction details[open]'),1);
-    await click('#close');
-    await click('[data-cross="04"]');
-    await click('[data-pair-quiz]');
-    assert.equal((await get('.sheet.v1')).ids.length,3);
+    await go('04');
+    await click('.inlineCompare summary');
+    await click('.inlineCompare[open] [data-related]');
+    await click('#theoryReturn');
+    assert.ok(await count('.inlineCompare[open]'));
+    await go('exam');
+    await click('[data-start=quick]');
     await click('#close');
     await go('exam');
     await click('[data-start=full]');
@@ -134,7 +119,7 @@ async function studyTools(browser,url,phone=false){
       if(i===1){
         await modal('flag');
         await p.reload();
-        await click('[data-study=exam]');
+        await click('#overview');await click('[data-exam]');
         await modal('resume');
         assert.equal(await find('#sheetPrompt').innerText(),q.name);
         assert.equal(await count('[name=sheetPick]:checked'),1);
@@ -167,7 +152,7 @@ async function studyTools(browser,url,phone=false){
     assert.equal(await count('#rpcPad polyline'),1);
     await p.fill('#rpcText','第一步 <本地练习> & 画图');
     await p.reload();
-    await click('[data-study=exam]');
+    await click('#overview');await click('[data-exam]');
     await modal('resume');
     assert.equal(await p.inputValue('#rpcText'),'第一步 <本地练习> & 画图');
     assert.equal(await count('#rpcPad polyline'),1);
@@ -207,12 +192,12 @@ async function studyTools(browser,url,phone=false){
     await layout();
     await click('#close');
     await p.reload();
-    await click('[data-study=exam]');
+    await click('#overview');await click('[data-exam]');
     await modal('report');
     assert.equal(await p.innerText('#rpcProgress'),'1 / 10');
     await click('#close');
     await go('practice');
-    await click('#filter');
+    await click('[data-filter]');
     for(const selector of ['[name=source][value='+missed.source+']','[name=status][value=todo]',
       '[name=collection][value=saved]','[name=outcome][value=wrong]']) await click(selector);
     await click('#filterForm .primary');
@@ -232,10 +217,10 @@ async function studyTools(browser,url,phone=false){
     const wrongPick=Object.keys(missed.choices).find(k=>k!==missed.correct);
     await click('[data-pick="'+missed.id+'"][value='+wrongPick+']');
     await click('[data-check="'+missed.id+'"]');
-    if(phone&&await find('#studyBar').isHidden()) await p.tap('#toggle');
+
     assert.equal(await p.innerText('#mistakeCount'),'1');
     assert.equal(await count('.mark input:checked'),0);
-    assert.equal(await p.innerText('#favoriteCount'),'1');
+    assert.equal(await p.getAttribute('#mine','data-saved'),'1');
     await go('mistakes');
     assert.equal(await count('.missRow'),1);
     await click('[data-one]');
@@ -246,11 +231,11 @@ async function studyTools(browser,url,phone=false){
     assert.equal((await get('.picks'))[missed.id],wrongPick);
     assert.equal((await get('.attempt.'+missed.id)).pick,missed.correct);
     assert.equal(await p.textContent('#mistakeCount'),'');
-    assert.equal(await p.innerText('#noteCount'),'1');
+    assert.equal(await p.getAttribute('#mine','data-notes'),'1');
     await layout();
     if(!phone) await transfer(browser,p,url,choices[1].id,wrongPick);
     assert.deepEqual(errors,[]);
-    console.log(phone?'Touch':'Desktop','search, 22 recall cards, 12 contrasts, 22+RPC, resume, ink, self-check, grades, mistakes and filters passed');
+    console.log(phone?'Touch':'Desktop','search, inline summaries, 12 contrasts, 22+RPC, resume, ink, self-check, grades, mistakes and filters passed');
   }finally{
     await ctx.close();
   }
@@ -258,7 +243,7 @@ async function studyTools(browser,url,phone=false){
 async function transfer(browser,p,url,id,pick){
   await p.click('#close');
   await p.click('[data-mark="'+id+'"]');
-  await p.click('#notebook');
+  await p.click('#mine');await p.click('[data-personal=notes]');
   await p.click('#panel [data-backup]');
   const download=p.waitForEvent('download');
   await p.click('[data-download-records]');
@@ -286,15 +271,15 @@ async function transfer(browser,p,url,id,pick){
     assert.equal(await other.locator('[data-import-records]').count(),0);
     await choose(body);
     await other.waitForSelector('[data-import-records]');
-    assert.equal(await other.textContent('#favoriteCount'),'');
-    assert.equal(await other.textContent('#noteCount'),'1');
+    assert.equal(await other.getAttribute('#mine','data-saved'),'0');
+    assert.equal(await other.getAttribute('#mine','data-notes'),'1');
     assert.ok(await other.locator('#options').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
     await other.tap('[data-import-records]');
     await other.waitForSelector('#recordMessage [data-finish]');
     await other.reload();
-    assert.equal(await other.innerText('#favoriteCount'),'1');
+    assert.equal(await other.getAttribute('#mine','data-saved'),'1');
     assert.equal(await other.textContent('#mistakeCount'),'');
-    await other.tap('#notebook');
+    await other.tap('#mine');await other.tap('[data-personal=notes]');
     await other.tap('[data-find="10-k02"]');
     assert.equal(await other.inputValue('textarea'),'本机笔记优先');
     await other.goto(url+'#'+id);

@@ -44,26 +44,16 @@
   </div>
   <div class="tools">
     <button id="toggle" class="icon" title="收起目录" aria-label="收起目录" aria-controls="sidebar" aria-expanded="true"><svg><use href="#i-menu"/></svg></button>
-    <span class="divider"></span>
-    <button id="scope" aria-haspopup="dialog"><span id="scopeName"></span><svg><use href="#i-down"/></svg></button>
-    <span class="spacer"></span>
-    <button id="favorites" aria-haspopup="dialog" aria-label="我的收藏"><svg aria-hidden="true"><use href="#i-bookmark"/></svg><span><span class="wide">我的</span>收藏</span><span id="favoriteCount"></span></button>
-    <button id="notebook" aria-haspopup="dialog" aria-label="我的笔记"><svg><use href="#i-note"/></svg><span><span class="wide">我的</span>笔记</span><span id="noteCount"></span></button>
-    <button id="filter" aria-haspopup="dialog"><svg><use href="#i-filter"/></svg>筛选<span id="badge"></span></button>
-    <button id="settings" aria-haspopup="dialog" aria-label="显示设置"><svg><use href="#i-settings"/></svg><span><span class="wide">显示</span>设置</span></button>
+    <div class="paths" aria-label="主导航">
+      <button id="learn">论文学习</button><button id="overview">习题集</button>
+      <button id="mine" aria-haspopup="dialog">我的复习<span id="mistakeCount"></span></button>
+    </div>
+    <div id="findTool"><button data-study="search" aria-label="搜索全课" aria-keyshortcuts="Control+k Meta+k" aria-haspopup="dialog"><svg><use href="#i-search"/></svg><span>搜索</span><kbd>Ctrl K</kbd></button></div>
   </div>
 </header>
-<nav id="studyBar" aria-label="考前复习">
-  <button data-study="search" aria-label="搜索全课" aria-keyshortcuts="Control+k Meta+k" aria-haspopup="dialog">
-    <svg aria-hidden="true"><use href="#i-search"/></svg><span>搜索<span class="searchTail">全课知识点和题目</span></span><kbd>Ctrl K</kbd>
-  </button>
-  <button data-study="recap" aria-label="考前速记" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-flash"/></svg>速记</button>
-  <button data-study="compare" aria-label="跨篇辨析" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-compare"/></svg>辨析</button>
-  <button data-study="exam" aria-label="闭卷自测" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-exam"/></svg>自测</button>
-  <button data-study="mistakes" aria-label="错题本" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-repeat"/></svg>错题<span id="mistakeCount"></span></button>
-</nav>
 <button id="scrim" hidden aria-label="关闭目录" tabindex="-1"></button>
 <aside id="sidebar">
+  <button id="scope" aria-haspopup="dialog"><span id="scopeName"></span><svg><use href="#i-down"/></svg></button>
   <div class="stats">
     <div><b id="navTitle">本篇目录</b><span id="progress"></span></div>
     <small id="verified"></small>
@@ -71,10 +61,9 @@
   </div>
   <nav id="toc" aria-label="复习目录"></nav>
   <footer>
-    <button id="papers" aria-haspopup="dialog"><svg><use href="#i-book"/></svg>论文目录</button>
-    <button id="overview"><svg><use href="#i-layers"/></svg>练习<span id="total"></span></button>
-    <button data-route="class"><svg><use href="#i-star"/></svg>课堂四题</button>
-    <button data-route="rpc"><svg><use href="#i-map"/></svg>RPC 简答</button>
+    <button id="papers" aria-haspopup="dialog"><svg><use href="#i-book"/></svg>选择范围</button>
+    <button id="settings" aria-haspopup="dialog"><svg><use href="#i-settings"/></svg>阅读字号</button>
+    <button id="filter" aria-haspopup="dialog"><svg><use href="#i-filter"/></svg>筛选</button>
   </footer>
 </aside>
 <main id="reader" tabindex="-1"><div id="paper"></div></main>

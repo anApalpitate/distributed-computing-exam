@@ -63,6 +63,9 @@ class IntegrityTests(unittest.TestCase):
             path = root / "review" / self.name
             path.parent.mkdir()
             path.write_bytes(b"last good review")
+            story = Path("guides/narratives") / (self.name[:2] + ".md")
+            (root / story).parent.mkdir(parents=True)
+            (root / story).write_bytes((study.ROOT / story).read_bytes())
             with (
                 patch.object(study, "ROOT", root),
                 patch.object(

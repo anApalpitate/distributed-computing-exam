@@ -59,10 +59,17 @@ def merge(name, ns, qs, ans):
     title, body = ns.split("\n", 1)
     body = body.split("<!-- navigation -->")[0].strip()
     primer, peer = supplement.markdown(name, k)
+    story = ROOT / "guides" / "narratives" / f"{n}.md"
+    fail(story.exists(), f"{name} 失效链接 {story.name}")
+    narrative = re.sub(r"^## (\d+-k\d+) (.+)$", r"### [\2](#\1)", read(story).strip(), flags=re.M)
+    narrative = re.sub(r"^# .+? · ", "## ", narrative)
+    narrative = re.sub(r"^> (.+?) · 第 (\d+)(.*?) 页$",
+                       rf"> [\1 · 第 \2\3 页](../markdown/{name}#p\2)", narrative, flags=re.M)
     out = [
         title,
-        "<!-- 自动整合稿。修改 notes、questions、answers、supplement 中的源文件。 -->",
+        "<!-- 自动整合稿。修改 guides/narratives、notes、questions、answers、supplement 中的源文件。 -->",
         f"[全部资料](../README.md) · [英文阅读版](../markdown/{name}) · [入门与例题](#primer) · [跳到自测](#quiz) · [补充题](#peer) · [独立练习](../questions/{name})",
+        narrative,
         body,
         primer,
         '<a id="quiz"></a>\n\n## 第三层　考点自测',

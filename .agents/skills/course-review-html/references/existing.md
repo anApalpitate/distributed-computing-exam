@@ -19,6 +19,7 @@
 | 改动 | 源头与关系 |
 | --- | --- |
 | 考试目标、课堂题、专题顺序 | `任务文档.md`、`README.md` 和 `essays/文献索引.md`。课堂原题、课堂延伸、自编模拟题分别统计。课堂样题只露三个选项就保留三个 |
+| 论文讲稿 | `guides/narratives/NN.md` 按原文章节写主问题、标题、节号、页码及连贯段落。`order` 决定正文，`topics` 保持案例步骤。讲稿同时进入 Markdown 与网站，先运行 study.py 再运行 build_html.py。用 [讲稿核验](../scripts/audit_narratives.py) 对比旧稿关联 |
 | 速记、原理、题库 | `notes/`、`questions/`、`answers/` 同名源稿。保持 `10-k02` 与 `10-q01` 等稳定 ID，按解析的原理链接关联题目。`review/` 是整合产物 |
 | 案例、图解、复述 | `guides/NN.md` 的题设、步骤、原页、核对点、对照与变式。`guides/diagrams/NN.txt` 里的组件与事件绑定同一知识点。核对架构图与执行流程图切换时仍高亮同一动作，回看原理后能返回 |
 | 呈现和交互 | `scripts/reader/` 和 `scripts/build_html.py`，入口 `index.html`。检查 `#favorites`、`#practice`、按题定位和笔记金点。保留 `distributed-computing.exam.reader.v1` 下原键与按题号的 `.favorite.`、`.note.`。新增篇目、题型、图像或附件时查找目录匹配、固定总数、特殊题号、入口和测试基线的相应假设。按实际清单更新，勿直接删断言 |
@@ -34,13 +35,13 @@ $py = "..\.venv\Scripts\python.exe"
 & $py scripts/check.py
 ```
 
-改笔记、题目、解析后先 `& $py scripts/study.py`，再 `& $py scripts/build_html.py`。只改讲解、图或阅读器通常只需后者。生成逻辑变动时运行项目已有的 `scripts/test_study.py` 和适用的 `scripts/test_reader.cjs`，浏览器依赖与调用方法见本地维护指南。
+改论文讲稿、笔记、题目、解析后先 `& $py scripts/study.py`，再 `& $py scripts/build_html.py`。只改案例步骤、图或阅读器通常只需后者。生成逻辑变动时运行项目已有的 `scripts/test_study.py` 和适用的 `scripts/test_reader.cjs`，浏览器依赖与调用方法见本地维护指南。
 
 ### 维护精选题、组卷与交互
 
 先读当前项目的 scripts/README.md 和题库清单。若存在 supplement、guides/exam_equivalents.json，区分原始题量、入选题量、同卷去重后可抽数量与实际卷长。检查入口、分组、搜索和旧记录。更动题库后更新校验基线并复查等价组；不能按连续编号推断当前题量。项目内的 test_exam_sources.cjs、test_supplement.cjs、test_ux.cjs 与 test_reader.cjs 使用独立浏览器，优先复用。对按题分批和课堂轮换进行跨卷验证，详见 [验收工具](verification.md)。
 
-维护阅读器时注意交互脚本的打包顺序。先检查习题筛选与读练互跳，再试收起目录、页面中途搜索、展开讲解后刷新、图解切换、旧答卷兼容。若仅更新已有站点，避免为使用本技能而替换整个模板。
+维护阅读器时注意交互脚本的打包顺序。新版 paths.js 与 paths.css 负责三项导航、来源列表和单题切换。#practice 进入题库，#rpc 是简答，#rpc-k01 是基础讲解，#recap 和 #compare 兼容到文内。单题界面按筛选后的目录和题号导航检查题量，不能按可见题卡总数推断。先检查习题筛选与读练互跳，再试收起目录、页面中途搜索、展开讲解后刷新、图解切换、旧答卷兼容。若仅更新已有站点，避免为使用本技能而替换整个模板。
 
 ## 复用到其他课程
 

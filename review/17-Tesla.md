@@ -1,8 +1,50 @@
 # 17　NVIDIA Tesla：统一的图形与计算架构
 
-<!-- 自动整合稿。修改 notes、questions、answers、supplement 中的源文件。 -->
+<!-- 自动整合稿。修改 guides/narratives、notes、questions、answers、supplement 中的源文件。 -->
 
 [全部资料](../README.md) · [英文阅读版](../markdown/17-Tesla.md) · [入门与例题](#primer) · [跳到自测](#quiz) · [补充题](#peer) · [独立练习](../questions/17-Tesla.md)
+
+## 一组处理器怎样兼顾图形与通用计算？
+
+### [把资源交给当前最忙的阶段](#17-k01)
+
+> [Tesla architecture / Streaming processor array · 第 1–5 页](../markdown/17-Tesla.md#p1)
+
+不同场景里，顶点处理和像素处理的负担会变化。若各阶段各有固定数量的专用计算单元，就可能一边拥堵，另一边闲置。Tesla 把可编程着色工作交给统一处理器阵列，让调度器随负载分配资源。
+
+命令处理仍区分工作类型，纹理和光栅化等专门功能也继续存在。理解统一架构的关键，在于指出哪些操作可以共享同一批处理器。
+
+### [独立线程怎样共用一条指令？](#17-k02)
+
+> [Streaming multiprocessor · 第 5–6 页](../markdown/17-Tesla.md#p5)
+
+在 SM 上，程序员描述单个线程要做的操作，硬件把线程按每组 32 个组织成 warp。调度器从可执行的 warp 中选择一组发射指令。某一组等待数据时，另一组若已就绪，就可以利用这些执行周期。
+
+能同时留下多少组受寄存器、共享存储等资源约束。线程数多提供了隐藏延迟的机会，却不保证每个周期都有可运行的指令。
+
+### [当同一组里的线程走向不同分支](#17-k03)
+
+> [SIMT 与分支执行 · 第 6–7 页](../markdown/17-Tesla.md#p6)
+
+设一半线程进入条件分支，另一半走另一条路径。Tesla 在同一个 warp 内分开执行实际需要的路径，暂时屏蔽不属于当前路径的线程，之后再汇合。两条路径都要花时间。
+
+若整个 warp 一起转向另一条路径，就没有这种组内分歧。判断代价时应先画出哪些线程属于同一个 warp。
+
+### [指令相同，地址也会影响效率](#17-k04)
+
+> [Load/store / Memory and interconnect · 第 8–11 页](../markdown/17-Tesla.md#p8)
+
+一次加载指令可能对应多个线程的不同地址。相邻且满足对齐规则的访问可以合并成较少的内存事务。若每个线程都跨很大步长，哪怕完全没有分支，仍可能产生大量传输。
+
+前一节关心哪些线程一起执行，这里关心这些线程取的数据落在哪些内存块。两种问题需要不同的程序修改。
+
+### [让程序随可用的 SM 数量扩展](#17-k05)
+
+> [Parallel computing architecture / Scalability · 第 11–16 页](../markdown/17-Tesla.md#p11)
+
+CUDA 把能协作的线程组织为线程块，块内共享数据并同步。彼此独立的块组成网格，硬件可以在较少的 SM 上分批运行，也能在更多 SM 上同时调度。程序无需预先写死每块落在哪个核上。
+
+文末用不同规模的 GPU 和应用说明这种可移植性。只有可并行的块足够多、访存和分支开销可控时，增加处理器才可能继续缩短时间。
 
 [NVIDIA Tesla: A Unified Graphics and Computing Architecture](../essays/%E6%96%87%E7%8C%AE17%20IEEE-NVIDIA%20TESLA%20A%20Unified%20Graphics%20and%20Computing%20Architecture.pdf) · 页码从 PDF 首页起算。
 

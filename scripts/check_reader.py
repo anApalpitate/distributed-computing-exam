@@ -48,10 +48,13 @@ def check():
     fail(len(names) == 22 and names == [c["file"] for c in papers], "论文目录不符")
     routes = re.findall(r"\]\(\./index.html#([^)]+)\)", read(ROOT / "README.md"))
     expected = {c["id"] for c in papers} | {f"group-{i}" for i in range(1, 6)}
-    tools = {"search", "recap", "compare", "exam", "mistakes"}
+    tools = {"search", "practice", "mine", "notes", "exam", "mistakes", "rpc-k01"}
     fail(set(routes) == expected | tools | {"all", "mock", "class", "rpc", "extra", "favorites", "backup", "peer", "glossary", "basic", "applied"},
          "README 入口不全")
-    fail(set(re.findall(r'<button data-study="([a-z]+)"', page)) == tools, "复习工具入口不全")
+    navigation = page.split('<div class="paths"', 1)[1].split('</div>', 1)[0]
+    fail(re.findall(r'<button id="(\w+)"', navigation) == ["learn", "overview", "mine"],
+         "主导航与三项学习任务不符")
+    fail('data-study="search"' in page and 'data-study="compare"' not in page, "工具入口异常")
     groups = json.loads(re.search(r'id="contrasts">(.*?)</script>', page, re.DOTALL)[1])
     fail(groups == json.loads(read(ROOT / "guides/contrasts.json")) and len(groups) == 12, "跨篇辨析数据不符")
     topics = {t["id"]: t for c in chapters for t in c["topics"]}
@@ -72,6 +75,15 @@ def check():
     total = 0
     for c in papers:
         file = c["file"]
+        raw = read(ROOT / "guides/narratives" / (c["id"] + ".md"))
+        ordered = re.findall(r"^## (\d+-k\d+) ", raw, re.M)
+        fail(c["order"] == ordered and set(ordered) == {t["id"] for t in c["topics"]}, file + " 叙述顺序")
+        fail(raw.splitlines()[0].endswith(c["headline"]), file + " 引言")
+        for key in ordered:
+            s = topics[key]["story"]
+            pages = str(s["page"]) + ("–" + str(s["end"]) if s["page"] != s["end"] else "")
+            text = f"## {key} {s['title']}\n\n> {s['section']} · 第 {pages} 页\n\n" + "\n\n".join(s["paragraphs"])
+            fail(text in raw, key + " 讲稿或页码有差异")
         notes, qs, ans = sources(file)
         notes = notes.split("<!-- navigation -->")[0]
         blocks = sections(notes, r"\d+-k\d+", file)

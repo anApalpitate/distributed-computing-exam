@@ -1,8 +1,50 @@
 # 19　Pascal GPU 与 NVLink 高速互联
 
-<!-- 自动整合稿。修改 notes、questions、answers、supplement 中的源文件。 -->
+<!-- 自动整合稿。修改 guides/narratives、notes、questions、answers、supplement 中的源文件。 -->
 
 [全部资料](../README.md) · [英文阅读版](../markdown/19-Pascal-NVLink.md) · [入门与例题](#primer) · [跳到自测](#quiz) · [补充题](#peer) · [独立练习](../questions/19-Pascal-NVLink.md)
+
+## 计算、内存和互联怎样一起扩展？
+
+### [把数据送到更多计算单元](#19-k01)
+
+> [Pascal GP100 / HBM2 · 第 1–4 页](../markdown/19-Pascal-NVLink.md#p1)
+
+矩阵规模扩大后，增加并行乘加单元只是第一步。如果每轮计算都在等从显存读入矩阵，算力就会闲置。GP100 采用封装内的 HBM2，让堆叠存储通过很宽的接口与 GPU 交换数据。
+
+接口宽度影响能同时搬运多少数据，容量影响工作集能不能装下。矩阵分块如果还能在片上复用，实际需要的显存流量就会进一步下降。
+
+### [一个数占多少位也会改变吞吐](#19-k02)
+
+> [Deep Learning / FP16 · 第 3–5 页](../markdown/19-Pascal-NVLink.md#p3)
+
+把允许降精度的张量从 32 位缩到 16 位，同样数量的元素只占一半字节。GP100 还支持成对的半精度运算，合适的计算可以同时利用存储和执行方面的变化。
+
+前提是数值范围和精度能满足任务。若结果需要更精确的累积，或者程序主要在等待同步，不能用字节减半直接推导运行时间减半。
+
+### [长时间运行的内核如何让出设备？](#19-k03)
+
+> [Instruction-level Preemption · 第 5–6 页](../markdown/19-Pascal-NVLink.md#p5)
+
+如果只能在线程块结束时切换，运行特别久的块会让其他任务迟迟等不到设备。GP100 允许在指令边界暂停计算程序，保存状态，之后再恢复。这样调试器和其他有响应时间要求的任务就有机会介入。
+
+抢占改善调度粒度，保存和恢复上下文仍有成本。它不减少原来矩阵计算需要执行的指令数。
+
+### [同一个指针背后，页面在哪里？](#19-k04)
+
+> [Unified Memory · 第 6–7 页](../markdown/19-Pascal-NVLink.md#p6)
+
+主机初始化一块数组后，GPU 可能用同一个地址访问它。统一内存简化了地址管理，但数据仍有物理位置。发生缺页时，系统要建立合适的映射，并在需要时迁移页面。
+
+若两边反复改写同一批页，来回传输可能抵消编程便利带来的好处。下一步就要看设备间靠什么路径交换这些数据。
+
+### [多块 GPU 之间要走哪条路？](#19-k05)
+
+> [NVLink / System Configurations · 第 7–10 页](../markdown/19-Pascal-NVLink.md#p7)
+
+NVLink 通过高速链路连接设备，可组合多条链路，并用链路层校验等机制保障传输。系统拓扑决定哪些设备直连、哪些通信需要共享路径。每条链路的标称带宽不能直接当成任意两端都独享的带宽。
+
+把矩阵放回整机看，卡内读取取决于 HBM2，页面位置由映射与迁移决定，卡间交换取决于互联。先定位瓶颈落在哪个边界，再选择优化手段。
 
 [Ultra-Performance Pascal GPU and NVLink Interconnect](../essays/%E6%96%87%E7%8C%AE19%20Ultra-Performance%20Pascal%20GPU%20and%20NVLink%20Interconnect.pdf) · 页码从 PDF 首页起算。
 

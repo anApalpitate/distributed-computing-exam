@@ -4,15 +4,11 @@ const studyDesk=(()=>{
   const papers=chapters.filter(c=>c.file);
   const chaptersById=new Map(chapters.map(c=>[c.id,c]));
   const topicById=new Map(chapters.flatMap(c=>c.topics.map(t=>[t.id,t])));
-  const related=id=>contrasts.filter(g=>g.items.some(([key])=>owner.get(key)===id));
-  const compareButton=id=>related(id).length?
-    `<button data-cross="${id}">${icon('compare')}跨篇辨析</button>`:'';
-  const number=n=>String(n).padStart(2,'0');
-  const launcher=$('studyBar');
+  const launcher=$('findTool');
   const optionsBox=$('options');
   const searchKinds={all:'全部',paper:'论文',topic:'知识点',quiz:'习题',compare:'辨析',primer:'讲解',gloss:'术语',notes:'笔记'};
   let searchData, matches=[], term='', kind='all', maxResults=40;
-  let group='all', compareAt=0;
+
   const foldText=s=>s.normalize('NFKC').toLowerCase();
   function plain(html){
     const node=document.createElement('template');
@@ -40,18 +36,18 @@ const studyDesk=(()=>{
   }
   const vocab=new RegExp(Object.keys(glossary).sort((a,b)=>b.length-a.length)
     .map(key=>/^[A-Za-z]/.test(key)?'(?<![a-zA-Z])'+key+'(?![a-zA-Z])':key).join('|'),'g');
+  function annotate(text){
+    const seen=new Set();
+    return esc(text).replace(vocab,word=>{
+      if(seen.has(word)) return word;
+      seen.add(word);
+      return `<button data-gloss="${esc(word)}">${esc(word)}</button>`;
+    });
+  }
   function primer(c){
     const p=c.primer;
     function paragraphs(rows){
-      const seen=new Set();
-      function annotated(text){
-        return esc(text).replace(vocab,word=>{
-          if(seen.has(word)) return word;
-          seen.add(word);
-          return `<button data-gloss="${esc(word)}">${esc(word)}</button>`;
-        });
-      }
-      return rows.map(([title,body])=>`<p><strong>${esc(title)}</strong>　${annotated(body)}</p>`).join('');
+      return rows.map(([title,body])=>`<p><strong>${esc(title)}</strong>　${annotate(body)}</p>`).join('');
     }
     const refs=p.related.filter(id=>c.topics.some(t=>t.questions.some(q=>q.id===id)));
     return `<section class="primer">
@@ -87,8 +83,8 @@ const studyDesk=(()=>{
       for(const t of c.topics){
         const details=t.blocks.map(([,html])=>plain(html));
         const events=c.diagrams?.events.filter(e=>e.key===t.id).map(e=>e.action+' '+e.detail)||[];
-        entries.push({id:t.id,type:'topic',label,title:t.label||t.name,
-          body:[t.name,plain(t.lesson||supplement(t)),t.keypoint,t.figure,...details,...events].filter(Boolean).join(' ')});
+        entries.push({id:t.id,type:'topic',label,title:t.story?.title||t.label||t.name,
+          body:[t.name,t.label,t.story?.paragraphs.join(' '),plain(t.lesson||supplement(t)),t.keypoint,t.figure,...details,...events].filter(Boolean).join(' ')});
         for(const q of t.questions){
           // Search prompts and choices only. Never return an answer or grading explanation.
           entries.push({id:q.id,type:'quiz',label:label+' · '+q.num,title:q.name,
@@ -204,7 +200,12 @@ const studyDesk=(()=>{
       if(link) link.scrollIntoView({block:'start'});
       return;
     }
-    if(x.type==='compare') return compare(contrasts.findIndex(g=>g.id===x.id));
+    if(x.type==='compare'){
+      const g=contrasts.find(g=>g.id===x.id), id=g.items[0][0];
+      locate(id);
+      $(id+'-vs-'+g.id).open=true;
+      return;
+    }
     if(x.type==='notes'){ goToItem(x.id); toggleNote(x.id,true); return; }
     if(x.type==='quiz'){ locate(x.id,true); return; }
     locate(x.id);
@@ -215,7 +216,8 @@ const studyDesk=(()=>{
       const t=topicById.get(x.id), c=chaptersById.get(owner.get(x.id));
       if(!t.lesson||!words.length) return;
       const hasMatch=s=>words.some(w=>foldText(s).includes(w));
-      if(hasMatch(t.label+' '+plain(t.lesson))) return;
+      if(hasMatch(t.story.title+' '+t.story.paragraphs.join(' '))) return;
+      if(hasMatch(t.label+' '+plain(t.lesson))) {jump(x.id+'-case');return;}
       const block=t.blocks.findIndex(([,html])=>hasMatch(plain(html)));
       if(block>=0) jump(x.id+'-'+block);
       else if(c.diagrams.events.some(e=>e.key===t.id&&hasMatch(e.action+' '+e.detail))){
@@ -230,14 +232,10 @@ const studyDesk=(()=>{
     const top=optionsBox.scrollTop;
     const openDetails=all('details',optionsBox).map(e=>e.open);
     const tab=panel.querySelector('[data-report-kind][aria-pressed=true]')?.dataset.reportKind;
-    const index=compareAt, savedGroup=group, query=term, category=kind, shown=maxResults;
+    const query=term, category=kind, shown=maxResults;
     let title, restore;
     if(panel.classList.contains('reportPanel')){
       title='返回答卷复盘'; restore=()=>examRoom.review(tab);
-    }else if(panel.classList.contains('comparePanel')){
-      title='返回跨篇辨析'; restore=()=>compare(index);
-    }else if(panel.classList.contains('recapPanel')){
-      title='返回考前速记'; restore=()=>{ group=savedGroup; recap(); };
     }else if(panel.classList.contains('searchPanel')){
       title='返回搜索结果';
       restore=()=>{ term=query; kind=category; search(); maxResults=shown; results(); };
@@ -258,57 +256,13 @@ const studyDesk=(()=>{
     jump(id);
   }
 
-  function recap(){
-    const groups=Array.from(new Set(papers.map(c=>c.group)));
-    const list=papers.filter(c=>group==='all'||c.group===group);
-    dialog('studyPanel recapPanel','考前速记',`<div class="studyRow recapTools">
-      <select id="recapGroup" aria-label="速记专题"><option value="all">全部 ${papers.length} 篇</option>
-      ${groups.map(g=>`<option ${g===group?'selected':''}>${esc(g)}</option>`).join('')}</select>
-      <button class="studySoft" data-flip-all>展开全部</button></div>
-      <p class="studyHint">看题先回忆，再展开速记。可跳到原文讲解或进入逐步复述。</p>
-      ${list.map(c=>`<details class="flash" data-chapter="${c.id}">
-        <summary><span><b>${esc(chapterName(c))}</b>${esc(c.recall)}</span>${icon('down')}</summary>
-        <div class="copy">${c.intro}</div>
-        <div class="studyRow"><button data-locate="${c.id}">阅读讲解 ${icon('arrow')}</button>
-        <button data-oral="${c.id}">${icon('bulb')}闭卷复述</button>
-        ${related(c.id).length?`<button data-contrast="${c.id}">${icon('compare')}易混辨析</button>`:''}</div>
-        </details>`).join('')}`);
-    $('recapGroup').onchange=e=>{ group=e.target.value; recap(); $('recapGroup').focus(); };
-    linkPages(panel);
-    for(const el of all('.flash',panel)){
-      el.ontoggle=()=>{
-        if(panel.querySelector('[data-flip-all]')) panel.querySelector('[data-flip-all]').textContent=
-          panel.querySelector('.flash:not([open])')?'展开全部':'收起全部';
-      };
-    }
-  }
-  function compare(index=0){
-    compareAt=index;
-    const g=contrasts[index];
-    const rows=g.items.map(([id,name,signal,boundary])=>{
-      const c=chaptersById.get(owner.get(id)), t=topicById.get(id);
-      return `<section class="distinction" data-chapter="${c.id}">
-        <div><b>${esc(name)}</b><span>${esc(signal)}</span></div>
-        <p>${esc(boundary)}</p>
-        <details><summary>${esc(chapterName(c))} · 查看依据 ${icon('down')}</summary>
-          <div class="copy">${t.lesson||supplement(t)}</div>
-          <button data-locate="${id}">回到${c.file?'原理与练习':'课堂题'} ${icon('arrow')}</button>
-        </details></section>`;
-    }).join('');
-    dialog('studyPanel comparePanel','跨篇辨析',`<div class="studyRow contrastHead">
-      <select id="contrastSelect" aria-label="切换辨析组">${contrasts.map((x,i)=>
-        `<option value="${i}" ${i===index?'selected':''}>${number(i+1)}　${esc(x.title)}</option>`).join('')}</select>
-      <button class="studySoft" data-cover aria-pressed="false">遮住对照</button></div>
-      <div class="compareAsk"><small>情境辨析　${number(index+1)} / ${number(contrasts.length)}</small><h3>${esc(g.title)}</h3><p>${esc(g.ask)}</p></div>
-      <div id="compareRows">${rows}</div>
-      <details class="compareCheck"><summary>核对这道情境题 ${icon('down')}</summary><p>${esc(g.answer)}</p></details>
-      <div class="studyRow contrastFoot">
-        <button data-pair="${index-1}" ${index?'':'disabled'}>${icon('left')} 上一组</button>
-        <button class="studySoft" data-pair-quiz>本组自测</button>
-        <button data-pair="${index+1}" ${index+1===contrasts.length?'disabled':''}>下一组 ${icon('arrow')}</button>
-      </div>`);
-    $('contrastSelect').onchange=e=>{ compare(Number(e.target.value)); $('contrastSelect').focus(); };
-    linkPages(panel);
+  function oldLink(key){
+    if(state.drill) returnReading();
+    let c=scope().find(c=>c.file)||papers[0];
+    if(!state.ids.includes(c.id)) visit(c.id);
+    if(key==='recap') return jump(c.id+'-finish');
+    const item=$(c.id).closest('article').querySelector('.inlineCompare');
+    if(item) jump(item.id);
   }
   const handles=k=>['recap','compare','exam','mistakes','search','glossary','backup'].includes(k);
   function open(key,chapter=''){
@@ -321,11 +275,7 @@ const studyDesk=(()=>{
       if(kind==='gloss'){ kind='all'; term=''; }
       search();
     }
-    else if(key==='recap') recap();
-    else if(key==='compare'){
-      const g=chapter&&related(chapter)[0];
-      if(contrasts.length) compare(g?contrasts.indexOf(g):compareAt);
-    }else if(key==='exam') examRoom.home();
+    else if(key==='recap'||key==='compare'){oldLink(key);}else if(key==='exam') examRoom.home();
     else if(key==='mistakes') examRoom.mistakes();
   }
   launcher.addEventListener('click',e=>{
@@ -341,24 +291,7 @@ const studyDesk=(()=>{
     else if(d.hit!==undefined) openHit(matches[+d.hit]);
     else if('showMore' in d){ maxResults+=40; results(); }
     else if(d.locate) locate(d.locate,byId.has(d.locate));
-    else if(d.oral) recite(d.oral);
-    else if(d.contrast) open('compare',d.contrast);
-    else if('flipAll' in d){
-      const shouldOpen=!!panel.querySelector('.flash:not([open])');
-      for(const f of all('.flash',panel)) f.open=shouldOpen;
-    }else if('cover' in d){
-      const hidden=$('compareRows').hidden=!$('compareRows').hidden;
-      b.textContent=hidden?'显示对照':'遮住对照';
-      b.setAttribute('aria-pressed',String(hidden));
-      if(hidden) panel.querySelector('.compareCheck').open=false;
-    }else if(d.pair!==undefined) compare(Number(d.pair));
-    else if('pairQuiz' in d){
-      const ids=contrasts[compareAt].items.map(([id])=>id);
-      const qs=ids.flatMap(id=>topicById.get(id).questions).filter(q=>q.choices&&q.source!=='peer');
-      examRoom.fromGroup(qs,'辨析练习');
-    }
   });
-  if(!contrasts.length) launcher.querySelector('[data-study=compare]').hidden=true;
   const mac=/Mac|iPhone|iPad/.test(navigator.platform);
   if(mac) launcher.querySelector('kbd').textContent='⌘ K';
   document.addEventListener('keydown',e=>{
@@ -366,5 +299,5 @@ const studyDesk=(()=>{
     if(panel.open&&!panel.classList.contains('searchPanel')) return;
     e.preventDefault(); search();
   });
-  return {open,handles,compareButton,supplement,primer};
+  return {open,handles,supplement,primer,annotate};
 })();
