@@ -35,7 +35,7 @@ def audit(data, before=None):
             note(f"{cid} 文章顺序与知识点不匹配")
             continue
         if not chapter.get("headline", "").strip():
-            note(f"{cid} 缺开篇问题")
+            note(f"{cid} 缺文章副标题")
         last = 0
         for key in order:
             story = lookup[key].get("story", {})

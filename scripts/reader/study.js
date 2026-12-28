@@ -53,13 +53,13 @@ const studyDesk=(()=>{
     return `<section class="primer">
       <div class="primerBar"><small>补充讲解</small>
         <button data-peer="${c.id}">练本篇补充题 ${icon('arrow')}</button></div>
-      <details id="${c.id}-intro"><summary>${icon('book')}从例子开始 · ${esc(p.title)}${icon('down')}</summary>
+      <details id="${c.id}-intro"><summary>${icon('book')}${esc(p.title)}${icon('down')}</summary>
         <div class="copy"><p class="primerPath">${esc(p.path)}</p>${paragraphs(p.tutorial)}</div>
       </details>
-      <details id="${c.id}-points"><summary>${icon('bulb')}概念与易混点 · ${esc(p.ask)}${icon('down')}</summary>
+      <details id="${c.id}-points"><summary>${icon('bulb')}概念与易混点${icon('down')}</summary>
         <div class="copy"><p>${esc(p.lead)}</p>${paragraphs(p.points)}
         <details class="selfCheck"><summary>自测 · ${esc(p.check[0])}${icon('down')}</summary><p>${esc(p.check[1])}</p></details>
-        <p>${esc(p.overview)} <span data-page="${p.page}">〔原文第 ${p.page} 页〕</span></p>
+        <p><span data-page="${p.page}">〔原文第 ${p.page} 页〕</span></p>
         ${refs.length?`<div class="studyRow">对照练习 ${refs.map(id=>`<button data-jump="${id}" title="${esc(byId.get(id).name)}">${byId.get(id).num}</button>`).join('')}</div>`:''}
         </div>
       </details>

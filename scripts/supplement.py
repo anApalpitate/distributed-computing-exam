@@ -80,11 +80,11 @@ def markdown(name, topics):
         '<a id="primer"></a>\n\n## 同学补充 · 入门与例题',
         f'整理自《分布式期末复习.html》。{data["overview"]} '
         f'{ref(data["page"])} · [术语表](../notes/术语表.md) · [配套补充题](#peer)',
-        f'<details>\n<summary>从例子开始 · {data["title"]}</summary>',
+        f'<details>\n<summary>{data["title"]}</summary>',
         data["path"],
         *[f"**{title}**　{body}" for title, body in data["tutorial"]],
         "</details>",
-        f'<details>\n<summary>概念与易混点 · {data["ask"]}</summary>',
+        '<details>\n<summary>概念与易混点</summary>',
         data["lead"],
         *[f"**{title}**　{body}" for title, body in data["points"]],
         "</details>",

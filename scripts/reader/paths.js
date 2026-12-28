@@ -85,7 +85,7 @@ function printStory(t){
   const id=t.id, s=t.story;
   const title=s?.title||t.name;
   const details=t.blocks.map(([kind,text],j)=>fragment(id+'-'+j,
-    kind==='map'?'示例表格':esc(t.name),kind,text,false)).join('');
+    kind==='map'?'示例表格':j?'补充说明':esc(title),kind,text,false)).join('');
   const extra=t.figure?fragment(id+'-fig',icon('map')+esc(t.figure),'map',preview(id,t.figure,t.formula),false):'';
   const citation=s?`<span data-page="${s.page}">${esc(s.section)} · 第 ${s.page}${s.end===s.page?'':'–'+s.end} 页</span>`:'课堂延伸';
   const body=s?s.paragraphs.map((p,j)=>`<p data-read-block id="${id}-p${j}">${studyDesk.annotate(p)}</p>`).join(''):
@@ -103,8 +103,8 @@ function printStory(t){
 }
 function rpcLesson(){
   const q=byId.get('rpc-q01');
-  return `<p>客户端调用本地存根。存根把参数打包，交给操作系统跨网络发送。服务器存根解包后，才在服务端发起真正的本地调用。</p>
-    <p>返回值按反向路径传回来。先用手指沿蓝色请求走五步，再沿橙色应答走五步。存根负责转换数据，操作系统负责传输，过程本身负责计算。</p>
+  return `<p>客户端像调用本地函数一样调用存根。客户存根把参数打包，客户端操作系统将请求发往服务器。服务器存根收到消息后还原参数，再调用本地的服务过程。</p>
+    <p>图中的蓝色箭头表示请求，橙色箭头表示应答，各有五步。以一次查价为例，客户存根把商品编号编码成请求，服务器存根把查到的价格编码成应答。两端的操作系统负责传输，真正查表的是服务过程。</p>
     ${preview('rpc',q.figure)}<div class="copy">${q.answer}</div>`;
 }
 function articleView(c){

@@ -117,7 +117,7 @@ def narrative(data, topics):
     n = data["id"]
     path = ROOT / "guides" / "narratives" / f"{n}.md"
     heading, *blocks = read(path).strip().split("\n\n## ")
-    fail(heading.startswith(f"# {n} ") and " · " in heading, n + " 缺文章主问题")
+    fail(heading.startswith(f"# {n} ") and " · " in heading, n + " 缺文章副标题")
     order, previous = [], 0
     for block in blocks:
         line, citation, *body = block.split("\n\n")

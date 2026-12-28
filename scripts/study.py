@@ -61,7 +61,14 @@ def merge(name, ns, qs, ans):
     primer, peer = supplement.markdown(name, k)
     story = ROOT / "guides" / "narratives" / f"{n}.md"
     fail(story.exists(), f"{name} 失效链接 {story.name}")
-    narrative = re.sub(r"^## (\d+-k\d+) (.+)$", r"### [\2](#\1)", read(story).strip(), flags=re.M)
+    # Keep source notes intact. Both sets of visible headings use the same stable ID.
+    raw = read(story).strip()
+    titles = dict(re.findall(r"^## (\d+-k\d+) (.+)$", raw, re.M))
+    fail(set(titles) == set(k), name + " 讲稿与原理编号不一致")
+    body, count = re.subn(r'(<a id="(\d+-k\d+)"></a>\n\n### \d+\. ).+$',
+                          lambda m: m[1] + titles[m[2]], body, flags=re.M)
+    fail(count == len(k), name + " 原理标题数量异常")
+    narrative = re.sub(r"^## (\d+-k\d+) (.+)$", r"### [\2](#\1)", raw, flags=re.M)
     narrative = re.sub(r"^# .+? · ", "## ", narrative)
     narrative = re.sub(r"^> (.+?) · 第 (\d+)(.*?) 页$",
                        rf"> [\1 · 第 \2\3 页](../markdown/{name}#p\2)", narrative, flags=re.M)
