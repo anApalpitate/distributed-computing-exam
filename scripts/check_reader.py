@@ -93,6 +93,8 @@ def check():
                 if q["source"] == "peer":
                     row = peer.pop(q["id"])
                     peer_ids.add(int(q["id"][-3:]))
+                    fail(not {"加密和认证", "加密和重传", "权限位", "文件权限", "磁盘目录权限"}
+                         .intersection(q["choices"].values()), q["id"] + " 请检查跨课程干扰项")
                     fail(row["topic"] == key and q["name"] == row["stem"]
                          and list(q["choices"].values()) == row["options"]
                          and q["correct"] == row["answer"]
