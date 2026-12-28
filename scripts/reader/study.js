@@ -93,7 +93,7 @@ const studyDesk=(()=>{
         for(const q of t.questions){
           // Search prompts and choices only. Never return an answer or grading explanation.
           entries.push({id:q.id,type:'quiz',label:label+' · '+q.num,title:q.name,
-            body:[sources[q.source],...Object.values(q.choices||{})].join(' ')});
+            body:[sources[q.source],q.source==='peer'?sources[questionPool(q)].replace(' · ',''):'',...Object.values(q.choices||{})].join(' ')});
         }
       }
     }

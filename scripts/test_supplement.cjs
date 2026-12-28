@@ -42,20 +42,20 @@ async function check(browser,phone){
   await click('.primer [data-jump="01-s007"]');
   assert.ok(await p.isVisible('[id="01-s007"] .choices'));
   await click('[data-peer="01"]');
-  assert.equal(await count('.question'),28);
-  await click('[data-pick="01-s001"][value=C]');
-  await click('[data-check="01-s001"]');
+  assert.equal(await count('.question'),4);
+  await click('[data-pick="01-s007"][value=A]');
+  await click('[data-check="01-s007"]');
   assert.equal(await count('.right'),1);
-  await click('[data-favorite="01-s001"]');
-  await click('[data-note="01-s001"]');
+  await click('[data-favorite="01-s007"]');
+  await click('[data-note="01-s007"]');
   await p.fill('textarea','补充题测试');
   await p.keyboard.press('Control+Enter');
   await go('favorites');
   assert.equal(await count('.question'),1);
-  assert.ok(await p.isChecked('[data-pick="01-s001"][value=C]'));
+  assert.ok(await p.isChecked('[data-pick="01-s007"][value=A]'));
   await p.reload();
-  assert.equal(await count('[id="01-s001"] .noteDot:not([hidden])'),1);
-  for(const [key,n] of [['basic',300],['applied',300],['peer',600]]){
+  assert.equal(await count('[id="01-s007"] .noteDot:not([hidden])'),1);
+  for(const [key,n] of [['basic',44],['applied',44],['peer',88]]){
     await go(key);
     assert.equal(await count('.question'),n);
     await fit();
@@ -72,6 +72,37 @@ async function check(browser,phone){
   assert.ok(await p.isVisible('.sourceContext'));
   await fit();
   await snap('peer-sheet');
+  // Simulate a pre-selection sheet and a backup from the 600-question edition.
+  await p.evaluate(()=>{
+    const key='distributed-computing.exam.reader.v1';
+    const old={title:'旧卷',ids:['01-s001','01-s007','22-s600'],index:1,
+      picks:{'01-s001':'C','01-s007':'A'},flags:['01-s001','01-s007']};
+    localStorage.setItem(key+'.sheet.v1',JSON.stringify(old));
+    localStorage.setItem(key+'.report.v1',JSON.stringify(old));
+  });
+  await p.reload();
+  await go('exam');
+  assert.match(await p.innerText('.resumeBox'),/已跳过 2 道/);
+  await click('[data-test=resume]');
+  assert.match(await p.innerText('#sheetProgress'),/1 \/ 1/);
+  assert.ok(await p.isChecked('[name=sheetPick][value=A]'));
+  await click('#close');
+  await go('exam');
+  await click('[data-test=report]');
+  assert.equal(await count('.solution'),1);
+  assert.match(await p.innerText('#options'),/2 道题已下架/);
+  await click('#close');
+  await go('backup');
+  const backup={format:'distributed-computing.exam.records.v1',marks:{},results:{},picks:{},
+    favorites:{'22-s600':true,'01-s011':true},notes:{'01-s001':'旧记录'}};
+  await p.setInputFiles('#recordInput',{name:'old.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
+  await p.waitForSelector('[data-import-records]');
+  assert.match(await p.innerText('#recordMessage'),/另跳过 2 条/);
+  await click('[data-import-records]');
+  await click('[data-finish]');
+  await go('favorites');
+  assert.equal(await count('.question'),2);
+  assert.ok(await p.isVisible('[id="01-s011"]'));
   assert.deepEqual(errors,[]);
   await ctx.close();
   console.log(phone?'Touch':'Desktop','glossary, lessons, topic links, filters, progress and peer set passed');

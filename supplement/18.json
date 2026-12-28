@@ -71,161 +71,25 @@
   ],
   "page": 6,
   "related": [
-    "18-s236",
-    "18-s239",
-    "18-s242",
+    "18-s243",
     "18-s244",
-    "18-s536",
-    "18-s537",
-    "18-s538"
+    "18-s539",
+    "18-s547"
   ],
   "questions": [
-    {
-      "id": "18-s236",
-      "topic": "18-k01",
-      "page": 3,
-      "stem": "CUDA 的三个关键抽象是什么？",
-      "options": [
-        "事务、锁和日志",
-        "副本、分片和选主",
-        "线程组层次、共享存储和屏障同步",
-        "进程、文件和管道"
-      ],
-      "answer": "C",
-      "why": "",
-      "evidence": [
-        "42 March/April 2008 ACM QUEUE rants: feedback@acmqueue.com model is also applicable to other shared-memory parallel processing architectures, including multicore CPUs.3 CUDA provides ",
-        "three key abstractions",
-        "—a hierarchy of thread groups, shared memories, and barrier synchronization—that provide a clear parallel structure to conventional C code for one thread of the hierarchy."
-      ]
-    },
-    {
-      "id": "18-s237",
-      "topic": "18-k01",
-      "page": 3,
-      "stem": "谁发起内核网格执行？",
-      "options": [
-        "主机 CPU",
-        "网络交换机",
-        "磁盘控制器",
-        "纹理缓存"
-      ],
-      "answer": "A",
-      "why": "",
-      "evidence": [
-        "When a CUDA program on the ",
-        "host CPU invokes",
-        " a kernel grid, the CWD (compute work distribution) unit enumerates the blocks of the grid and begins distributing them to SMs with available execution capacity."
-      ]
-    },
-    {
-      "id": "18-s238",
-      "topic": "18-k01",
-      "page": 3,
-      "stem": "网格直接由什么组成？",
-      "options": [
-        "存储页",
-        "主机进程",
-        "独立 GPU",
-        "线程块"
-      ],
-      "answer": "D",
-      "why": "",
-      "evidence": [
-        "When a CUDA program on the host CPU invokes a kernel grid, the CWD (compute work distribution) unit enumerates the ",
-        "blocks of the grid",
-        " and begins distributing them to SMs with available execution capacity."
-      ]
-    },
-    {
-      "id": "18-s239",
-      "topic": "18-k02",
-      "page": 5,
-      "stem": "块内线程编号由什么表示？",
-      "options": [
-        "threadIdx",
-        "blockIdx",
-        "blockDim",
-        "gridDim"
-      ],
-      "answer": "A",
-      "why": "",
-      "evidence": [
-        "Each thread is given a ",
-        "unique thread ID",
-        " number threadIdx within its thread block, numbered 0, 1, 2, ..., blockDim-1, and each thread block is given a unique block ID number blockIdx within its grid."
-      ]
-    },
-    {
-      "id": "18-s240",
-      "topic": "18-k02",
-      "page": 5,
-      "stem": "网格内线程块编号由什么表示？",
-      "options": [
-        "blockIdx",
-        "warpSize",
-        "gridDim",
-        "threadIdx"
-      ],
-      "answer": "A",
-      "why": "",
-      "evidence": [
-        "Each thread is given a unique thread ID number threadIdx within its thread block, numbered 0, 1, 2, ..., blockDim-1, and each thread block is given a ",
-        "unique block ID",
-        " number blockIdx within its grid."
-      ]
-    },
-    {
-      "id": "18-s241",
-      "topic": "18-k02",
-      "page": 5,
-      "stem": "按这篇早期 CUDA 论文，每块最多多少线程？",
-      "options": [
-        "32",
-        "512",
-        "2048",
-        "128"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "CUDA supports thread blocks containing ",
-        "up to 512 threads",
-        ". For convenience, thread blocks and grids may have one, two, or three dimensions, accessed via .x, .y, and .z index fields."
-      ]
-    },
-    {
-      "id": "18-s242",
-      "topic": "18-k01",
-      "page": 6,
-      "stem": "为适应不同规模硬件，块间执行顺序应满足什么？",
-      "options": [
-        "所有块必须同时驻留",
-        "必须按编号递增",
-        "必须按编号递减",
-        "可任意顺序串行或并行"
-      ],
-      "answer": "D",
-      "why": "",
-      "evidence": [
-        "It must be possible to execute blocks ",
-        "in any order",
-        ", in parallel or in series. Different blocks have no means of direct communication, although they may coordinate their activities using atomic memory operations on the global memory visible to all threads—by atomically incrementing queue pointers, for example."
-      ]
-    },
     {
       "id": "18-s243",
       "topic": "18-k03",
       "page": 6,
-      "stem": "块内线程需要共享数据并同步，因此驻留在哪里？",
+      "stem": "CUDA 同一线程块的线程要共享片上数据并执行块内同步，硬件会如何放置这组线程？",
       "options": [
-        "同一物理处理器或多处理器",
-        "不同集群",
-        "任意分散的 GPU",
-        "不同主机"
+        "驻留在同一个 SM",
+        "每个 warp 必须驻留在不同 SM",
+        "同一块可分到不同 GPU",
+        "所有线程块都必须驻留在同一个 SM"
       ],
       "answer": "A",
-      "why": "",
+      "why": "同一块的线程驻留在同一个多处理器上，从而访问共同的共享内存并执行块内屏障。不同线程块可独立调度。",
       "evidence": [
         "Since threads in a block may share local memory and synchronize via barriers, they will reside on the ",
         "same physical processor",
@@ -236,15 +100,15 @@
       "id": "18-s244",
       "topic": "18-k04",
       "page": 3,
-      "stem": "CUDA 的块内屏障使用什么函数？",
+      "stem": "CUDA 中，线程块协作加载数据后，需要全块线程到齐才能继续。应使用哪个函数？",
       "options": [
         "__syncthreads()",
         "atomicAdd()",
-        "malloc()",
-        "printf()"
+        "__threadfence()",
+        "__threadfence_block()"
       ],
       "answer": "A",
-      "why": "",
+      "why": "__syncthreads() 是块内屏障。内存栅栏约束访存次序，单个原子操作只保证相应更新的原子性。",
       "evidence": [
         "The SM implements the CUDA ",
         "__syncthreads",
@@ -252,143 +116,10 @@
       ]
     },
     {
-      "id": "18-s245",
-      "topic": "18-k03",
-      "page": 5,
-      "stem": "为何常把数据从全局内存复制到共享内存？",
-      "options": [
-        "所有寄存器只读",
-        "共享内存比显存容量大",
-        "全局内存不可读",
-        "全局访问延迟可达数百周期"
-      ],
-      "answer": "D",
-      "why": "",
-      "evidence": [
-        "Because global memory latency can be ",
-        "hundreds of processor clocks",
-        ", CUDA programs copy data to shared memory when it must be accessed multiple times by a thread block."
-      ]
-    },
-    {
-      "id": "18-s246",
-      "topic": "18-k05",
-      "page": 5,
-      "stem": "什么指令有助于并行归约和并发数据结构管理？",
-      "options": [
-        "纹理采样",
-        "普通跳转",
-        "原子读改写",
-        "浮点除法"
-      ],
-      "answer": "C",
-      "why": "",
-      "evidence": [
-        "The latest Tesla-architecture GPUs also provide ",
-        "atomic read-modify-write",
-        " memory instructions, facilitating parallel reductions and parallel-data structure management."
-      ]
-    },
-    {
-      "id": "18-s247",
-      "topic": "18-k03",
-      "page": 7,
-      "stem": "同一块内的线程用什么片上资源共享数据？",
-      "options": [
-        "每线程私有寄存器",
-        "主机栈",
-        "远程磁盘",
-        "共享内存"
-      ],
-      "answer": "D",
-      "why": "",
-      "evidence": [
-        "On a Tesla-architecture GPU, these memory spaces correspond to physically separate memories: ",
-        "per-block shared memory is",
-        " a low-latency on-chip RAM, while global memory resides in the fast DRAM on the graphics board."
-      ]
-    },
-    {
-      "id": "18-s248",
-      "topic": "18-k03",
-      "page": 5,
-      "stem": "多个地址合并访问时需要满足哪类条件？",
-      "options": [
-        "每次只访问一个位",
-        "地址跨多个设备",
-        "地址完全随机",
-        "位于同一数据块且满足对齐"
-      ],
-      "answer": "D",
-      "why": "",
-      "evidence": [
-        "It coalesces individual accesses of parallel threads in the same warp into fewer memory-block accesses when the addresses fall in the same block and meet ",
-        "alignment criteria",
-        "."
-      ]
-    },
-    {
-      "id": "18-s536",
-      "topic": "18-k02",
-      "page": 5,
-      "stem": "块中 128 个线程，局部线程编号最大为多少？",
-      "options": [
-        "128",
-        "64",
-        "127",
-        "129"
-      ],
-      "answer": "C",
-      "why": "编号从零开始，最后一个是块大小减一。",
-      "evidence": [
-        "Each thread is given a unique thread ID number threadIdx within its thread block, numbered 0, 1, 2, ..., ",
-        "blockDim-1",
-        ", and each thread block is given a unique block ID number blockIdx within its grid."
-      ]
-    },
-    {
-      "id": "18-s537",
-      "topic": "18-k02",
-      "page": 5,
-      "stem": "按一维连续分块，每块 64 线程，块号 2、块内号 3 对应哪个元素？",
-      "options": [
-        "128",
-        "67",
-        "192",
-        "131"
-      ],
-      "answer": "D",
-      "why": "2×64＋3＝131。",
-      "evidence": [
-        "Each thread is given a ",
-        "unique thread ID",
-        " number threadIdx within its thread block, numbered 0, 1, 2, ..., blockDim-1, and each thread block is given a unique block ID number blockIdx within its grid."
-      ]
-    },
-    {
-      "id": "18-s538",
-      "topic": "18-k02",
-      "page": 5,
-      "stem": "按一维连续分块，每块 32 个元素，全局下标 70 属于零起始的哪一块？",
-      "options": [
-        "3",
-        "2",
-        "6",
-        "1"
-      ],
-      "answer": "B",
-      "why": "70 除以 32 商 2，余数 6 才是块内位置。",
-      "evidence": [
-        "Each thread is given a unique thread ID number threadIdx within its thread block, numbered 0, 1, 2, ..., blockDim-1, and each thread block is given a ",
-        "unique block ID",
-        " number blockIdx within its grid."
-      ]
-    },
-    {
       "id": "18-s539",
       "topic": "18-k02",
       "page": 3,
-      "stem": "每块负责 128 个元素，处理 1000 个元素最少几个块？",
+      "stem": "CUDA 每块负责 128 个元素，数组共有 1000 个元素，覆盖全数组至少启动几个块？",
       "options": [
         "7",
         "8",
@@ -396,7 +127,7 @@
         "128"
       ],
       "answer": "B",
-      "why": "7 块只能覆盖 896 个，最后一块需要边界判断。",
+      "why": "7 块只能覆盖 896 个元素，第 8 块负责余下的 104 个元素，还要检查线程下标是否越界。",
       "evidence": [
         "When a CUDA program on the host CPU invokes a kernel grid, the CWD (compute work distribution) unit enumerates the ",
         "blocks of the grid",
@@ -404,174 +135,22 @@
       ]
     },
     {
-      "id": "18-s540",
-      "topic": "18-k02",
-      "page": 5,
-      "stem": "按论文当时上限，1024 个线程至少分成几块？",
-      "options": [
-        "4",
-        "32",
-        "1",
-        "2"
-      ],
-      "answer": "D",
-      "why": "这里按每块最多 512 计算，并非所有新设备都相同。",
-      "evidence": [
-        "CUDA supports thread blocks containing ",
-        "up to 512 threads",
-        ". For convenience, thread blocks and grids may have one, two, or three dimensions, accessed via .x, .y, and .z index fields."
-      ]
-    },
-    {
-      "id": "18-s541",
-      "topic": "18-k04",
-      "page": 6,
-      "stem": "程序假定块 0 一定先于块 1 完成，违反什么要求？",
-      "options": [
-        "线程必须有编号",
-        "块应能任意顺序执行",
-        "必须使用原子加",
-        "内存地址必须对齐"
-      ],
-      "answer": "B",
-      "why": "不同硬件可能并行或串行调度这些块。",
-      "evidence": [
-        "It must be possible to execute blocks ",
-        "in any order",
-        ", in parallel or in series. Different blocks have no means of direct communication, although they may coordinate their activities using atomic memory operations on the global memory visible to all threads—by atomically incrementing queue pointers, for example."
-      ]
-    },
-    {
-      "id": "18-s542",
-      "topic": "18-k03",
-      "page": 7,
-      "stem": "共享内存变量通常存活到什么时候？",
-      "options": [
-        "机器关机",
-        "所有后续内核结束",
-        "应用安装结束",
-        "所属块结束"
-      ],
-      "answer": "D",
-      "why": "共享空间的生命周期与当前块一致。",
-      "evidence": [
-        "Each thread block has a shared memory visible to all threads of the block that has the ",
-        "same lifetime as the block",
-        ". Finally, all threads have access to the same global memory."
-      ]
-    },
-    {
-      "id": "18-s543",
-      "topic": "18-k03",
-      "page": 5,
-      "stem": "在文中声明块内共享变量使用哪个限定符？",
-      "options": [
-        "__shared__",
-        "__device__",
-        "__host__",
-        "__global__"
-      ],
-      "answer": "A",
-      "why": "该限定符将变量放在块共享区域。",
-      "evidence": [
-        "The 16KB SM shared memory has very low access latency and high bandwidth similar to an L1 cache; it holds CUDA per-block ",
-        "__shared__ variables",
-        " for the active thread blocks."
-      ]
-    },
-    {
-      "id": "18-s544",
-      "topic": "18-k03",
-      "page": 7,
-      "stem": "论文所述硬件的全局内存主要位于哪里？",
-      "options": [
-        "每线程寄存器",
-        "显卡 DRAM",
-        "每块私有栈",
-        "CPU 指令缓存"
-      ],
-      "answer": "B",
-      "why": "全局内存容量较大，访问延迟也较高。",
-      "evidence": [
-        "On a Tesla-architecture GPU, these memory spaces correspond to physically separate memories: per-block shared memory is a low-latency on-chip RAM, while ",
-        "global memory resides",
-        " in the fast DRAM on the graphics board."
-      ]
-    },
-    {
-      "id": "18-s545",
-      "topic": "18-k03",
-      "page": 7,
-      "stem": "不同线程块都需要访问一份数组，哪种地址空间可共同访问？",
-      "options": [
-        "线程私有变量",
-        "某一线程的寄存器",
-        "全局内存",
-        "某一块的共享内存"
-      ],
-      "answer": "C",
-      "why": "跨块可访问同一全局内存，但同步仍需另行设计。",
-      "evidence": [
-        "Finally, all threads have access to the ",
-        "same global memory",
-        ". Programs declare variables in shared and global memory with the __shared__ and __device__ type qualifiers."
-      ]
-    },
-    {
-      "id": "18-s546",
-      "topic": "18-k04",
-      "page": 3,
-      "stem": "一个块的线程完成协作加载后即将交叉读取，先执行什么？",
-      "options": [
-        "销毁共享区",
-        "重新启动 GPU",
-        "结束主机进程",
-        "块内屏障"
-      ],
-      "answer": "D",
-      "why": "屏障避免较快线程抢先读取尚未写入的数据。",
-      "evidence": [
-        "The SM implements the CUDA ",
-        "__syncthreads",
-        "() barrier synchronization intrinsic with a single instruction."
-      ]
-    },
-    {
       "id": "18-s547",
       "topic": "18-k05",
       "page": 5,
-      "stem": "许多线程对同一计数器执行增量，怎样避免读改写互相覆盖？",
+      "stem": "多个 CUDA 线程并发给同一个计数器加一，怎样避免读改写相互覆盖？",
       "options": [
-        "普通读后普通写",
-        "去掉所有同步",
-        "仅改变线程编号",
+        "普通加载后写回",
+        "只在加法前执行块内屏障",
+        "仅把变量声明为 volatile",
         "使用原子加"
       ],
       "answer": "D",
-      "why": "原子操作让并发增量不可被拆开覆盖。",
+      "why": "原子加确保对同一地址的读改写不会互相覆盖。仅在普通加法前后设置屏障，仍可能有多个线程读到同一个旧值。",
       "evidence": [
         "The latest Tesla-architecture GPUs also provide ",
         "atomic read-modify-write",
         " memory instructions, facilitating parallel reductions and parallel-data structure management."
-      ]
-    },
-    {
-      "id": "18-s548",
-      "topic": "18-k03",
-      "page": 5,
-      "stem": "相邻线程读取连续且对齐的一段数据有利于哪项优化？",
-      "options": [
-        "延长全局访存",
-        "复制线程块",
-        "合并访存",
-        "增加分支分歧"
-      ],
-      "answer": "C",
-      "why": "满足访问模式时硬件可将多次请求合为更少的事务。",
-      "evidence": [
-        "It coalesces individual accesses of parallel threads in the same warp into fewer memory-block accesses when the addresses fall in the same block and meet ",
-        "alignment criteria",
-        "."
       ]
     }
   ]

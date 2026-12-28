@@ -136,8 +136,15 @@ const examRoom=(()=>{
   function readSheet(key){
     const sheet=readLocal(key);
     if(!sheet || !Array.isArray(sheet.ids) || !sheet.ids.length || typeof sheet.title!=='string' ||
-      new Set(sheet.ids).size!==sheet.ids.length || !sheet.ids.every(id=>byId.get(id)?.choices||id===rpcQ?.id)) return null;
+      new Set(sheet.ids).size!==sheet.ids.length || !sheet.ids.every(id=>byId.get(id)?.choices||id===rpcQ?.id||retiredPeer(id))) return null;
     if(!Number.isInteger(sheet.index)||sheet.index<0||sheet.index>=sheet.ids.length) sheet.index=0;
+    const before=sheet.ids;
+    sheet.ids=before.filter(id=>!retiredPeer(id));
+    if(!sheet.ids.length) return null;
+    if(sheet.ids.length!==before.length){
+      sheet.omitted=before.length-sheet.ids.length;
+      sheet.index=Math.min(sheet.ids.length-1,before.slice(0,sheet.index).filter(id=>byId.has(id)).length);
+    }
     sheet.picks=Object.fromEntries(sheet.ids.filter(id=>isChoice(id,sheet.picks?.[id])).map(id=>[id,sheet.picks[id]]));
     sheet.flags=Array.isArray(sheet.flags)?sheet.flags.filter(id=>sheet.ids.includes(id)):[];
     sheet.text=typeof sheet.text==='string'?sheet.text:'';
@@ -165,7 +172,7 @@ const examRoom=(()=>{
     pending=null;
     const list=visibleChoices(), fav=bookmarked(), mistakes=wrong();
     show('闭卷自测',`${draft?`<div class="resumeBox"><div><strong>${esc(draft.title)}</strong>
-      <small>已作答 ${answered(draft)} / ${draft.ids.length} · 保留了原题序和标记</small></div>
+      <small>已作答 ${answered(draft)} / ${draft.ids.length} · ${draft.omitted?'已跳过 '+Number(draft.omitted)+' 道下架题':'保留了原题序和标记'}</small></div>
       <button class="studyPrimary" data-test="resume">继续作答 ${icon('arrow')}</button></div>`:''}
       ${report?`<button class="lastReport" data-test="report">${icon('file')} 查看上次结果 · ${esc(report.title)} ${icon('arrow')}</button>`:''}
       ${poolControls()}
@@ -174,7 +181,7 @@ const examRoom=(()=>{
         <b>开始模拟 ${icon('arrow')}</b></button>`:''}
       <div class="examMenu">
       ${entry('quick','随机 10 题','从上方勾选的题库抽取',1,'flash')}
-      ${rpcQ?entry('peer','同学补充卷 · 44 题','固定用补充题，每篇随机抽 2 题',1,'book'):''}
+      ${rpcQ?entry('peer','同学补充卷 · 44 题','从 88 道精选补充题中每篇随机抽 2 题',1,'book'):''}
       ${entry('range','当前范围',`沿用当前篇目和筛选 · ${list.length} 道单选`,list.length,'layers')}
       ${entry('wrong','错题重练',`上次答错 · ${mistakes.length} 道单选`,mistakes.length,'repeat')}
       ${entry('saved','收藏重练',`全课收藏 · ${fav.length} 道单选`,fav.length,'bookmark')}
@@ -391,7 +398,7 @@ const examRoom=(()=>{
     const tabs={all:`全部 ${ids.length}`,incorrect:`答错 ${nwrong}`,blank:`未答 ${pending.length-nwrong}`,
       flag:'标记 '+ids.filter(id=>report.flags.includes(id)).length};
     const rpc=rpcQ&&report.ids.includes(rpcQ.id);
-    show(report.title+' · 复盘',`${ids.length?`<div class="gradeLine">
+    show(report.title+' · 复盘',`${report.omitted?`<p class="studyHint">旧卷中有 ${Number(report.omitted)} 道题已下架，下方仅统计保留题。</p>`:''}${ids.length?`<div class="gradeLine">
       <div><b>${ncorrect}<small> / ${ids.length}</small></b><span>单选答对</span></div>
       <div><b>${nwrong}</b><span>答错</span></div><div><b>${pending.length-nwrong}</b><span>未答</span></div>
       </div>`:''}

@@ -72,84 +72,24 @@
   "page": 18,
   "related": [
     "22-s291",
-    "22-s292",
-    "22-s294",
-    "22-s298",
-    "22-s588",
-    "22-s589",
-    "22-s590"
+    "22-s293",
+    "22-s595",
+    "22-s596"
   ],
   "questions": [
-    {
-      "id": "22-s288",
-      "topic": "22-k01",
-      "page": 1,
-      "stem": "CloudMatrix384 集成了多少颗昇腾 910 NPU？",
-      "options": [
-        "768",
-        "384",
-        "192",
-        "256"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "It integrates ",
-        "384 Ascend 910",
-        " NPUs, 192 Kunpeng CPUs, and other hardware components into a unified supernode, interconnected via an ultra-high-bandwidth, low-latency Unified Bus (UB) network."
-      ]
-    },
-    {
-      "id": "22-s289",
-      "topic": "22-k01",
-      "page": 1,
-      "stem": "超节点内配备多少颗鲲鹏 CPU？",
-      "options": [
-        "512",
-        "384",
-        "192",
-        "96"
-      ],
-      "answer": "C",
-      "why": "",
-      "evidence": [
-        "It integrates 384 Ascend 910 NPUs, ",
-        "192 Kunpeng",
-        " CPUs, and other hardware components into a unified supernode, interconnected via an ultra-high-bandwidth, low-latency Unified Bus (UB) network."
-      ]
-    },
-    {
-      "id": "22-s290",
-      "topic": "22-k01",
-      "page": 1,
-      "stem": "超节点内采用哪种互联？",
-      "options": [
-        "NVLink",
-        "仅 PCIe 树",
-        "传统 SATA",
-        "统一总线 UB"
-      ],
-      "answer": "D",
-      "why": "",
-      "evidence": [
-        "It integrates 384 Ascend 910 NPUs, 192 Kunpeng CPUs, and other hardware components into a unified supernode, interconnected via an ultra-high-bandwidth, low-latency ",
-        "Unified Bus (UB)",
-        " network."
-      ]
-    },
     {
       "id": "22-s291",
       "topic": "22-k01",
       "page": 1,
-      "stem": "UB 支持哪种直接通信模式？",
+      "stem": "CloudMatrix384 中，统一总线 UB 让超节点内的设备能够直接进行何种通信？",
       "options": [
-        "只允许 CPU 访问 NPU",
-        "仅根节点转发",
+        "只允许 CPU 访问本地 NPU",
+        "所有流量只经根节点转发",
         "仅相邻节点单向通信",
         "全互联通信"
       ],
       "answer": "D",
-      "why": "",
+      "why": "UB 支持设备间直接全互联通信，使数据可按路由结果发往不同专家。逻辑全互联不等于每轮都要给每个设备发数据。",
       "evidence": [
         "Unlike conventional hierarchical designs, this architecture enables ",
         "direct all-to-all",
@@ -157,37 +97,18 @@
       ]
     },
     {
-      "id": "22-s292",
-      "topic": "22-k02",
-      "page": 1,
-      "stem": "CloudMatrix-Infer 将哪三种资源分别扩展？",
-      "options": [
-        "梯度、权重和优化器",
-        "分词、训练和标注",
-        "预填充、解码和缓存",
-        "检索、排序和评估"
-      ],
-      "answer": "C",
-      "why": "",
-      "evidence": [
-        "First, we design a peer-to-peer serving architecture that ",
-        "disaggregates prefill",
-        ", decode, and caching into independently scalable resource pools. Unlike existing KV cachecentric architectures, this design enables high-bandwidth, uniform access to cached data via the UB network, thus reducing data locality constraints, simplifying task scheduling, and improving cache efficiency."
-      ]
-    },
-    {
       "id": "22-s293",
       "topic": "22-k03",
       "page": 20,
-      "stem": "MoE 解码中全互联通信的数据形状为何动态变化？",
+      "stem": "MoE 解码时，即使设备数量和模型权重保持不变，为什么专家间通信的数据形状仍会逐轮变化？",
       "options": [
-        "权重精度不断变化",
+        "专家权重每轮重新训练",
         "各专家每轮分到的 token 数不同",
-        "总线拓扑每轮重建",
-        "NPU 数量每轮翻倍"
+        "每层隐藏维度随请求改变",
+        "每轮都重新建立物理拓扑"
       ],
       "answer": "B",
-      "why": "",
+      "why": "路由器根据当前 token 选择专家，每个专家接收的 token 数会变化，发送和接收缓冲区的有效长度也随之变化。",
       "evidence": [
         "(2) Dynamic Shapes: Data shapes for all-to-all communication are dynamic because the ",
         "number of tokens assigned",
@@ -195,284 +116,18 @@
       ]
     },
     {
-      "id": "22-s294",
-      "topic": "22-k03",
-      "page": 1,
-      "stem": "专家并行用 UB 加速哪两个操作？",
-      "options": [
-        "梯度裁剪与反传",
-        "索引与检索",
-        "分词与文本清理",
-        "token 分发与专家输出合并"
-      ],
-      "answer": "D",
-      "why": "",
-      "evidence": [
-        "Second, we design a large-scale expert parallelism (EP) strategy that leverages the UB network to achieve efficient ",
-        "token dispatch",
-        " and expert output combination."
-      ]
-    },
-    {
-      "id": "22-s295",
-      "topic": "22-k03",
-      "page": 1,
-      "stem": "EP320 示例中一个 NPU die 承载多少个专家？",
-      "options": [
-        "2",
-        "1",
-        "8",
-        "32"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "This strategy supports a very large EP degree, e.g., ",
-        "EP320",
-        ", enabling each NPU die to host exactly one expert, thus achieving low decode latency. Finally, we propose a set of hardware-aware optimizations tailored to CloudMatrix384, including highly-optimized operators, microbatch-based pipelining, and INT8 quantization, to enhance execution efficiency and resource utilization."
-      ]
-    },
-    {
-      "id": "22-s296",
-      "topic": "22-k03",
-      "page": 1,
-      "stem": "硬件感知优化采用哪种量化？",
-      "options": [
-        "INT2",
-        "INT8",
-        "FP64",
-        "INT4"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "Finally, we propose a set of hardware-aware optimizations tailored to CloudMatrix384, including highly-optimized operators, microbatch-based pipelining, and ",
-        "INT8 quantization",
-        ", to enhance execution efficiency and resource utilization."
-      ]
-    },
-    {
-      "id": "22-s297",
-      "topic": "22-k04",
-      "page": 18,
-      "stem": "跨节点缓存池化简化了哪类调度？",
-      "options": [
-        "磁盘寻道调度",
-        "感知数据亲和性的调度",
-        "编译器指令排序",
-        "操作系统进程抢占"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "Second, it eliminates the need for complex, ",
-        "affinity-aware scheduling",
-        " mechanisms, thereby reducing architectural complexity and easing system maintenance."
-      ]
-    },
-    {
-      "id": "22-s298",
-      "topic": "22-k04",
-      "page": 18,
-      "stem": "统一弹性缓存汇集了哪些节点的 DRAM？",
-      "options": [
-        "仅预填充节点",
-        "预填充和解码节点",
-        "仅外部存储节点",
-        "仅解码节点"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "Third, by ",
-        "pooling DRAM",
-        " resources across prefill and decode nodes, the system forms a unified, elastic caching substrate that enhances memory utilization, increases cache hit rates, and offers greater resilience under skewed or bursty workloads."
-      ]
-    },
-    {
-      "id": "22-s299",
-      "topic": "22-k05",
-      "page": 1,
-      "stem": "论文报告的单 NPU 预填充吞吐是多少？",
-      "options": [
-        "384 token/s",
-        "6688 token/s",
-        "320 token/s",
-        "1943 token/s"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "CloudMatrix-Infer delivers a prefill throughput of ",
-        "6,688 tokens/s",
-        " per NPU, and a decode throughput of 1,943 tokens/s per NPU (at <50 ms TPOT). These results correspond to compute efficiencies of 4.45 tokens/s/TFLOPS for prefill and 1.29 tokens/s/TFLOPS for decode, both exceeding published results for SGLang on NVIDIA H100 and DeepSeek on NVIDIA H800."
-      ]
-    },
-    {
-      "id": "22-s300",
-      "topic": "22-k05",
-      "page": 1,
-      "stem": "在 TPOT 小于 50 毫秒时报告的单 NPU 解码吞吐是多少？",
-      "options": [
-        "1943 token/s",
-        "910 token/s",
-        "6688 token/s",
-        "320 token/s"
-      ],
-      "answer": "A",
-      "why": "",
-      "evidence": [
-        "CloudMatrix-Infer delivers a prefill throughput of 6,688 tokens/s per NPU, and a decode throughput of ",
-        "1,943 tokens/s",
-        " per NPU (at <50 ms TPOT). These results correspond to compute efficiencies of 4.45 tokens/s/TFLOPS for prefill and 1.29 tokens/s/TFLOPS for decode, both exceeding published results for SGLang on NVIDIA H100 and DeepSeek on NVIDIA H800."
-      ]
-    },
-    {
-      "id": "22-s588",
-      "topic": "22-k01",
-      "page": 1,
-      "stem": "原文给出的 NPU 数与 CPU 数之比是多少？",
-      "options": [
-        "4 比 1",
-        "1 比 1",
-        "1 比 2",
-        "2 比 1"
-      ],
-      "answer": "D",
-      "why": "384 比 192 可约成 2 比 1。",
-      "evidence": [
-        "It integrates ",
-        "384 Ascend 910",
-        " NPUs, 192 Kunpeng CPUs, and other hardware components into a unified supernode, interconnected via an ultra-high-bandwidth, low-latency Unified Bus (UB) network."
-      ]
-    },
-    {
-      "id": "22-s589",
-      "topic": "22-k05",
-      "page": 16,
-      "stem": "用户提交提示后等到首个输出所经历的时间用什么表示？",
-      "options": [
-        "UB",
-        "TTFT",
-        "EP",
-        "TPOT"
-      ],
-      "answer": "B",
-      "why": "TTFT 衡量从提交到首个词元出现的等待。",
-      "evidence": [
-        "As a result, it minimizes redundant prefill computation, significantly lowers ",
-        "time-to-first-token",
-        " (TTFT), and scales efficiently to long-context workloads without exhausting limited NPU memory."
-      ]
-    },
-    {
-      "id": "22-s590",
-      "topic": "22-k05",
-      "page": 1,
-      "stem": "若稳定解码每个后续 token 恰用 40 毫秒，生成 25 个后续 token 约需多久？",
-      "options": [
-        "1 秒",
-        "40 秒",
-        "0.1 秒",
-        "25 秒"
-      ],
-      "answer": "A",
-      "why": "25×40 毫秒＝1000 毫秒，不含首词等待。",
-      "evidence": [
-        "CloudMatrix-Infer delivers a prefill throughput of 6,688 tokens/s per NPU, and a decode throughput of ",
-        "1,943 tokens/s",
-        " per NPU (at <50 ms TPOT). These results correspond to compute efficiencies of 4.45 tokens/s/TFLOPS for prefill and 1.29 tokens/s/TFLOPS for decode, both exceeding published results for SGLang on NVIDIA H100 and DeepSeek on NVIDIA H800."
-      ]
-    },
-    {
-      "id": "22-s591",
-      "topic": "22-k05",
-      "page": 1,
-      "stem": "论文把预填充吞吐按算力归一化后报告多少 token/s/TFLOPS？",
-      "options": [
-        "4.45",
-        "1943",
-        "6688",
-        "1.29"
-      ],
-      "answer": "A",
-      "why": "归一化数值与单 NPU 原始吞吐的单位不同。",
-      "evidence": [
-        "These results correspond to compute efficiencies of ",
-        "4.45 tokens/s/TFLOPS",
-        " for prefill and 1.29 tokens/s/TFLOPS for decode, both exceeding published results for SGLang on NVIDIA H100 and DeepSeek on NVIDIA H800."
-      ]
-    },
-    {
-      "id": "22-s592",
-      "topic": "22-k05",
-      "page": 1,
-      "stem": "论文中 1.29 token/s/TFLOPS 对应哪个阶段？",
-      "options": [
-        "词表构建",
-        "解码",
-        "模型训练",
-        "预填充"
-      ],
-      "answer": "B",
-      "why": "同一段把预填充和解码的归一化效率分别列出。",
-      "evidence": [
-        "These results correspond to compute efficiencies of 4.45 tokens/s/TFLOPS for prefill and ",
-        "1.29 tokens/s/TFLOPS",
-        " for decode, both exceeding published results for SGLang on NVIDIA H100 and DeepSeek on NVIDIA H800."
-      ]
-    },
-    {
-      "id": "22-s593",
-      "topic": "22-k03",
-      "page": 1,
-      "stem": "将大批次拆小以便不同工作重叠执行，对应什么？",
-      "options": [
-        "关闭所有并行",
-        "删除专家层",
-        "顺序单线程解码",
-        "微批流水"
-      ],
-      "answer": "D",
-      "why": "把工作拆成可衔接的小批次，有机会减少等待。",
-      "evidence": [
-        "Finally, we propose a set of hardware-aware optimizations tailored to CloudMatrix384, including highly-optimized operators, ",
-        "microbatch-based pipelining",
-        ", and INT8 quantization, to enhance execution efficiency and resource utilization."
-      ]
-    },
-    {
-      "id": "22-s594",
-      "topic": "22-k03",
-      "page": 20,
-      "stem": "每轮各专家 token 数不同会引入哪项额外成本？",
-      "options": [
-        "固定词表扩张",
-        "替换物理芯片",
-        "重新训练专家",
-        "动态内存分配"
-      ],
-      "answer": "D",
-      "why": "通信形状随路由变化，相关缓冲区难以完全静态安排。",
-      "evidence": [
-        "This dynamism reduces execution efficiency due to the need for ",
-        "dynamic memory allocation",
-        " and frequent CPU-NPU synchronization. (3) Sequential Dependencies: The sequential execution nature of the MoE computation creates dependencies between steps, reducing resource utilization and throughput."
-      ]
-    },
-    {
       "id": "22-s595",
       "topic": "22-k03",
       "page": 20,
-      "stem": "动态形状除了分配内存外还容易增加什么？",
+      "stem": "CloudMatrix-Infer 中，动态通信形状除了引入内存分配开销，还容易增加哪项运行时开销？",
       "options": [
         "CPU 与 NPU 同步",
-        "固定精度位数",
-        "专家参数总量",
-        "物理链路数量"
+        "专家权重的重新训练",
+        "模型参数的磁盘持久化",
+        "预填充提示词的重新分词"
       ],
       "answer": "A",
-      "why": "控制端和执行端要频繁协调实际数据形状。",
+      "why": "控制端要获知实际形状才能安排后续工作，可能频繁等待设备返回信息。这里的成本来自控制与执行之间的协调。",
       "evidence": [
         "This dynamism reduces execution efficiency due to the need for dynamic memory allocation and ",
         "frequent CPU-NPU synchronization",
@@ -483,95 +138,19 @@
       "id": "22-s596",
       "topic": "22-k02",
       "page": 18,
-      "stem": "长提示请求猛增而解码需求稳定，分离架构支持怎样调配？",
+      "stem": "长提示请求猛增，但生成阶段需求稳定。采用 PDC 分离架构时，优先怎样调整资源？",
       "options": [
         "单独扩充预填充资源",
         "强制两个阶段等量扩容",
-        "禁用所有解码",
-        "减少全部缓存"
+        "只增加解码资源",
+        "只减少专家副本数"
       ],
       "answer": "A",
-      "why": "预填充和解码部署于不同资源组，可分别调整。",
+      "why": "长提示首先增加预填充的工作量。分离部署允许独立扩充这一阶段，避免同时增加暂时用不到的解码资源。",
       "evidence": [
         "Aligned with prior work [41, 47, 48, 57], CloudMatrix-Infer adopts the strategy of disaggregating the ",
         "prefill and decode phases across",
         " distinct NPU groups."
-      ]
-    },
-    {
-      "id": "22-s597",
-      "topic": "22-k04",
-      "page": 18,
-      "stem": "汇集不同节点的 DRAM 有助于改善什么？",
-      "options": [
-        "改变模型层数",
-        "缓存利用率和命中率",
-        "扩大词元字典",
-        "减少物理 CPU 数"
-      ],
-      "answer": "B",
-      "why": "共享池能把空闲容量提供给需求较高的节点。",
-      "evidence": [
-        "Third, by pooling DRAM resources across prefill and decode nodes, the system forms a unified, ",
-        "elastic caching substrate",
-        " that enhances memory utilization, increases cache hit rates, and offers greater resilience under skewed or bursty workloads."
-      ]
-    },
-    {
-      "id": "22-s598",
-      "topic": "22-k03",
-      "page": 1,
-      "stem": "专家计算前要把 token 送到所选设备，对应哪个操作？",
-      "options": [
-        "combine",
-        "rollback",
-        "checkpoint",
-        "dispatch"
-      ],
-      "answer": "D",
-      "why": "dispatch 负责分发，combine 负责合并返回结果。",
-      "evidence": [
-        "Second, we design a large-scale expert parallelism (EP) strategy that leverages the UB network to achieve efficient ",
-        "token dispatch",
-        " and expert output combination."
-      ]
-    },
-    {
-      "id": "22-s599",
-      "topic": "22-k03",
-      "page": 1,
-      "stem": "示例中若每个 NPU die 恰放一个专家，放置 320 个不同专家需多少个这样的 die？",
-      "options": [
-        "640",
-        "320",
-        "80",
-        "160"
-      ],
-      "answer": "B",
-      "why": "按一对一放置计算，die 的计数不能直接等同整机数量。",
-      "evidence": [
-        "This strategy supports a very large EP degree, e.g., ",
-        "EP320",
-        ", enabling each NPU die to host exactly one expert, thus achieving low decode latency. Finally, we propose a set of hardware-aware optimizations tailored to CloudMatrix384, including highly-optimized operators, microbatch-based pipelining, and INT8 quantization, to enhance execution efficiency and resource utilization."
-      ]
-    },
-    {
-      "id": "22-s600",
-      "topic": "22-k05",
-      "page": 1,
-      "stem": "按论文所报每颗 NPU 每秒处理 6688 个输入 token 计算，持续预填充 2 秒理论上能处理多少个？",
-      "options": [
-        "3886",
-        "1943",
-        "13376",
-        "6688"
-      ],
-      "answer": "C",
-      "why": "6688×2＝13376，假设速率稳定，不代表任意在线请求的实测结果。",
-      "evidence": [
-        "CloudMatrix-Infer delivers a prefill throughput of ",
-        "6,688 tokens/s",
-        " per NPU, and a decode throughput of 1,943 tokens/s per NPU (at <50 ms TPOT). These results correspond to compute efficiencies of 4.45 tokens/s/TFLOPS for prefill and 1.29 tokens/s/TFLOPS for decode, both exceeding published results for SGLang on NVIDIA H100 and DeepSeek on NVIDIA H800."
       ]
     }
   ]

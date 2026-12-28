@@ -108,7 +108,7 @@
 
 </details>
 
-对照练习　[补214](#16-s214) · [补216](#16-s216) · [补219](#16-s219) · [补221](#16-s221) · [补510](#16-s510) · [补511](#16-s511) · [补512](#16-s512)
+对照练习　[补214](#16-s214) · [补215](#16-s215) · [补515](#16-s515) · [补517](#16-s517)
 
 <a id="quiz"></a>
 
@@ -240,103 +240,23 @@ MIG 最多划分 7 个实例，分配各自的计算及内存系统资源。D �
 
 ## 同学补充题
 
-按知识点分组。补 001–300 为基础题，补 301–600 为应用与细节题。英文摘录标出查证线索，计算题中的假设数据仅用于练习。
+精选 2 道基础题、2 道应用题，按知识点分组。沿用原编号，跳号处为略去的题。先看中文解析，再用英文摘录核对依据。
 
 ### 1. 计算单元变快，为什么还要改缓存和显存？　[回看原理](#16-k01)
 
-<a id="16-s210"></a>
-
-**补210　A100 属于哪一代架构？**
-
-- A. Ampere
-- B. Volta
-- C. Pascal
-- D. Tesla
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**
-
-<p lang="en">The NVIDIA <strong>Ampere architecture</strong>-based A100 GPU brings recordsetting scale and novel capabilities to these workloads. The A100 GPU is 54 billion transistors built on TSMC’s 7-nm process.</p>
-
-[原文第 1 页](../markdown/16-NVIDIA-A100.md#p1) · [回看原理](#16-k01) · [返回本题](#16-s210)
-
-</details>
-
-<a id="16-s211"></a>
-
-**补211　文中 A100 使用什么制造工艺？**
-
-- A. 三星 28 nm
-- B. 台积电 7 nm
-- C. 台积电 16 nm
-- D. 台积电 5 nm
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**
-
-<p lang="en">The A100 GPU is 54 billion transistors built on TSMC’s <strong>7-nm process</strong>. It has 108 streaming microprocessors (SMs) with 6912 CUDA cores, 40 MB of L2 cache, 600 GB/s of NVIDIA NVLink interconnect bandwidth, and 1.6 TB/s of HBM2 memory bandwidth.</p>
-
-[原文第 1 页](../markdown/16-NVIDIA-A100.md#p1) · [回看原理](#16-k01) · [返回本题](#16-s211)
-
-</details>
-
-<a id="16-s212"></a>
-
-**补212　论文介绍的 A100 有多少个 SM？**
-
-- A. 64
-- B. 80
-- C. 108
-- D. 128
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**
-
-<p lang="en">It has <strong>108 streaming</strong> microprocessors (SMs) with 6912 CUDA cores, 40 MB of L2 cache, 600 GB/s of NVIDIA NVLink interconnect bandwidth, and 1.6 TB/s of HBM2 memory bandwidth.</p>
-
-[原文第 1 页](../markdown/16-NVIDIA-A100.md#p1) · [回看原理](#16-k01) · [返回本题](#16-s212)
-
-</details>
-
-<a id="16-s213"></a>
-
-**补213　每颗文中所述 A100 含多少 CUDA 核心？**
-
-- A. 2048
-- B. 4096
-- C. 16384
-- D. 6912
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**
-
-<p lang="en">It has 108 streaming microprocessors (SMs) with <strong>6912 CUDA</strong> cores, 40 MB of L2 cache, 600 GB/s of NVIDIA NVLink interconnect bandwidth, and 1.6 TB/s of HBM2 memory bandwidth.</p>
-
-[原文第 1 页](../markdown/16-NVIDIA-A100.md#p1) · [回看原理](#16-k01) · [返回本题](#16-s213)
-
-</details>
-
 <a id="16-s214"></a>
 
-**补214　A100 张量核心增加了哪组数据类型支持？**
+**补214 · 基础　与上一代相比，A100 的第三代 Tensor Core 新增支持哪组数据类型？**
 
-- A. 仅 FP16
-- B. 仅 FP8
+- A. FP16、FP8、INT8
+- B. BF16、FP8、TF32
 - C. BF16、TF32、FP64
-- D. 仅 INT8 和 INT4
+- D. INT8、INT4、FP8
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 C**
+**答案 C**　论文列出 BF16、TF32 和 FP64。关注的是 Tensor Core 新支持的格式，不能混同于整张 GPU 原本支持的运算。
 
 <p lang="en">Inside the A100 SM are new third-generation tensor cores with support for fine-grain sparsity and new BFloat16 (BF16), <strong>TensorFloat-32</strong> (TF32), and FP64 datatypes.</p>
 
@@ -346,17 +266,17 @@ MIG 最多划分 7 个实例，分配各自的计算及内存系统资源。D �
 
 <a id="16-s215"></a>
 
-**补215　A100 张量核心支持哪种粒度的结构化稀疏？**
+**补215 · 基础　A100 论文强调 Tensor Core 支持哪一粒度的稀疏计算？**
 
 - A. 细粒度稀疏
 - B. 仅整层跳过
 - C. 仅整行删除
-- D. 仅全矩阵为零
+- D. 仅整列删除
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 A**　原文强调细粒度稀疏。只有满足硬件支持的稀疏条件，才可按相应的稀疏吞吐量来估计性能。
+**答案 A**　细粒度稀疏允许跳过符合硬件模式的零值运算。稀疏峰值只适用于满足条件的输入。
 
 <p lang="en">Inside the A100 SM are new third-generation tensor cores with support for <strong>fine-grain sparsity</strong> and new BFloat16 (BF16), TensorFloat-32 (TF32), and FP64 datatypes.</p>
 
@@ -364,139 +284,19 @@ MIG 最多划分 7 个实例，分配各自的计算及内存系统资源。D �
 
 </details>
 
-<a id="16-s217"></a>
-
-**补217　文中 A100 的 L2 缓存容量是多少？**
-
-- A. 4 MB
-- B. 40 MB
-- C. 80 MB
-- D. 16 MB
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**
-
-<p lang="en">It has 108 streaming microprocessors (SMs) with 6912 CUDA cores, <strong>40 MB of L2</strong> cache, 600 GB/s of NVIDIA NVLink interconnect bandwidth, and 1.6 TB/s of HBM2 memory bandwidth.</p>
-
-[原文第 1 页](../markdown/16-NVIDIA-A100.md#p1) · [回看原理](#16-k01) · [返回本题](#16-s217)
-
-</details>
-
-<a id="16-s218"></a>
-
-**补218　L2 为提高带宽并降低延迟分成几个分区？**
-
-- A. 2
-- B. 4
-- C. 8
-- D. 16
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**
-
-<p lang="en">The L2 cache is <strong>divided into two partitions</strong> to enable higher bandwidth and lower latency memory access (Figure 6). Each L2 partition localizes and caches data for memory accesses from SMs directly connected to the partition.</p>
-
-[原文第 3 页](../markdown/16-NVIDIA-A100.md#p3) · [回看原理](#16-k01) · [返回本题](#16-s218)
-
-</details>
-
-<a id="16-s219"></a>
-
-**补219　按文中首页的近似值，A100 的 HBM2 带宽是多少？**
-
-- A. 600 GB/s
-- B. 100 GB/s
-- C. 16 TB/s
-- D. 1.6 TB/s
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**
-
-<p lang="en">It has 108 streaming microprocessors (SMs) with 6912 CUDA cores, 40 MB of L2 cache, 600 GB/s of NVIDIA NVLink interconnect bandwidth, and <strong>1.6 TB/s</strong> of HBM2 memory bandwidth.</p>
-
-[原文第 1 页](../markdown/16-NVIDIA-A100.md#p1) · [回看原理](#16-k01) · [返回本题](#16-s219)
-
-</details>
-
-<a id="16-s510"></a>
-
-**补510　该 A100 芯片约有多少晶体管？**
-
-- A. 54 亿
-- B. 5400 亿
-- C. 540 亿
-- D. 5.4 亿
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**　54 billion 对应 540 亿。
-
-<p lang="en">The A100 GPU is <strong>54 billion transistors</strong> built on TSMC’s 7-nm process. It has 108 streaming microprocessors (SMs) with 6912 CUDA cores, 40 MB of L2 cache, 600 GB/s of NVIDIA NVLink interconnect bandwidth, and 1.6 TB/s of HBM2 memory bandwidth.</p>
-
-[原文第 1 页](../markdown/16-NVIDIA-A100.md#p1) · [回看原理](#16-k01) · [返回本题](#16-s510)
-
-</details>
-
-<a id="16-s511"></a>
-
-**补511　按论文给出的活跃 SM 与 CUDA 核总数，平均每 SM 有多少 CUDA 核？**
-
-- A. 64
-- B. 108
-- C. 32
-- D. 128
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**　6912 除以 108 等于 64。
-
-<p lang="en">It has 108 streaming microprocessors (SMs) with <strong>6912 CUDA cores</strong>, 40 MB of L2 cache, 600 GB/s of NVIDIA NVLink interconnect bandwidth, and 1.6 TB/s of HBM2 memory bandwidth.</p>
-
-[原文第 1 页](../markdown/16-NVIDIA-A100.md#p1) · [回看原理](#16-k01) · [返回本题](#16-s511)
-
-</details>
-
-<a id="16-s514"></a>
-
-**补514　A100 张量核心重新组织后的工作粒度是多少线程？**
-
-- A. 8
-- B. 32
-- C. 64
-- D. 128
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**　文中将其与 V100 的 8 线程粒度对比。
-
-<p lang="en">In A100, the tensor cores were reorganized and enhanced to <strong>work at 32-thread granularity</strong>. This reduces the number of times data needs to be loaded and reduces SMEM bandwidth by half.</p>
-
-[原文第 3 页](../markdown/16-NVIDIA-A100.md#p3) · [回看原理](#16-k01) · [返回本题](#16-s514)
-
-</details>
-
 <a id="16-s515"></a>
 
-**补515　按论文的张量数据加载比较，共享内存带宽需求约降到多少？**
+**补515 · 应用　A100 将张量核心的工作粒度调整为 32 线程后，论文所比较的共享内存带宽需求约变为原来的多少？**
 
-- A. 零
-- B. 原先一半
-- C. 四倍
+- A. 四分之一
+- B. 一半
+- C. 保持不变
 - D. 两倍
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 B**　减少重复加载使所需带宽下降，此处说的是需求。
+**答案 B**　重新组织数据加载减少了重复读取，使所需带宽约减半。这里衡量的是需求，硬件峰值带宽没有因此减半。
 
 <p lang="en">This reduces the number of times data needs to be loaded and <strong>reduces SMEM bandwidth by half</strong>. Data transfer efficiency from the memory system was also improved.</p>
 
@@ -504,267 +304,23 @@ MIG 最多划分 7 个实例，分配各自的计算及内存系统资源。D �
 
 </details>
 
-<a id="16-s516"></a>
-
-**补516　数据压缩收益最依赖什么？**
-
-- A. 线程启动顺序
-- B. 数据是否具有可压缩模式
-- C. 文件名长度
-- D. CPU 型号
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**　压缩只在适合的数据模式下带来明显收益。
-
-<p lang="en">A100 Compute Data Compression To boost DRAM bandwidth and L2 capacity, A100 implements a data-compression feature for sparsity and <strong>other compressible data patterns</strong>.</p>
-
-[原文第 4 页](../markdown/16-NVIDIA-A100.md#p4) · [回看原理](#16-k01) · [返回本题](#16-s516)
-
-</details>
-
 <a id="16-s517"></a>
 
-**补517　如何让硬件知道哪些缓冲区可尝试压缩？**
+**补517 · 应用　A100 的数据压缩机制中，软件怎样指定哪些缓冲区可尝试压缩？**
 
-- A. 更改 GPU 时钟
+- A. 选择更小的线程块
 - B. 通过 API 标记
-- C. 删掉 L2
-- D. 重启操作系统
+- C. 切换 NVLink 路由
+- D. 改变 MIG 实例数量
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 B**　先标记候选区域，硬件再检查数据特征。
+**答案 B**　程序用 CUDA API 标记候选缓冲区。硬件在 L2 中检查实际写入的数据，标记并不保证一定可压缩。
 
 <p lang="en">Compression is initiated by marking buffers available for compressibility using <strong>new APIs in CUDA 11</strong>. Data written to these buffers is examined inside the L2 by the hardware.</p>
 
 [原文第 4 页](../markdown/16-NVIDIA-A100.md#p4) · [回看原理](#16-k01) · [返回本题](#16-s517)
-
-</details>
-
-<a id="16-s518"></a>
-
-**补518　压缩硬件在哪里检查写入的数据？**
-
-- A. L2 内
-- B. CPU 指令缓存
-- C. 主机文件系统
-- D. PCIe 驱动日志
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**　该特性位于缓存与内存数据路径中。
-
-<p lang="en">Data written to these buffers is <strong>examined inside the L2</strong> by the hardware. For specific data patterns that match the hardware algorithms, the data are compressed and written back to the L2.</p>
-
-[原文第 4 页](../markdown/16-NVIDIA-A100.md#p4) · [回看原理](#16-k01) · [返回本题](#16-s518)
-
-</details>
-
-<a id="16-s520"></a>
-
-**补520　按 1.6 TB/s 持续传输 1 毫秒，理想传输量约多少十进制 GB？**
-
-- A. 0.16
-- B. 160
-- C. 1.6
-- D. 16
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**　1600 GB/s 乘 0.001 秒得 1.6 GB。
-
-<p lang="en">It has 108 streaming microprocessors (SMs) with 6912 CUDA cores, 40 MB of L2 cache, 600 GB/s of NVIDIA NVLink interconnect bandwidth, and <strong>1.6 TB/s</strong> of HBM2 memory bandwidth.</p>
-
-[原文第 1 页](../markdown/16-NVIDIA-A100.md#p1) · [回看原理](#16-k01) · [返回本题](#16-s520)
-
-</details>
-
-### 2. 异步拷贝省了哪一步？　[回看原理](#16-k02)
-
-<a id="16-s216"></a>
-
-**补216　SM 为数据搬移引入了什么新机制？**
-
-- A. 同步磁盘拷贝
-- B. 强制 CPU 中转
-- C. 逐字节远程调用
-- D. 异步数据移动指令
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**
-
-<p lang="en">The SM also adds new <strong>asynchronous data movement instructions</strong> and barriers which work together to efficiently stream data in a programmer-friendly way.</p>
-
-[原文第 1 页](../markdown/16-NVIDIA-A100.md#p1) · [回看原理](#16-k02) · [返回本题](#16-s216)
-
-</details>
-
-<a id="16-s512"></a>
-
-**补512　A100 新异步指令能直接将全局内存数据送往哪里？**
-
-- A. 指令缓存
-- B. 主机文件
-- C. 网络交换机
-- D. 共享内存
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**　计算前把数据放进线程块可复用的位置。
-
-<p lang="en">In A100, a new <strong>asynchronous combined</strong> load-globalstore-shared instruction was added which transfers data directly into SMEM, bypassing the register file and increasing efficiency.</p>
-
-[原文第 3 页](../markdown/16-NVIDIA-A100.md#p3) · [回看原理](#16-k02) · [返回本题](#16-s512)
-
-</details>
-
-<a id="16-s513"></a>
-
-**补513　相比 V100 的中转路径，异步复制绕过什么？**
-
-- A. 目标共享内存
-- B. 计算指令
-- C. 寄存器文件
-- D. 所有地址转换
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**　直接进入共享内存可减少寄存器中转。
-
-<p lang="en">In A100, a new asynchronous combined load-globalstore-shared instruction was added which transfers data directly into SMEM, <strong>bypassing the register file</strong> and increasing efficiency.</p>
-
-[原文第 3 页](../markdown/16-NVIDIA-A100.md#p3) · [回看原理](#16-k02) · [返回本题](#16-s513)
-
-</details>
-
-### 3. 一项任务用多张卡，还是一张卡给多个任务用？　[回看原理](#16-k03)
-
-<a id="16-s220"></a>
-
-**补220　论文所列 A100 的 NVLink 总互联带宽是多少？**
-
-- A. 160 GB/s
-- B. 1.6 TB/s
-- C. 600 GB/s
-- D. 40 GB/s
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**
-
-<p lang="en">It has 108 streaming microprocessors (SMs) with 6912 CUDA cores, 40 MB of L2 cache, <strong>600 GB/s</strong> of NVIDIA NVLink interconnect bandwidth, and 1.6 TB/s of HBM2 memory bandwidth.</p>
-
-[原文第 1 页](../markdown/16-NVIDIA-A100.md#p1) · [回看原理](#16-k03) · [返回本题](#16-s220)
-
-</details>
-
-<a id="16-s221"></a>
-
-**补221　多实例机制最多把 A100 划成几个 GPU 实例？**
-
-- A. 7
-- B. 2
-- C. 16
-- D. 8
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**
-
-<p lang="en">The new MIG feature can partition each A100 into as many as <strong>seven GPU Instances</strong> for optimal utilization, effectively expanding access to every user and application.</p>
-
-[原文第 6 页](../markdown/16-NVIDIA-A100.md#p6) · [回看原理](#16-k03) · [返回本题](#16-s221)
-
-</details>
-
-<a id="16-s222"></a>
-
-**补222　多租户场景中实例化有何价值？**
-
-- A. 合并租户地址空间
-- B. 移除内存保护
-- C. 提供服务质量和故障隔离
-- D. 将所有任务强制串行
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**
-
-<p lang="en">Using this capability, MIG can partition available GPU compute resources to provide a defined quality of service (QoS) with <strong>fault isolation</strong> for different clients (such as VMs, containers, processes, and so on).</p>
-
-[原文第 6 页](../markdown/16-NVIDIA-A100.md#p6) · [回看原理](#16-k03) · [返回本题](#16-s222)
-
-</details>
-
-<a id="16-s519"></a>
-
-**补519　多块 A100 除直接互联外还可借助什么设备连接？**
-
-- A. CPU 页表
-- B. NVSwitch
-- C. 普通磁盘阵列
-- D. L1 控制器
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**　交换设备帮助构成多 GPU 互联。
-
-<p lang="en">It also has new elastic GPU capabilities including scaleout support with multi-instance GPU (MIG) virtualization, and scale-up support with a third-generation 50-Gb/s NVLink I/O interface connecting multiple A100s directly or through NVIDIA’s <strong>NVSwitch</strong>.</p>
-
-[原文第 1 页](../markdown/16-NVIDIA-A100.md#p1) · [回看原理](#16-k03) · [返回本题](#16-s519)
-
-</details>
-
-<a id="16-s521"></a>
-
-**补521　若每名用户独占一个 MIG 实例，一张文中 A100 能同时容纳 8 名这样的用户吗？**
-
-- A. 不能，最多 7 个实例
-- B. 能，最多 8 个
-- C. 能，最多 108 个
-- D. 能，数量无限
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**　一张卡的实例上限不能用核心数替代。
-
-<p lang="en">The new MIG feature can partition each A100 into as many as <strong>seven GPU Instances</strong> for optimal utilization, effectively expanding access to every user and application.</p>
-
-[原文第 6 页](../markdown/16-NVIDIA-A100.md#p6) · [回看原理](#16-k03) · [返回本题](#16-s521)
-
-</details>
-
-<a id="16-s522"></a>
-
-**补522　多租户希望一个实例故障对其他实例影响较小，应优先考虑什么？**
-
-- A. 数据压缩
-- B. TF32
-- C. MIG
-- D. 权重稀疏
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**　MIG 面向资源划分与隔离，其他选项主要改进计算或访存。
-
-<p lang="en">Using this capability, MIG can partition available GPU compute resources to provide a defined quality of service (QoS) with <strong>fault isolation</strong> for different clients (such as VMs, containers, processes, and so on).</p>
-
-[原文第 6 页](../markdown/16-NVIDIA-A100.md#p6) · [回看原理](#16-k03) · [返回本题](#16-s522)
 
 </details>
 

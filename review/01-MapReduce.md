@@ -109,7 +109,7 @@ Combiner 则在 Map 端提前汇总重复键，缩小发往 Reduce 的中间数�
 
 </details>
 
-对照练习　[补007](#01-s007) · [补008](#01-s008) · [补009](#01-s009) · [补012](#01-s012) · [补301](#01-s301) · [补302](#01-s302) · [补303](#01-s303)
+对照练习　[补007](#01-s007) · [补011](#01-s011) · [补308](#01-s308) · [补311](#01-s311)
 
 <a id="quiz"></a>
 
@@ -221,165 +221,23 @@ Reduce 的输入按中间键分组。原始切片是 Map 的输入。同一切�
 
 ## 同学补充题
 
-按知识点分组。补 001–300 为基础题，补 301–600 为应用与细节题。英文摘录标出查证线索，计算题中的假设数据仅用于练习。
-
-### 1. 怎样把词频统计拆给很多机器？　[回看原理](#01-k01)
-
-<a id="01-s001"></a>
-
-**补001　Map 函数对一个输入键值对产生什么？**
-
-- A. 一棵索引树
-- B. 单个全局计数
-- C. 一组中间键值对
-- D. 分区路由表
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**
-
-<p lang="en">Users specify a map function that processes a key/value pair to generate a set of <strong>intermediate key/value pairs</strong>, and a reduce function that merges all intermediate values associated with the same intermediate key.</p>
-
-[原文第 1 页](../markdown/01-MapReduce.md#p1) · [回看原理](#01-k01) · [返回本题](#01-s001)
-
-</details>
-
-<a id="01-s002"></a>
-
-**补002　Reduce 接收的值如何分组？**
-
-- A. 输入偏移相同
-- B. 记录长度相同
-- C. 中间键相同
-- D. 来自同一机器
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**
-
-<p lang="en">Users specify a map function that processes a key/value pair to generate a set of intermediate key/value pairs, and a reduce function that merges all intermediate values associated with the <strong>same intermediate key</strong>.</p>
-
-[原文第 1 页](../markdown/01-MapReduce.md#p1) · [回看原理](#01-k01) · [返回本题](#01-s002)
-
-</details>
-
-<a id="01-s003"></a>
-
-**补003　谁为闲置 worker 分配任务？**
-
-- A. 用户的 Reduce 函数
-- B. 上游 worker
-- C. 文件副本节点
-- D. master
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**
-
-<p lang="en">The master picks <strong>idle workers</strong> and assigns each one a map task or a reduce task. 3.</p>
-
-[原文第 4 页](../markdown/01-MapReduce.md#p4) · [回看原理](#01-k01) · [返回本题](#01-s003)
-
-</details>
-
-<a id="01-s307"></a>
-
-**补307　同一个词出现在三台机器的输入中，如何让它们参与同一次归约？**
-
-- A. 每行生成随机键
-- B. 按机器编号分组
-- C. 按文件名分组
-- D. 都以该词为中间键
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**　分组依据是中间键，机器位置不会把同一个键拆开。
-
-<p lang="en">Users specify a map function that processes a key/value pair to generate a set of intermediate key/value pairs, and a reduce function that merges all intermediate values associated with the <strong>same intermediate key</strong>.</p>
-
-[原文第 1 页](../markdown/01-MapReduce.md#p1) · [回看原理](#01-k01) · [返回本题](#01-s307)
-
-</details>
+精选 2 道基础题、2 道应用题，按知识点分组。沿用原编号，跳号处为略去的题。先看中文解析，再用英文摘录核对依据。
 
 ### 2. 中间结果如何找到彼此？　[回看原理](#01-k02)
 
-<a id="01-s004"></a>
-
-**补004　Map 输出在被拉取前写到哪里？**
-
-- A. 最终输出文件
-- B. 执行节点本地磁盘
-- C. 主节点内存
-- D. 共享数据库
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**
-
-<p lang="en">Periodically, the <strong>buffered pairs are written</strong> to local disk, partitioned into R regions by the partitioning function. The locations of these buffered pairs on the local disk are passed back to the master, who is responsible for forwarding these locations to the reduce workers.</p>
-
-[原文第 4 页](../markdown/01-MapReduce.md#p4) · [回看原理](#01-k02) · [返回本题](#01-s004)
-
-</details>
-
-<a id="01-s005"></a>
-
-**补005　Reduce worker 如何读取其他机器的中间数据？**
-
-- A. 共享地址空间
-- B. 远程过程调用
-- C. 只读本机文件
-- D. 向主节点索取全部数据
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**
-
-<p lang="en">When a reduce worker is notified by the master about these locations, it uses <strong>remote procedure calls</strong> to read the buffered data from the local disks of the map workers.</p>
-
-[原文第 4 页](../markdown/01-MapReduce.md#p4) · [回看原理](#01-k02) · [返回本题](#01-s005)
-
-</details>
-
-<a id="01-s006"></a>
-
-**补006　Reduce 端按什么排序以聚集相关记录？**
-
-- A. 输入文件名
-- B. 任务耗时
-- C. 中间键
-- D. worker 地址
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**
-
-<p lang="en">When a reduce worker has read all intermediate data, it <strong>sorts it by the intermediate keys</strong> so that all occurrences of the same key are grouped together.</p>
-
-[原文第 4 页](../markdown/01-MapReduce.md#p4) · [回看原理](#01-k02) · [返回本题](#01-s006)
-
-</details>
-
 <a id="01-s007"></a>
 
-**补007　默认分区函数如何选择 R 个分区之一？**
+**补007 · 基础　MapReduce 默认怎样把一个中间键分给 R 个 Reduce 分区？**
 
 - A. hash(key) mod R
 - B. 按输入行号取余
-- C. 按机器负载随机
-- D. 按值轮询
+- C. hash(value) mod R
+- D. 按 Map 任务号取余
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 A**
+**答案 A**　同一中间键的哈希值相同，取余后落到同一分区。用输入偏移或某条记录的值分区，可能拆散同键记录。
 
 <p lang="en">Reduce invocations are distributed by partitioning the intermediate key space into R pieces using a partitioning function (e.g., <strong>hash(key)</strong> mod R).</p>
 
@@ -387,99 +245,19 @@ Reduce 的输入按中间键分组。原始切片是 Map 的输入。同一切�
 
 </details>
 
-<a id="01-s013"></a>
-
-**补013　使用默认排序规则时，同一个 Reduce 分区处理的中间键按什么顺序排列？**
-
-- A. 输入顺序
-- B. 按键频次降序
-- C. 递增顺序
-- D. 随机顺序
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**　同一分区内按中间键递增处理。默认哈希分区只保证同键归到一起，按分区号拼接文件未必全局有序。
-
-<p lang="en">4.2 Ordering Guarantees We guarantee that within a given partition, the intermediate key/value pairs are processed in <strong>increasing key</strong> order.</p>
-
-[原文第 6 页](../markdown/01-MapReduce.md#p6) · [回看原理](#01-k02) · [返回本题](#01-s013)
-
-</details>
-
-<a id="01-s014"></a>
-
-**补014　正常完成时最终输出文件数由什么决定？**
-
-- A. Map 任务数 M
-- B. 键的种类数
-- C. worker 数
-- D. Reduce 任务数 R
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**
-
-<p lang="en">After successful completion, the output of the mapreduce execution is available in the <strong>R output files</strong> (one per reduce task, with file names as specified by the user).</p>
-
-[原文第 4 页](../markdown/01-MapReduce.md#p4) · [回看原理](#01-k02) · [返回本题](#01-s014)
-
-</details>
-
-<a id="01-s305"></a>
-
-**补305　若中间键哈希值为 23，R 为 5，默认落在哪个分区？**
-
-- A. 4
-- B. 5
-- C. 3
-- D. 2
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**　23 除以 5 余 3，分区从 0 编号。
-
-<p lang="en">Reduce invocations are distributed by partitioning the intermediate key space into R pieces using a partitioning function (e.g., <strong>hash(key)</strong> mod R).</p>
-
-[原文第 4 页](../markdown/01-MapReduce.md#p4) · [回看原理](#01-k02) · [返回本题](#01-s305)
-
-</details>
-
-<a id="01-s306"></a>
-
-**补306　20 个 Map、4 个 Reduce，正常完成后有多少个最终结果文件？**
-
-- A. 4
-- B. 24
-- C. 20
-- D. 80
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**　每个 Reduce 产生一份结果，Map 的中间文件不计入。
-
-<p lang="en">After successful completion, the output of the mapreduce execution is available in the <strong>R output files</strong> (one per reduce task, with file names as specified by the user).</p>
-
-[原文第 4 页](../markdown/01-MapReduce.md#p4) · [回看原理](#01-k02) · [返回本题](#01-s306)
-
-</details>
-
 <a id="01-s311"></a>
 
-**补311　默认哈希分区下，各分区内键递增，直接按分区号拼接会怎样？**
+**补311 · 应用　默认哈希分区下，各分区内部按键递增。按分区号直接拼接，能保证什么？**
 
-- A. 未必全局有序
-- B. 必然全局递减
-- C. 所有键变成相同值
-- D. 必然全局递增
+- A. 分区内仍有序，全局未必有序
+- B. 分区之间必然按键递减
+- C. 只有分区间有序，分区内无序
+- D. 分区内外都按键递增
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 A**　哈希桶编号不代表键的大小，分区内顺序只约束单个分区。
+**答案 A**　哈希桶编号不代表键的大小。某个小键完全可能排到编号更大的桶中。
 
 <p lang="en">4.2 Ordering Guarantees We guarantee that within a given partition, the intermediate key/value pairs are processed in <strong>increasing key</strong> order.</p>
 
@@ -487,223 +265,21 @@ Reduce 的输入按中间键分组。原始切片是 Map 的输入。同一切�
 
 </details>
 
-<a id="01-s314"></a>
-
-**补314　一个热门键占全部记录九成，只增加 R 能否自动均分该键？**
-
-- A. 不能，同键仍同分区
-- B. 能，自动按值切开
-- C. 能，按机器轮转
-- D. 能，默认随机分发
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**　键的哈希固定，同一键仍由一个分区负责，局部聚合可能更有效。
-
-<p lang="en">Reduce invocations are distributed by partitioning the intermediate key space into R pieces using a partitioning function (e.g., <strong>hash(key)</strong> mod R).</p>
-
-[原文第 4 页](../markdown/01-MapReduce.md#p4) · [回看原理](#01-k02) · [返回本题](#01-s314)
-
-</details>
-
-### 3. 为什么已完成的 Map 还可能重做？　[回看原理](#01-k03)
-
-<a id="01-s009"></a>
-
-**补009　已完成的 Map 任务为何会因 worker 宕机重做？**
-
-- A. 全局时钟失效
-- B. 输入文件被覆盖
-- C. 主节点丢失代码
-- D. 本地输出不可访问
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**
-
-<p lang="en">Completed map tasks are re-executed on a failure because their output is stored on the local disk(s) of the failed machine and is therefore <strong>inaccessible</strong>.</p>
-
-[原文第 4 页](../markdown/01-MapReduce.md#p4) · [回看原理](#01-k03) · [返回本题](#01-s009)
-
-</details>
-
-<a id="01-s010"></a>
-
-**补010　已完成的 Reduce 任务通常为何无需重做？**
-
-- A. 结果在全局文件系统
-- B. 所有节点持有结果
-- C. 状态保存在网卡
-- D. 主节点记录每条结果
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**
-
-<p lang="en">Completed reduce tasks do not need to be re-executed since their output is stored in a <strong>global file system</strong>.</p>
-
-[原文第 4 页](../markdown/01-MapReduce.md#p4) · [回看原理](#01-k03) · [返回本题](#01-s010)
-
-</details>
-
-<a id="01-s301"></a>
-
-**补301　一个执行节点长期不回应，主节点靠什么发现异常？**
-
-- A. 比对输出大小
-- B. 统计键频率
-- C. 周期探测
-- D. 等待用户报告
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**　探测超时表示该节点可能不可用，随后需要重新分配受影响的任务。
-
-<p lang="en">Worker Failure The master <strong>pings every worker</strong> periodically. If no response is received from a worker in a certain amount of time, the master marks the worker as failed.</p>
-
-[原文第 4 页](../markdown/01-MapReduce.md#p4) · [回看原理](#01-k03) · [返回本题](#01-s301)
-
-</details>
-
-<a id="01-s302"></a>
-
-**补302　按论文当时的实现，主节点故障后发生什么？**
-
-- A. 所有从节点继续提交
-- B. 仅重跑一个分区
-- C. 自动选举新主
-- D. 本次计算中止
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**　文中区分了可行的检查点方案与当时的实际实现，客户端可重试作业。
-
-<p lang="en">However, given that there is only a single master, its failure is unlikely; therefore our current implementation aborts the MapReduce computation if the <strong>master fails</strong>.</p>
-
-[原文第 5 页](../markdown/01-MapReduce.md#p5) · [回看原理](#01-k03) · [返回本题](#01-s302)
-
-</details>
-
-<a id="01-s303"></a>
-
-**补303　想让重跑与无故障顺序执行结果等价，用户函数宜满足什么条件？**
-
-- A. 读取本机时钟作结果
-- B. 相同输入产生相同输出
-- C. 依赖到达先后
-- D. 每次随机选择输出
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**　确定性使同一任务的多次执行在结果上可以互换。
-
-<p lang="en">Semantics in the Presence of Failures When the user-supplied map and reduce operators are <strong>deterministic functions</strong> of their input values, our distributed implementation produces the same output as would have been produced by a non-faulting sequential execution of the entire program.</p>
-
-[原文第 5 页](../markdown/01-MapReduce.md#p5) · [回看原理](#01-k03) · [返回本题](#01-s303)
-
-</details>
-
-<a id="01-s304"></a>
-
-**补304　同一 Reduce 任务的两份执行都完成，如何避免最终文件混杂？**
-
-- A. 原子重命名
-- B. 逐行投票
-- C. 拼接两个文件
-- D. 同时追加到同一文件
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**　完整临时文件一次性发布，最终可见的是某一次执行的完整输出。
-
-<p lang="en">We rely on the <strong>atomic rename</strong> operation provided by the underlying file system to guarantee that the final file system state contains just the data produced by one execution of the reduce task.</p>
-
-[原文第 5 页](../markdown/01-MapReduce.md#p5) · [回看原理](#01-k03) · [返回本题](#01-s304)
-
-</details>
-
-<a id="01-s312"></a>
-
-**补312　某条损坏记录每次都使任务崩溃，可容忍少量缺失时可用哪项扩展？**
-
-- A. 增大分区编号
-- B. 关闭所有重试
-- C. 跳过坏记录
-- D. 无限重启主节点
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**　跳过可疑记录可以推进任务，但不能用于要求一条不漏的统计。
-
-<p lang="en">4.6 <strong>Skipping Bad Records</strong> Sometimes there are bugs in user code that cause the Map or Reduce functions to crash deterministically on certain records.</p>
-
-[原文第 7 页](../markdown/01-MapReduce.md#p7) · [回看原理](#01-k03) · [返回本题](#01-s312)
-
-</details>
-
-<a id="01-s313"></a>
-
-**补313　节点宕机时输入仍在全局存储，为什么 Reduce 仍可能等不到某些数据？**
-
-- A. 输入必然已被删除
-- B. 对应中间分区随节点不可达
-- C. 主节点必须重新编译
-- D. Reduce 不能跨机读
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**　输入和中间产物的位置不同，需重跑相应 Map 重建中间结果。
-
-<p lang="en">Completed map tasks are re-executed on a failure because their output is stored on the local disk(s) of the failed machine and is therefore <strong>inaccessible</strong>.</p>
-
-[原文第 4 页](../markdown/01-MapReduce.md#p4) · [回看原理](#01-k03) · [返回本题](#01-s313)
-
-</details>
-
 ### 4. 哪两种做法能少传数据？　[回看原理](#01-k04)
-
-<a id="01-s008"></a>
-
-**补008　Combiner 在传输前做什么？**
-
-- A. 局部合并
-- B. 备份整个输入
-- C. 重新切分输入
-- D. 全局排序
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**
-
-<p lang="en">We allow the user to specify an optional Combiner function that does <strong>partial merging</strong> of this data before it is sent over the network. The Combiner function is executed on each machine that performs a map task.</p>
-
-[原文第 6 页](../markdown/01-MapReduce.md#p6) · [回看原理](#01-k04) · [返回本题](#01-s008)
-
-</details>
 
 <a id="01-s011"></a>
 
-**补011　如何降低读取输入的网络开销？**
+**补011 · 基础　MapReduce 在分配 Map 任务时，如何直接降低读取原始输入的网络开销？**
 
-- A. 禁用数据副本
-- B. 跨机随机调度
-- C. 集中执行 Reduce
+- A. 在 Map 端启用 Combiner
+- B. 增加 Reduce 分区数
+- C. 按中间键范围分区
 - D. 靠近数据副本调度 Map
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 D**
+**答案 D**　优先让持有输入副本的机器执行 Map，可以本地读。Combiner 减少的是后续 Shuffle 流量。
 
 <p lang="en">Failing that, it attempts to schedule a map task <strong>near a replica</strong> of that task’s input data (e.g., on a worker machine that is on the same network switch as the machine containing the data).</p>
 
@@ -713,83 +289,21 @@ Reduce 的输入按中间键分组。原始切片是 Map 的输入。同一切�
 
 <a id="01-s308"></a>
 
-**补308　统计平均分时若各组人数不同，局部合并应传什么？**
+**补308 · 应用　要求全班平均分，各组人数不同。用 Combiner 局部汇总后，应传递哪组数据？**
 
-- A. 仅组均值
+- A. 组均值和组号
 - B. 总分和人数
-- C. 仅最大值
-- D. 仅人数
+- C. 总分和最高分
+- D. 组均值和最低分
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 B**　总分和人数都可分别相加，最后相除。平均各组均值会让小组权重过大。
+**答案 B**　各组合并总分和人数，再相除。直接平均两个均值会让人数较少的一组权重偏大。
 
 <p lang="en">We allow the user to specify an optional Combiner function that does <strong>partial merging</strong> of this data before it is sent over the network. The Combiner function is executed on each machine that performs a map task.</p>
 
 [原文第 6 页](../markdown/01-MapReduce.md#p6) · [回看原理](#01-k04) · [返回本题](#01-s308)
-
-</details>
-
-<a id="01-s309"></a>
-
-**补309　两台空闲机器性能相同，一台有输入副本，优先选它能省什么？**
-
-- A. 全部输出写入
-- B. 键值对生成
-- C. 跨机输入传输
-- D. 全部排序
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**　计算靠近数据可以减少读取输入占用的网络带宽。
-
-<p lang="en">Failing that, it attempts to schedule a map task <strong>near a replica</strong> of that task’s input data (e.g., on a worker machine that is on the same network switch as the machine containing the data).</p>
-
-[原文第 5 页](../markdown/01-MapReduce.md#p5) · [回看原理](#01-k04) · [返回本题](#01-s309)
-
-</details>
-
-### 5. 只剩一台慢机器，为什么还要再开一个任务？　[回看原理](#01-k05)
-
-<a id="01-s012"></a>
-
-**补012　临近结束时如何缓解拖尾任务？**
-
-- A. 等待全部机器重启
-- B. 启动备份执行
-- C. 取消慢任务的输出
-- D. 减少输入副本
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**
-
-<p lang="en">When a MapReduce operation is close to completion, the master schedules <strong>backup executions</strong> of the remaining in-progress tasks. The task is marked as completed whenever either the primary or the backup execution completes.</p>
-
-[原文第 6 页](../markdown/01-MapReduce.md#p6) · [回看原理](#01-k05) · [返回本题](#01-s012)
-
-</details>
-
-<a id="01-s310"></a>
-
-**补310　一百个任务中只剩一项异常缓慢且机器仍有响应，如何缩短完工时间？**
-
-- A. 删除剩余数据
-- B. 等待全局超时
-- C. 另起同任务副本竞速
-- D. 重启全部任务
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**　作业完成取决于最晚完成的任务，备份执行用额外资源降低拖尾风险。
-
-<p lang="en">When a MapReduce operation is close to completion, the master schedules <strong>backup executions</strong> of the remaining in-progress tasks. The task is marked as completed whenever either the primary or the backup execution completes.</p>
-
-[原文第 6 页](../markdown/01-MapReduce.md#p6) · [回看原理](#01-k05) · [返回本题](#01-s310)
 
 </details>
 

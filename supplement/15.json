@@ -71,123 +71,25 @@
   ],
   "page": 7,
   "related": [
-    "15-s199",
-    "15-s203",
-    "15-s206",
+    "15-s202",
     "15-s207",
-    "15-s497",
-    "15-s498",
-    "15-s499"
+    "15-s503",
+    "15-s506"
   ],
   "questions": [
-    {
-      "id": "15-s197",
-      "topic": "15-k01",
-      "page": 1,
-      "stem": "DianNao 重点加速哪类模型？",
-      "options": [
-        "CNN 和 DNN",
-        "决策树和随机森林",
-        "支持向量机",
-        "隐马尔可夫模型"
-      ],
-      "answer": "A",
-      "why": "",
-      "evidence": [
-        "In this study, we design an accelerator for ",
-        "large-scale CNNs",
-        " and DNNs, with a special emphasis on the impact of memory on accelerator design, performance and energy."
-      ]
-    },
-    {
-      "id": "15-s198",
-      "topic": "15-k01",
-      "page": 1,
-      "stem": "论文特别强调什么因素对性能和能耗的影响？",
-      "options": [
-        "存储与访存",
-        "时钟同步",
-        "网络路由",
-        "文件权限"
-      ],
-      "answer": "A",
-      "why": "",
-      "evidence": [
-        "In this study, we design an accelerator for large-scale CNNs and DNNs, with a special emphasis on the ",
-        "impact of memory",
-        " on accelerator design, performance and energy."
-      ]
-    },
-    {
-      "id": "15-s199",
-      "topic": "15-k03",
-      "page": 7,
-      "stem": "NBin 的用途是什么？",
-      "options": [
-        "输入缓冲",
-        "中断队列",
-        "输出缓冲",
-        "突触权重缓冲"
-      ],
-      "answer": "A",
-      "why": "",
-      "evidence": [
-        "As explained before, we have split storage into three structures: an ",
-        "input buffer (NBin)",
-        ", an output buffer (NBout) and a synapse buffer (SB)."
-      ]
-    },
-    {
-      "id": "15-s200",
-      "topic": "15-k03",
-      "page": 7,
-      "stem": "NBout 保存哪类数据？",
-      "options": [
-        "突触权重",
-        "输出数据",
-        "控制指令",
-        "输入地址"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "As explained before, we have split storage into three structures: an input buffer (NBin), an ",
-        "output buffer (NBout)",
-        " and a synapse buffer (SB)."
-      ]
-    },
-    {
-      "id": "15-s201",
-      "topic": "15-k03",
-      "page": 7,
-      "stem": "SB 对应什么结构？",
-      "options": [
-        "栈缓冲区",
-        "突触缓冲区",
-        "指令缓存",
-        "输出队列"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "As explained before, we have split storage into three structures: an input buffer (NBin), an output buffer (NBout) and a ",
-        "synapse buffer (SB)",
-        "."
-      ]
-    },
     {
       "id": "15-s202",
       "topic": "15-k05",
       "page": 2,
-      "stem": "论文实现的算术精度是什么？",
+      "stem": "DianNao 硬件实现选用哪种算术格式，来降低运算和存储开销？",
       "options": [
         "16 位定点",
-        "二值",
-        "64 位浮点",
+        "16 位浮点",
+        "8 位定点",
         "32 位浮点"
       ],
       "answer": "A",
-      "why": "",
+      "why": "设计采用 16 位定点。位数相同也可能有不同数值范围，不能仅看到 16 位就认作半精度浮点。",
       "evidence": [
         "We present a design at 65nm which can perform 496 ",
         "16-bit fixed-point",
@@ -195,94 +97,18 @@
       ]
     },
     {
-      "id": "15-s203",
-      "topic": "15-k02",
-      "page": 7,
-      "stem": "多输入加法在硬件上组织成什么？",
-      "options": [
-        "移位队列",
-        "加法树",
-        "哈希链",
-        "串行除法器"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "Note that the adders have multiple inputs, they are in fact ",
-        "adder trees",
-        ", see Figure 11; the second stage also contains shifters and max operators for pooling layers."
-      ]
-    },
-    {
-      "id": "15-s204",
-      "topic": "15-k02",
-      "page": 7,
-      "stem": "NFU 第二级为池化准备了哪些操作单元？",
-      "options": [
-        "译码器和计数器",
-        "排序器和哈希表",
-        "乘法器和除法器",
-        "移位器和最大值单元"
-      ],
-      "answer": "D",
-      "why": "",
-      "evidence": [
-        "Note that the adders have multiple inputs, they are in fact adder trees, see Figure 11; the second stage also contains ",
-        "shifters and max",
-        " operators for pooling layers."
-      ]
-    },
-    {
-      "id": "15-s205",
-      "topic": "15-k02",
-      "page": 3,
-      "stem": "池化层的主要作用是什么？",
-      "options": [
-        "聚合相邻输入信息",
-        "增加权重精度",
-        "执行全局分类",
-        "更新训练标签"
-      ],
-      "answer": "A",
-      "why": "",
-      "evidence": [
-        "The ",
-        "role of pooling",
-        " layers is to aggregate information among a set of neighbor input data. In the case of images again, it serves to retain only the salient features of an image within a given window and/or to do so at different scales, see Figure 1."
-      ]
-    },
-    {
-      "id": "15-s206",
-      "topic": "15-k02",
-      "page": 7,
-      "stem": "分类和卷积计算中 NFU 第三级何时激活？",
-      "options": [
-        "所有加法完成后",
-        "第一项乘法前",
-        "每次取指时",
-        "仅在池化时"
-      ],
-      "answer": "A",
-      "why": "",
-      "evidence": [
-        "We can pipeline all 2 or 3 operations, but the pipeline must be staggered: the first or first two stages (respectively for pooling, and for classifier and convolutional layers) operate as normal pipeline stages, but the ",
-        "third stage is only active",
-        " after all additions have been performed (for classifier and convolutional layers; for pooling layers, there is no operation in the third stage)."
-      ]
-    },
-    {
       "id": "15-s207",
       "topic": "15-k02",
       "page": 7,
-      "stem": "NFU-3 如何高效实现 sigmoid？",
+      "stem": "DianNao 的 NFU-3 如何在硬件上高效近似 sigmoid？",
       "options": [
         "逐次精确求指数",
         "分段线性插值",
-        "随机近似",
-        "快速傅里叶变换"
+        "只保留输入的符号位",
+        "将全部输入按同一斜率缩放"
       ],
       "answer": "B",
-      "why": "",
+      "why": "把函数分为若干区间，每段使用对应的斜率和截距计算近似值，避免每次都精确计算指数。",
       "evidence": [
         "As previously proposed in the literature [23, 38], the sigmoid of NFU-3 (for classifier and convolutional layers) can be efficiently implemented using ",
         "piecewise linear interpolation",
@@ -290,162 +116,10 @@
       ]
     },
     {
-      "id": "15-s208",
-      "topic": "15-k01",
-      "page": 1,
-      "stem": "论文 65 nm 设计的吞吐约多少？",
-      "options": [
-        "9000 GOP/s",
-        "452 GOP/s",
-        "16 GOP/s",
-        "45 GOP/s"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "We show that it is possible to design an accelerator with a high throughput, capable of performing ",
-        "452 GOP/s",
-        " (key NN operations such as synaptic weight multiplications and Permission to make digital or hard copies of all or part of this work for personal or classroom use is granted without fee provided that copies are not made"
-      ]
-    },
-    {
-      "id": "15-s209",
-      "topic": "15-k01",
-      "page": 1,
-      "stem": "论文中 65 nm 的 DianNao 设计面积和功耗约为多少？",
-      "options": [
-        "3.02 平方毫米和 485 毫瓦",
-        "30 平方毫米和 5 瓦",
-        "1 平方毫米和 50 瓦",
-        "300 平方毫米和 200 瓦"
-      ],
-      "answer": "A",
-      "why": "",
-      "evidence": [
-        "http://dx.doi.org/10.1145/http://dx.doi.org/10.1145/2541940.2541967 neurons outputs additions) in a small footprint of 3.02 mm2 and ",
-        "485 mW",
-        "; compared to a 128-bit 2GHz SIMD processor, the accelerator is 117.87x faster, and it can reduce the total energy by 21.08x."
-      ]
-    },
-    {
-      "id": "15-s497",
-      "topic": "15-k01",
-      "page": 2,
-      "stem": "DianNao 原型主要实现神经网络计算的哪一段？",
-      "options": [
-        "梯度同步",
-        "前向处理",
-        "反向传播",
-        "优化器更新"
-      ],
-      "answer": "B",
-      "why": "原文明确把实现范围限定在前向计算。",
-      "evidence": [
-        "",
-        "Processing vs. training",
-        ". For now, we have implemented the fast processing of inputs (feed-forward) rather than training (backward path) on our accelerator."
-      ]
-    },
-    {
-      "id": "15-s498",
-      "topic": "15-k02",
-      "page": 2,
-      "stem": "论文设计并行执行的 16 位定点操作数量是多少？",
-      "options": [
-        "496",
-        "65",
-        "16",
-        "1024"
-      ],
-      "answer": "A",
-      "why": "这里是并行操作数，不能与每秒吞吐直接混用。",
-      "evidence": [
-        "We present a design at 65nm which can perform ",
-        "496 16-bit",
-        " fixed-point operations in parallel every 1.02ns, i.e., 452 GOP/s, in a 3.02mm2, 485mW footprint (excluding main memory accesses)."
-      ]
-    },
-    {
-      "id": "15-s499",
-      "topic": "15-k05",
-      "page": 2,
-      "stem": "不计额外开销，1024 个 16 位定点权重占多少字节？",
-      "options": [
-        "1024",
-        "2048",
-        "4096",
-        "16384"
-      ],
-      "answer": "B",
-      "why": "一个权重两字节，乘以 1024。",
-      "evidence": [
-        "We present a design at 65nm which can perform 496 ",
-        "16-bit fixed-point",
-        " operations in parallel every 1.02ns, i.e., 452 GOP/s, in a 3.02mm2, 485mW footprint (excluding main memory accesses)."
-      ]
-    },
-    {
-      "id": "15-s500",
-      "topic": "15-k03",
-      "page": 7,
-      "stem": "同一组输入要提供给多个输出神经元，应该优先复用哪块缓冲？",
-      "options": [
-        "指令队列",
-        "SB",
-        "NBin",
-        "NBout"
-      ],
-      "answer": "C",
-      "why": "NBin 暂存输入，复用可减少重复读取。",
-      "evidence": [
-        "As explained before, we have split storage into three structures: an ",
-        "input buffer (NBin)",
-        ", an output buffer (NBout) and a synapse buffer (SB)."
-      ]
-    },
-    {
-      "id": "15-s501",
-      "topic": "15-k03",
-      "page": 7,
-      "stem": "计算时不断读取连接系数，最直接使用哪个区域？",
-      "options": [
-        "控制寄存器",
-        "NBin",
-        "SB",
-        "NBout"
-      ],
-      "answer": "C",
-      "why": "连接系数就是突触权重。",
-      "evidence": [
-        "As explained before, we have split storage into three structures: an input buffer (NBin), an output buffer (NBout) and a ",
-        "synapse buffer (SB)",
-        "."
-      ]
-    },
-    {
-      "id": "15-s502",
-      "topic": "15-k03",
-      "page": 7,
-      "stem": "一批结果需要等待写回，应该暂存在哪里？",
-      "options": [
-        "译码器",
-        "NBout",
-        "SB",
-        "NBin"
-      ],
-      "answer": "B",
-      "why": "输出和输入分离，便于独立安排数据搬运。",
-      "evidence": [
-        "As explained before, we have split storage into three structures: an input buffer (NBin), an ",
-        "output buffer (NBout)",
-        " and a synapse buffer (SB)."
-      ]
-    },
-    {
       "id": "15-s503",
       "topic": "15-k02",
       "page": 7,
-      "stem": "8 个乘积用平衡二叉加法树求和，最少需要几级加法？",
+      "stem": "DianNao 用平衡二叉加法树汇总 8 个乘积，每一级可并行做两两相加，最少需要几级？",
       "options": [
         "7",
         "4",
@@ -453,7 +127,7 @@
         "8"
       ],
       "answer": "C",
-      "why": "每级把数量减半，8 到 4 到 2 到 1，共三级。",
+      "why": "每级把待合并项数减半，8 → 4 → 2 → 1，共 3 级。7 是加法的总次数。",
       "evidence": [
         "Note that the adders have multiple inputs, they are in fact ",
         "adder trees",
@@ -461,48 +135,10 @@
       ]
     },
     {
-      "id": "15-s504",
-      "topic": "15-k02",
-      "page": 7,
-      "stem": "对 [2,8,4,6] 做最大池化，输出多少？",
-      "options": [
-        "20",
-        "5",
-        "2",
-        "8"
-      ],
-      "answer": "D",
-      "why": "最大池化只保留局部最大值。",
-      "evidence": [
-        "For pooling layers, there is no multiplication (no synapse), and the pooling operations can be ",
-        "average or max",
-        ". Note that the adders have multiple inputs, they are in fact adder trees, see Figure 11; the second stage also contains shifters and max operators for pooling layers."
-      ]
-    },
-    {
-      "id": "15-s505",
-      "topic": "15-k02",
-      "page": 7,
-      "stem": "对 [2,8,4,6] 做平均池化，输出多少？",
-      "options": [
-        "5",
-        "8",
-        "4",
-        "20"
-      ],
-      "answer": "A",
-      "why": "求和为 20，再除以 4。",
-      "evidence": [
-        "For pooling layers, there is no multiplication (no synapse), and the pooling operations can be ",
-        "average or max",
-        ". Note that the adders have multiple inputs, they are in fact adder trees, see Figure 11; the second stage also contains shifters and max operators for pooling layers."
-      ]
-    },
-    {
       "id": "15-s506",
       "topic": "15-k04",
       "page": 7,
-      "stem": "点积分两块得到部分和 3 和 4，非线性函数为 f，正确结果是哪项？",
+      "stem": "点积分块得到部分和 3 和 4，激活函数为一般非线性函数 f，偏置为 0。正确输出是什么？",
       "options": [
         "f(1)",
         "f(7)",
@@ -510,68 +146,11 @@
         "f(12)"
       ],
       "answer": "B",
-      "why": "非线性函数通常不能拆到加法里面，应完成归约后再激活。",
+      "why": "先累加得到 7，再施加激活函数。一般不能假设 f(3 + 4) 等于 f(3) + f(4)。",
       "evidence": [
         "We can pipeline all 2 or 3 operations, but the pipeline must be staggered: the first or first two stages (respectively for pooling, and for classifier and convolutional layers) operate as normal pipeline stages, but the ",
         "third stage is only active",
         " after all additions have been performed (for classifier and convolutional layers; for pooling layers, there is no operation in the third stage)."
-      ]
-    },
-    {
-      "id": "15-s507",
-      "topic": "15-k02",
-      "page": 7,
-      "stem": "执行池化时，NFU 第三级怎样工作？",
-      "options": [
-        "必须做梯度回传",
-        "先计算 sigmoid",
-        "单独读取全部权重",
-        "无需执行操作"
-      ],
-      "answer": "D",
-      "why": "池化不需要该非线性激活步骤。",
-      "evidence": [
-        "We can pipeline all 2 or 3 operations, but the pipeline must be staggered: the first or first two stages (respectively for pooling, and for classifier and convolutional layers) operate as normal pipeline stages, but the third stage is only active after all additions have been performed (for classifier and convolutional layers; for pooling layers, there is ",
-        "no operation in the third stage",
-        ")."
-      ]
-    },
-    {
-      "id": "15-s508",
-      "topic": "15-k02",
-      "page": 7,
-      "stem": "用分段线性式 f(x) ≈ ax + b，当前区间 a＝2、b＝1，输入 0.2 时近似值是多少？",
-      "options": [
-        "1.4",
-        "2.2",
-        "0.4",
-        "1.2"
-      ],
-      "answer": "A",
-      "why": "按给定直线 ax＋b 代入，此处只演示插值算法。",
-      "evidence": [
-        "As previously proposed in the literature [23, 38], the sigmoid of NFU-3 (for classifier and convolutional layers) can be efficiently implemented using ",
-        "piecewise linear interpolation",
-        " (f(x) = ai × x + bi, x ∈[xi; xi+1]) with negligible loss of accuracy (16 segments are sufficient) [24], see Figure 9."
-      ]
-    },
-    {
-      "id": "15-s509",
-      "topic": "15-k01",
-      "page": 1,
-      "stem": "摘要中 117.87 倍加速所用基准是什么？",
-      "options": [
-        "128 位 2 GHz SIMD 处理器",
-        "GP100",
-        "TPUv3",
-        "A100"
-      ],
-      "answer": "A",
-      "why": "比较倍数必须附带论文中的基线，不能推广到其他芯片。",
-      "evidence": [
-        "http://dx.doi.org/10.1145/http://dx.doi.org/10.1145/2541940.2541967 neurons outputs additions) in a small footprint of 3.02 mm2 and 485 mW; compared to a 128-bit 2GHz SIMD processor, the accelerator is ",
-        "117.87x",
-        " faster, and it can reduce the total energy by 21.08x."
       ]
     }
   ]

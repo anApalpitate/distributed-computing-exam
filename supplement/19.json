@@ -72,103 +72,24 @@
   "page": 7,
   "related": [
     "19-s253",
-    "19-s254",
-    "19-s257",
-    "19-s259",
-    "19-s549",
-    "19-s550",
-    "19-s551"
+    "19-s255",
+    "19-s554",
+    "19-s560"
   ],
   "questions": [
-    {
-      "id": "19-s249",
-      "topic": "19-k01",
-      "page": 1,
-      "stem": "论文把 GPU 归为哪类优化目标的处理器？",
-      "options": [
-        "事务隔离优先",
-        "吞吐量优先",
-        "磁盘容量优先",
-        "单线程延迟优先"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "GPUs can more generally be described as ",
-        "throughput-optimized",
-        " processors."
-      ]
-    },
-    {
-      "id": "19-s250",
-      "topic": "19-k01",
-      "page": 1,
-      "stem": "GP100 的制造工艺是什么？",
-      "options": [
-        "7 nm",
-        "28 nm",
-        "16 nm FinFET",
-        "65 nm"
-      ],
-      "answer": "C",
-      "why": "",
-      "evidence": [
-        "The chip is fabricated in TSMC’s ",
-        "16-nm fin",
-        " fieldeffect transistor (FinFET) process. The design features six graphics processing cores, each with 10 streaming microprocessors (SMs), for a total of 60 SMs, four of which are spares for yield, leaving 56 active SMs."
-      ]
-    },
-    {
-      "id": "19-s251",
-      "topic": "19-k02",
-      "page": 1,
-      "stem": "GP100 支持高效执行哪种半精度运算？",
-      "options": [
-        "FP16",
-        "INT8",
-        "TF32",
-        "FP64"
-      ],
-      "answer": "A",
-      "why": "",
-      "evidence": [
-        "GP100 FEATURES IN-PACKAGE HIGH-BANDWIDTH MEMORY, SUPPORT FOR ",
-        "EFFICIENT FP16",
-        " OPERATIONS, UNIFIED MEMORY, AND INSTRUCTION PREEMPTION, AND INCORPORATES NVIDIA’S NVLINK I/O FOR HIGH-BANDWIDTH CONNECTIONS BETWEEN GPUS AND BETWEEN GPUS AND CPUS."
-      ]
-    },
-    {
-      "id": "19-s252",
-      "topic": "19-k01",
-      "page": 4,
-      "stem": "GP100 的封装内高带宽显存采用哪类技术？",
-      "options": [
-        "SRAM 阵列",
-        "GDDR3",
-        "HBM2",
-        "DDR4"
-      ],
-      "answer": "C",
-      "why": "",
-      "evidence": [
-        "ps/clock/SM 8 64 GPU base clock 948 MHz 1,328 MHz GPU boost clock 1,114 MHz 1,480 MHz Peak FP16 Tflops* — 21.2 Peak FP32 Tflops* 6.8 10.6 Peak FP64 Tflops* 0.2 5.3 Memory interface 384-bit GDDR5 ",
-        "4,096-bit HBM2",
-        " Memory size Up to 24 Gbytes 16 Gbytes L2 cache size 3,072 Kbytes 4,096 Kbytes Register file size/SM 256 Kbytes 256 Kbytes Register file size/GPU 6,144 Kbytes 14,336 Kbytes TDP (board power) 250 W 300 W Transistors 8 bil"
-      ]
-    },
     {
       "id": "19-s253",
       "topic": "19-k01",
       "page": 2,
-      "stem": "HBM 如何组织多片 DRAM？",
+      "stem": "GP100 的 HBM 怎样组织同一堆栈中的多片 DRAM？",
       "options": [
         "三维堆叠",
-        "跨机拼接",
-        "单层光互联",
-        "平面串联"
+        "沿主板平面并排放置",
+        "通过 PCIe 串接独立显卡",
+        "通过 NVLink 连接各显存模块"
       ],
       "answer": "A",
-      "why": "",
+      "why": "多个 DRAM 裸片垂直堆叠，并用硅通孔连接。高带宽来自这种封装支持的宽接口。",
       "evidence": [
         "The HBM graphics memory uses a ",
         "3D stacking",
@@ -176,37 +97,18 @@
       ]
     },
     {
-      "id": "19-s254",
-      "topic": "19-k01",
-      "page": 2,
-      "stem": "文中 GP100 的峰值显存带宽是多少？",
-      "options": [
-        "32 GB/s",
-        "40 GB/s",
-        "160 GB/s",
-        "720 GB/s"
-      ],
-      "answer": "D",
-      "why": "",
-      "evidence": [
-        "The 4,096-bitwide interface supports a peak memory bandwidth of ",
-        "720 Gbytes",
-        " per second (GBps), or three times the bandwidth of prior implementations at the same power."
-      ]
-    },
-    {
       "id": "19-s255",
       "topic": "19-k01",
       "page": 1,
-      "stem": "扩大寄存器文件可带来什么好处？",
+      "stem": "GP100 增大寄存器文件，在每线程寄存器用量不变且原本受寄存器容量限制时，直接收益是什么？",
       "options": [
-        "取消内存层次",
+        "增加单条 NVLink 的带宽",
         "允许更多线程同时活跃",
-        "取消所有分支",
-        "增加主机核心数"
+        "扩大每个 warp 的线程数",
+        "降低每次 DRAM 访问的物理延迟"
       ],
       "answer": "B",
-      "why": "",
+      "why": "寄存器预算增加后，更多线程可同时驻留。调度器有更多就绪工作可选，从而更容易隐藏等待。",
       "evidence": [
         "A ",
         "larger register file",
@@ -214,227 +116,18 @@
       ]
     },
     {
-      "id": "19-s256",
-      "topic": "19-k03",
-      "page": 6,
-      "stem": "计算任务可以在哪个粒度被抢占？",
-      "options": [
-        "仅进程结束时",
-        "仅设备重启时",
-        "仅整轮训练后",
-        "指令边界"
-      ],
-      "answer": "D",
-      "why": "",
-      "evidence": [
-        "GP100 adds the capability to preempt and restore computing programs on ",
-        "instruction boundaries",
-        ". Instruction-level preemption allows virtualization with quality-of-service expectations and allows debuggers to interrupt and restart code dynamically."
-      ]
-    },
-    {
-      "id": "19-s257",
-      "topic": "19-k03",
-      "page": 6,
-      "stem": "指令级抢占有助于哪种使用场景？",
-      "options": [
-        "静态文件压缩",
-        "有服务质量要求的虚拟化",
-        "网络域名解析",
-        "内存永久锁定"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "Instruction-level ",
-        "preemption allows",
-        " virtualization with quality-of-service expectations and allows debuggers to interrupt and restart code dynamically."
-      ]
-    },
-    {
-      "id": "19-s258",
-      "topic": "19-k05",
-      "page": 1,
-      "stem": "NVLink 支持哪些处理器间的高速连接？",
-      "options": [
-        "仅 GPU 与网卡之间",
-        "仅 CPU 之间",
-        "仅 GPU 与 SSD 之间",
-        "GPU 之间及 GPU 与 CPU 之间"
-      ],
-      "answer": "D",
-      "why": "",
-      "evidence": [
-        "GP100 FEATURES IN-PACKAGE HIGH-BANDWIDTH MEMORY, SUPPORT FOR EFFICIENT FP16 OPERATIONS, UNIFIED MEMORY, AND INSTRUCTION PREEMPTION, AND INCORPORATES NVIDIA’S NVLINK I/O FOR HIGH-BANDWIDTH CONNECTIONS BETWEEN GPUS AND ",
-        "BETWEEN GPUS AND CPUS",
-        "."
-      ]
-    },
-    {
-      "id": "19-s259",
-      "topic": "19-k05",
-      "page": 7,
-      "stem": "一条 GP100 上的 NVLink 峰值双向带宽是多少？",
-      "options": [
-        "20 GB/s",
-        "160 GB/s",
-        "40 GB/s",
-        "80 GB/s"
-      ],
-      "answer": "C",
-      "why": "",
-      "evidence": [
-        "Data is sent at up to 20 Gbits per second, yielding a peak bidirectional bandwidth of ",
-        "40 GBps for a single",
-        " NVLink. GP100 supports four NVLinks for a total of 160 GBps of bidirectional bandwidth (see Figure 6)."
-      ]
-    },
-    {
-      "id": "19-s260",
-      "topic": "19-k05",
-      "page": 7,
-      "stem": "GP100 支持多少条 NVLink？",
-      "options": [
-        "12",
-        "4",
-        "8",
-        "2"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "",
-        "GP100 supports four",
-        " NVLinks for a total of 160 GBps of bidirectional bandwidth (see Figure 6). An embedded clock is used, requiring the use of a clock data recovery circuit at the receiver."
-      ]
-    },
-    {
-      "id": "19-s261",
-      "topic": "19-k05",
-      "page": 7,
-      "stem": "全部 NVLink 合计双向带宽为多少？",
-      "options": [
-        "160 GB/s",
-        "600 GB/s",
-        "720 GB/s",
-        "40 GB/s"
-      ],
-      "answer": "A",
-      "why": "",
-      "evidence": [
-        "GP100 supports four NVLinks for a total of ",
-        "160 GBps",
-        " of bidirectional bandwidth (see Figure 6). An embedded clock is used, requiring the use of a clock data recovery circuit at the receiver."
-      ]
-    },
-    {
-      "id": "19-s549",
-      "topic": "19-k01",
-      "page": 1,
-      "stem": "文中 GP100 的 L2 容量是多少？",
-      "options": [
-        "16 GB",
-        "14 GB",
-        "40 MB",
-        "4 MB"
-      ],
-      "answer": "D",
-      "why": "L2 片上缓存和封装中的 HBM 容量不同。",
-      "evidence": [
-        "GP100 has ",
-        "4 Mbytes of L2",
-        " cache and more than 14 Mbytes of register file. GPUs allocate registers to threads flexibly."
-      ]
-    },
-    {
-      "id": "19-s550",
-      "topic": "19-k01",
-      "page": 1,
-      "stem": "GP100 的寄存器文件总量超过多少？",
-      "options": [
-        "14 MB",
-        "14 KB",
-        "14 GB",
-        "14 TB"
-      ],
-      "answer": "A",
-      "why": "寄存器服务大量并发线程，不能把容量单位看错。",
-      "evidence": [
-        "GP100 has 4 Mbytes of L2 cache and more than ",
-        "14 Mbytes of register",
-        " file. GPUs allocate registers to threads flexibly."
-      ]
-    },
-    {
-      "id": "19-s551",
-      "topic": "19-k01",
-      "page": 2,
-      "stem": "论文 GP100 的 HBM 容量是多少？",
-      "options": [
-        "80 GB",
-        "256 GB",
-        "4 MB",
-        "16 GB"
-      ],
-      "answer": "D",
-      "why": "容量用字节计，带宽才用每秒多少字节。",
-      "evidence": [
-        "",
-        "HBM memory capacity is",
-        " 16 Gbytes. In addition to standard PCIe form factor GPU PCBs, GP100 introduces a new module form factor called SXM2."
-      ]
-    },
-    {
-      "id": "19-s552",
-      "topic": "19-k01",
-      "page": 2,
-      "stem": "所述 HBM 单个堆栈由几个 DRAM 裸片加一个控制器底座组成？",
-      "options": [
-        "4",
-        "16",
-        "1",
-        "8"
-      ],
-      "answer": "A",
-      "why": "存储裸片和控制器底座作用不同。",
-      "evidence": [
-        "A stack of ",
-        "four DRAM dies",
-        " and a single memory controller base are assembled using through-silicon via technology. Four of these stacks and the GP100 die are placed on a silicon interposer."
-      ]
-    },
-    {
-      "id": "19-s553",
-      "topic": "19-k01",
-      "page": 2,
-      "stem": "HBM 堆叠的裸片主要用什么技术纵向连接？",
-      "options": [
-        "长距离以太网",
-        "硅通孔",
-        "机械触点总线",
-        "无线链路"
-      ],
-      "answer": "B",
-      "why": "硅通孔在堆叠芯片间提供垂直连接。",
-      "evidence": [
-        "A stack of four DRAM dies and a single memory controller base are assembled using ",
-        "through-silicon via",
-        " technology. Four of these stacks and the GP100 die are placed on a silicon interposer."
-      ]
-    },
-    {
       "id": "19-s554",
       "topic": "19-k04",
       "page": 6,
-      "stem": "早于 GP100 的 GPU 遇到文中所述缺页会怎样？",
+      "stem": "早于 GP100 的 GPU 遇到论文所述运行时缺页时，会发生什么？",
       "options": [
-        "自动扩大寄存器",
+        "自动向相邻 GPU 发起远程读取",
         "属于不可恢复错误",
-        "自动透明恢复",
-        "只影响显示颜色"
+        "按需调页后继续原指令",
+        "由 L2 缓存直接分配缺失的虚拟页"
       ],
       "answer": "B",
-      "why": "这是论文介绍统一内存改进时指出的早期限制。",
+      "why": "旧硬件无法在这种缺页后恢复执行，驱动需事先准备可能访问的页面。GP100 才提供相应的缺页处理能力。",
       "evidence": [
         "In addition, for GPUs before GP100, ",
         "page faults are nonrecoverable",
@@ -442,105 +135,10 @@
       ]
     },
     {
-      "id": "19-s555",
-      "topic": "19-k04",
-      "page": 6,
-      "stem": "早期驱动为什么要预先准备 GPU 可能访问的页？",
-      "options": [
-        "运行中缺页难以恢复",
-        "压缩内核代码",
-        "减少矩阵维度",
-        "禁用 CPU 内存"
-      ],
-      "answer": "A",
-      "why": "预先驻留规避了运行时无法恢复的缺页。",
-      "evidence": [
-        "Programs running on the CPU and GPU can access this memory without explicit data movement when the CPU and GPU processes aren’t running together, but the GPU driver ",
-        "must guarantee that all pages",
-        " that the GPU could access are present in GPU memory while the GPU is running."
-      ]
-    },
-    {
-      "id": "19-s556",
-      "topic": "19-k03",
-      "page": 6,
-      "stem": "哪类开发工具直接受益于指令级抢占？",
-      "options": [
-        "域名解析器",
-        "调试器",
-        "文件归档器",
-        "静态排版器"
-      ],
-      "answer": "B",
-      "why": "调试器可以中断并重新启动计算。",
-      "evidence": [
-        "Instruction-level preemption allows virtualization with quality-of-service expectations and allows ",
-        "debuggers to interrupt",
-        " and restart code dynamically."
-      ]
-    },
-    {
-      "id": "19-s557",
-      "topic": "19-k05",
-      "page": 7,
-      "stem": "第一代 NVLink 每个方向包含多少对差分线？",
-      "options": [
-        "16",
-        "8",
-        "4",
-        "32"
-      ],
-      "answer": "B",
-      "why": "每个方向 8 对，两个方向共 16 对。",
-      "evidence": [
-        "Each NVLink comprises ",
-        "eight differential pairs",
-        " in each direction for a total of 32 wires. Data is sent at up to 20 Gbits per second, yielding a peak bidirectional bandwidth of 40 GBps for a single NVLink."
-      ]
-    },
-    {
-      "id": "19-s558",
-      "topic": "19-k05",
-      "page": 7,
-      "stem": "每个方向各有 8 对差分线，一条双向 NVLink 合计有几根信号线？",
-      "options": [
-        "32",
-        "64",
-        "16",
-        "8"
-      ],
-      "answer": "A",
-      "why": "两方向乘 8 对再乘每对 2 根。",
-      "evidence": [
-        "Each NVLink comprises eight differential pairs in each direction for a ",
-        "total of 32 wires",
-        ". Data is sent at up to 20 Gbits per second, yielding a peak bidirectional bandwidth of 40 GBps for a single NVLink."
-      ]
-    },
-    {
-      "id": "19-s559",
-      "topic": "19-k05",
-      "page": 7,
-      "stem": "NVLink 采用嵌入时钟，接收端需要什么？",
-      "options": [
-        "显存压缩表",
-        "额外文件系统",
-        "事务协调器",
-        "时钟数据恢复电路"
-      ],
-      "answer": "D",
-      "why": "接收方需要从信号中恢复时钟。",
-      "evidence": [
-        "An ",
-        "embedded clock",
-        " is used, requiring the use of a clock data recovery circuit at the receiver. The interface has 85 ohm differential termination and is DC coupled."
-      ]
-    },
-    {
       "id": "19-s560",
       "topic": "19-k05",
       "page": 7,
-      "stem": "假定两条同代 NVLink 都满载，双向总峰值为多少？",
+      "stem": "GP100 上有两条 NVLink，每条链路每个方向峰值均为 20 GB/s。两条同时满载，双向总峰值是多少？",
       "options": [
         "80 GB/s",
         "160 GB/s",
@@ -548,30 +146,11 @@
         "720 GB/s"
       ],
       "answer": "A",
-      "why": "单条双向 40，两条合计 80。",
+      "why": "先把两个方向相加，再乘两条链路，20 × 2 × 2 = 80 GB/s。160 GB/s 对应四条双向链路。",
       "evidence": [
         "Data is sent at up to 20 Gbits per second, yielding a peak bidirectional bandwidth of ",
         "40 GBps for a single",
         " NVLink. GP100 supports four NVLinks for a total of 160 GBps of bidirectional bandwidth (see Figure 6)."
-      ]
-    },
-    {
-      "id": "19-s561",
-      "topic": "19-k01",
-      "page": 2,
-      "stem": "按 720 GB/s 理想连续搬运 7.2 GB，至少约需多少时间？",
-      "options": [
-        "1 秒",
-        "10 毫秒",
-        "100 毫秒",
-        "1 毫秒"
-      ],
-      "answer": "B",
-      "why": "7.2÷720＝0.01 秒，不含启动开销。",
-      "evidence": [
-        "The 4,096-bitwide interface supports a peak memory bandwidth of ",
-        "720 Gbytes",
-        " per second (GBps), or three times the bandwidth of prior implementations at the same power."
       ]
     }
   ]

@@ -72,103 +72,24 @@
   "page": 3,
   "related": [
     "16-s214",
-    "16-s216",
-    "16-s219",
-    "16-s221",
-    "16-s510",
-    "16-s511",
-    "16-s512"
+    "16-s215",
+    "16-s515",
+    "16-s517"
   ],
   "questions": [
-    {
-      "id": "16-s210",
-      "topic": "16-k01",
-      "page": 1,
-      "stem": "A100 属于哪一代架构？",
-      "options": [
-        "Ampere",
-        "Volta",
-        "Pascal",
-        "Tesla"
-      ],
-      "answer": "A",
-      "why": "",
-      "evidence": [
-        "The NVIDIA ",
-        "Ampere architecture",
-        "-based A100 GPU brings recordsetting scale and novel capabilities to these workloads. The A100 GPU is 54 billion transistors built on TSMC’s 7-nm process."
-      ]
-    },
-    {
-      "id": "16-s211",
-      "topic": "16-k01",
-      "page": 1,
-      "stem": "文中 A100 使用什么制造工艺？",
-      "options": [
-        "三星 28 nm",
-        "台积电 7 nm",
-        "台积电 16 nm",
-        "台积电 5 nm"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "The A100 GPU is 54 billion transistors built on TSMC’s ",
-        "7-nm process",
-        ". It has 108 streaming microprocessors (SMs) with 6912 CUDA cores, 40 MB of L2 cache, 600 GB/s of NVIDIA NVLink interconnect bandwidth, and 1.6 TB/s of HBM2 memory bandwidth."
-      ]
-    },
-    {
-      "id": "16-s212",
-      "topic": "16-k01",
-      "page": 1,
-      "stem": "论文介绍的 A100 有多少个 SM？",
-      "options": [
-        "64",
-        "80",
-        "108",
-        "128"
-      ],
-      "answer": "C",
-      "why": "",
-      "evidence": [
-        "It has ",
-        "108 streaming",
-        " microprocessors (SMs) with 6912 CUDA cores, 40 MB of L2 cache, 600 GB/s of NVIDIA NVLink interconnect bandwidth, and 1.6 TB/s of HBM2 memory bandwidth."
-      ]
-    },
-    {
-      "id": "16-s213",
-      "topic": "16-k01",
-      "page": 1,
-      "stem": "每颗文中所述 A100 含多少 CUDA 核心？",
-      "options": [
-        "2048",
-        "4096",
-        "16384",
-        "6912"
-      ],
-      "answer": "D",
-      "why": "",
-      "evidence": [
-        "It has 108 streaming microprocessors (SMs) with ",
-        "6912 CUDA",
-        " cores, 40 MB of L2 cache, 600 GB/s of NVIDIA NVLink interconnect bandwidth, and 1.6 TB/s of HBM2 memory bandwidth."
-      ]
-    },
     {
       "id": "16-s214",
       "topic": "16-k01",
       "page": 1,
-      "stem": "A100 张量核心增加了哪组数据类型支持？",
+      "stem": "与上一代相比，A100 的第三代 Tensor Core 新增支持哪组数据类型？",
       "options": [
-        "仅 FP16",
-        "仅 FP8",
+        "FP16、FP8、INT8",
+        "BF16、FP8、TF32",
         "BF16、TF32、FP64",
-        "仅 INT8 和 INT4"
+        "INT8、INT4、FP8"
       ],
       "answer": "C",
-      "why": "",
+      "why": "论文列出 BF16、TF32 和 FP64。关注的是 Tensor Core 新支持的格式，不能混同于整张 GPU 原本支持的运算。",
       "evidence": [
         "Inside the A100 SM are new third-generation tensor cores with support for fine-grain sparsity and new BFloat16 (BF16), ",
         "TensorFloat-32",
@@ -179,15 +100,15 @@
       "id": "16-s215",
       "topic": "16-k01",
       "page": 1,
-      "stem": "A100 张量核心支持哪种粒度的结构化稀疏？",
+      "stem": "A100 论文强调 Tensor Core 支持哪一粒度的稀疏计算？",
       "options": [
         "细粒度稀疏",
         "仅整层跳过",
         "仅整行删除",
-        "仅全矩阵为零"
+        "仅整列删除"
       ],
       "answer": "A",
-      "why": "原文强调细粒度稀疏。只有满足硬件支持的稀疏条件，才可按相应的稀疏吞吐量来估计性能。",
+      "why": "细粒度稀疏允许跳过符合硬件模式的零值运算。稀疏峰值只适用于满足条件的输入。",
       "evidence": [
         "Inside the A100 SM are new third-generation tensor cores with support for ",
         "fine-grain sparsity",
@@ -195,246 +116,18 @@
       ]
     },
     {
-      "id": "16-s216",
-      "topic": "16-k02",
-      "page": 1,
-      "stem": "SM 为数据搬移引入了什么新机制？",
-      "options": [
-        "同步磁盘拷贝",
-        "强制 CPU 中转",
-        "逐字节远程调用",
-        "异步数据移动指令"
-      ],
-      "answer": "D",
-      "why": "",
-      "evidence": [
-        "The SM also adds new ",
-        "asynchronous data movement instructions",
-        " and barriers which work together to efficiently stream data in a programmer-friendly way."
-      ]
-    },
-    {
-      "id": "16-s217",
-      "topic": "16-k01",
-      "page": 1,
-      "stem": "文中 A100 的 L2 缓存容量是多少？",
-      "options": [
-        "4 MB",
-        "40 MB",
-        "80 MB",
-        "16 MB"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "It has 108 streaming microprocessors (SMs) with 6912 CUDA cores, ",
-        "40 MB of L2",
-        " cache, 600 GB/s of NVIDIA NVLink interconnect bandwidth, and 1.6 TB/s of HBM2 memory bandwidth."
-      ]
-    },
-    {
-      "id": "16-s218",
-      "topic": "16-k01",
-      "page": 3,
-      "stem": "L2 为提高带宽并降低延迟分成几个分区？",
-      "options": [
-        "2",
-        "4",
-        "8",
-        "16"
-      ],
-      "answer": "A",
-      "why": "",
-      "evidence": [
-        "The L2 cache is ",
-        "divided into two partitions",
-        " to enable higher bandwidth and lower latency memory access (Figure 6). Each L2 partition localizes and caches data for memory accesses from SMs directly connected to the partition."
-      ]
-    },
-    {
-      "id": "16-s219",
-      "topic": "16-k01",
-      "page": 1,
-      "stem": "按文中首页的近似值，A100 的 HBM2 带宽是多少？",
-      "options": [
-        "600 GB/s",
-        "100 GB/s",
-        "16 TB/s",
-        "1.6 TB/s"
-      ],
-      "answer": "D",
-      "why": "",
-      "evidence": [
-        "It has 108 streaming microprocessors (SMs) with 6912 CUDA cores, 40 MB of L2 cache, 600 GB/s of NVIDIA NVLink interconnect bandwidth, and ",
-        "1.6 TB/s",
-        " of HBM2 memory bandwidth."
-      ]
-    },
-    {
-      "id": "16-s220",
-      "topic": "16-k03",
-      "page": 1,
-      "stem": "论文所列 A100 的 NVLink 总互联带宽是多少？",
-      "options": [
-        "160 GB/s",
-        "1.6 TB/s",
-        "600 GB/s",
-        "40 GB/s"
-      ],
-      "answer": "C",
-      "why": "",
-      "evidence": [
-        "It has 108 streaming microprocessors (SMs) with 6912 CUDA cores, 40 MB of L2 cache, ",
-        "600 GB/s",
-        " of NVIDIA NVLink interconnect bandwidth, and 1.6 TB/s of HBM2 memory bandwidth."
-      ]
-    },
-    {
-      "id": "16-s221",
-      "topic": "16-k03",
-      "page": 6,
-      "stem": "多实例机制最多把 A100 划成几个 GPU 实例？",
-      "options": [
-        "7",
-        "2",
-        "16",
-        "8"
-      ],
-      "answer": "A",
-      "why": "",
-      "evidence": [
-        "The new MIG feature can partition each A100 into as many as ",
-        "seven GPU Instances",
-        " for optimal utilization, effectively expanding access to every user and application."
-      ]
-    },
-    {
-      "id": "16-s222",
-      "topic": "16-k03",
-      "page": 6,
-      "stem": "多租户场景中实例化有何价值？",
-      "options": [
-        "合并租户地址空间",
-        "移除内存保护",
-        "提供服务质量和故障隔离",
-        "将所有任务强制串行"
-      ],
-      "answer": "C",
-      "why": "",
-      "evidence": [
-        "Using this capability, MIG can partition available GPU compute resources to provide a defined quality of service (QoS) with ",
-        "fault isolation",
-        " for different clients (such as VMs, containers, processes, and so on)."
-      ]
-    },
-    {
-      "id": "16-s510",
-      "topic": "16-k01",
-      "page": 1,
-      "stem": "该 A100 芯片约有多少晶体管？",
-      "options": [
-        "54 亿",
-        "5400 亿",
-        "540 亿",
-        "5.4 亿"
-      ],
-      "answer": "C",
-      "why": "54 billion 对应 540 亿。",
-      "evidence": [
-        "The A100 GPU is ",
-        "54 billion transistors",
-        " built on TSMC’s 7-nm process. It has 108 streaming microprocessors (SMs) with 6912 CUDA cores, 40 MB of L2 cache, 600 GB/s of NVIDIA NVLink interconnect bandwidth, and 1.6 TB/s of HBM2 memory bandwidth."
-      ]
-    },
-    {
-      "id": "16-s511",
-      "topic": "16-k01",
-      "page": 1,
-      "stem": "按论文给出的活跃 SM 与 CUDA 核总数，平均每 SM 有多少 CUDA 核？",
-      "options": [
-        "64",
-        "108",
-        "32",
-        "128"
-      ],
-      "answer": "A",
-      "why": "6912 除以 108 等于 64。",
-      "evidence": [
-        "It has 108 streaming microprocessors (SMs) with ",
-        "6912 CUDA cores",
-        ", 40 MB of L2 cache, 600 GB/s of NVIDIA NVLink interconnect bandwidth, and 1.6 TB/s of HBM2 memory bandwidth."
-      ]
-    },
-    {
-      "id": "16-s512",
-      "topic": "16-k02",
-      "page": 3,
-      "stem": "A100 新异步指令能直接将全局内存数据送往哪里？",
-      "options": [
-        "指令缓存",
-        "主机文件",
-        "网络交换机",
-        "共享内存"
-      ],
-      "answer": "D",
-      "why": "计算前把数据放进线程块可复用的位置。",
-      "evidence": [
-        "In A100, a new ",
-        "asynchronous combined",
-        " load-globalstore-shared instruction was added which transfers data directly into SMEM, bypassing the register file and increasing efficiency."
-      ]
-    },
-    {
-      "id": "16-s513",
-      "topic": "16-k02",
-      "page": 3,
-      "stem": "相比 V100 的中转路径，异步复制绕过什么？",
-      "options": [
-        "目标共享内存",
-        "计算指令",
-        "寄存器文件",
-        "所有地址转换"
-      ],
-      "answer": "C",
-      "why": "直接进入共享内存可减少寄存器中转。",
-      "evidence": [
-        "In A100, a new asynchronous combined load-globalstore-shared instruction was added which transfers data directly into SMEM, ",
-        "bypassing the register file",
-        " and increasing efficiency."
-      ]
-    },
-    {
-      "id": "16-s514",
-      "topic": "16-k01",
-      "page": 3,
-      "stem": "A100 张量核心重新组织后的工作粒度是多少线程？",
-      "options": [
-        "8",
-        "32",
-        "64",
-        "128"
-      ],
-      "answer": "B",
-      "why": "文中将其与 V100 的 8 线程粒度对比。",
-      "evidence": [
-        "In A100, the tensor cores were reorganized and enhanced to ",
-        "work at 32-thread granularity",
-        ". This reduces the number of times data needs to be loaded and reduces SMEM bandwidth by half."
-      ]
-    },
-    {
       "id": "16-s515",
       "topic": "16-k01",
       "page": 3,
-      "stem": "按论文的张量数据加载比较，共享内存带宽需求约降到多少？",
+      "stem": "A100 将张量核心的工作粒度调整为 32 线程后，论文所比较的共享内存带宽需求约变为原来的多少？",
       "options": [
-        "零",
-        "原先一半",
-        "四倍",
+        "四分之一",
+        "一半",
+        "保持不变",
         "两倍"
       ],
       "answer": "B",
-      "why": "减少重复加载使所需带宽下降，此处说的是需求。",
+      "why": "重新组织数据加载减少了重复读取，使所需带宽约减半。这里衡量的是需求，硬件峰值带宽没有因此减半。",
       "evidence": [
         "This reduces the number of times data needs to be loaded and ",
         "reduces SMEM bandwidth by half",
@@ -442,136 +135,22 @@
       ]
     },
     {
-      "id": "16-s516",
-      "topic": "16-k01",
-      "page": 4,
-      "stem": "数据压缩收益最依赖什么？",
-      "options": [
-        "线程启动顺序",
-        "数据是否具有可压缩模式",
-        "文件名长度",
-        "CPU 型号"
-      ],
-      "answer": "B",
-      "why": "压缩只在适合的数据模式下带来明显收益。",
-      "evidence": [
-        "A100 Compute Data Compression To boost DRAM bandwidth and L2 capacity, A100 implements a data-compression feature for sparsity and ",
-        "other compressible data patterns",
-        "."
-      ]
-    },
-    {
       "id": "16-s517",
       "topic": "16-k01",
       "page": 4,
-      "stem": "如何让硬件知道哪些缓冲区可尝试压缩？",
+      "stem": "A100 的数据压缩机制中，软件怎样指定哪些缓冲区可尝试压缩？",
       "options": [
-        "更改 GPU 时钟",
+        "选择更小的线程块",
         "通过 API 标记",
-        "删掉 L2",
-        "重启操作系统"
+        "切换 NVLink 路由",
+        "改变 MIG 实例数量"
       ],
       "answer": "B",
-      "why": "先标记候选区域，硬件再检查数据特征。",
+      "why": "程序用 CUDA API 标记候选缓冲区。硬件在 L2 中检查实际写入的数据，标记并不保证一定可压缩。",
       "evidence": [
         "Compression is initiated by marking buffers available for compressibility using ",
         "new APIs in CUDA 11",
         ". Data written to these buffers is examined inside the L2 by the hardware."
-      ]
-    },
-    {
-      "id": "16-s518",
-      "topic": "16-k01",
-      "page": 4,
-      "stem": "压缩硬件在哪里检查写入的数据？",
-      "options": [
-        "L2 内",
-        "CPU 指令缓存",
-        "主机文件系统",
-        "PCIe 驱动日志"
-      ],
-      "answer": "A",
-      "why": "该特性位于缓存与内存数据路径中。",
-      "evidence": [
-        "Data written to these buffers is ",
-        "examined inside the L2",
-        " by the hardware. For specific data patterns that match the hardware algorithms, the data are compressed and written back to the L2."
-      ]
-    },
-    {
-      "id": "16-s519",
-      "topic": "16-k03",
-      "page": 1,
-      "stem": "多块 A100 除直接互联外还可借助什么设备连接？",
-      "options": [
-        "CPU 页表",
-        "NVSwitch",
-        "普通磁盘阵列",
-        "L1 控制器"
-      ],
-      "answer": "B",
-      "why": "交换设备帮助构成多 GPU 互联。",
-      "evidence": [
-        "It also has new elastic GPU capabilities including scaleout support with multi-instance GPU (MIG) virtualization, and scale-up support with a third-generation 50-Gb/s NVLink I/O interface connecting multiple A100s directly or through NVIDIA’s ",
-        "NVSwitch",
-        "."
-      ]
-    },
-    {
-      "id": "16-s520",
-      "topic": "16-k01",
-      "page": 1,
-      "stem": "按 1.6 TB/s 持续传输 1 毫秒，理想传输量约多少十进制 GB？",
-      "options": [
-        "0.16",
-        "160",
-        "1.6",
-        "16"
-      ],
-      "answer": "C",
-      "why": "1600 GB/s 乘 0.001 秒得 1.6 GB。",
-      "evidence": [
-        "It has 108 streaming microprocessors (SMs) with 6912 CUDA cores, 40 MB of L2 cache, 600 GB/s of NVIDIA NVLink interconnect bandwidth, and ",
-        "1.6 TB/s",
-        " of HBM2 memory bandwidth."
-      ]
-    },
-    {
-      "id": "16-s521",
-      "topic": "16-k03",
-      "page": 6,
-      "stem": "若每名用户独占一个 MIG 实例，一张文中 A100 能同时容纳 8 名这样的用户吗？",
-      "options": [
-        "不能，最多 7 个实例",
-        "能，最多 8 个",
-        "能，最多 108 个",
-        "能，数量无限"
-      ],
-      "answer": "A",
-      "why": "一张卡的实例上限不能用核心数替代。",
-      "evidence": [
-        "The new MIG feature can partition each A100 into as many as ",
-        "seven GPU Instances",
-        " for optimal utilization, effectively expanding access to every user and application."
-      ]
-    },
-    {
-      "id": "16-s522",
-      "topic": "16-k03",
-      "page": 6,
-      "stem": "多租户希望一个实例故障对其他实例影响较小，应优先考虑什么？",
-      "options": [
-        "数据压缩",
-        "TF32",
-        "MIG",
-        "权重稀疏"
-      ],
-      "answer": "C",
-      "why": "MIG 面向资源划分与隔离，其他选项主要改进计算或访存。",
-      "evidence": [
-        "Using this capability, MIG can partition available GPU compute resources to provide a defined quality of service (QoS) with ",
-        "fault isolation",
-        " for different clients (such as VMs, containers, processes, and so on)."
       ]
     }
   ]

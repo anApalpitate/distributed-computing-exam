@@ -71,123 +71,25 @@
   ],
   "page": 8,
   "related": [
-    "07-s087",
     "07-s090",
-    "07-s092",
-    "07-s097",
+    "07-s095",
     "07-s385",
-    "07-s386",
-    "07-s387"
+    "07-s394"
   ],
   "questions": [
-    {
-      "id": "07-s085",
-      "topic": "07-k01",
-      "page": 1,
-      "stem": "NEBULA 针对哪类请求？",
-      "options": [
-        "分钟级视频转码",
-        "磁盘归档",
-        "微秒级细粒度 RPC",
-        "离线批任务"
-      ],
-      "answer": "C",
-      "why": "",
-      "evidence": [
-        "In this work we introduce NEBULA, an architecture optimized to accelerate the most challenging ",
-        "microsecond-scale RPCs",
-        ", by leveraging two novel mechanisms to drastically improve server throughput under strict tail latency goals."
-      ]
-    },
-    {
-      "id": "07-s086",
-      "topic": "07-k01",
-      "page": 1,
-      "stem": "带宽增长暴露了服务器内部的什么瓶颈？",
-      "options": [
-        "时钟偏移",
-        "内存层次排队",
-        "目录锁冲突",
-        "磁盘碎片"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "In particular, we find that growing network bandwidth introduces ",
-        "queuing effects",
-        " within a server’s memory hierarchy, considerably hurting the response latency of fine-grained RPCs."
-      ]
-    },
-    {
-      "id": "07-s087",
-      "topic": "07-k03",
-      "page": 1,
-      "stem": "网络缓冲区管理主要在哪一层优化？",
-      "options": [
-        "LLC",
-        "SSD",
-        "TLB",
-        "寄存器文件"
-      ],
-      "answer": "A",
-      "why": "",
-      "evidence": [
-        "First, NEBULA reduces detrimental queuing at the memory controllers via hardware support for efficient ",
-        "in-LLC",
-        " network buffer management. Second, NEBULA’s network interface steers incoming RPCs into the CPU cores’ L1 caches, improving RPC startup latency."
-      ]
-    },
-    {
-      "id": "07-s088",
-      "topic": "07-k03",
-      "page": 1,
-      "stem": "管理 LLC 缓冲区旨在缓解哪里的排队？",
-      "options": [
-        "路由器出口",
-        "内存控制器",
-        "客户端连接池",
-        "磁盘控制器"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "First, NEBULA reduces detrimental ",
-        "queuing at the memory",
-        " controllers via hardware support for efficient in-LLC network buffer management. Second, NEBULA’s network interface steers incoming RPCs into the CPU cores’ L1 caches, improving RPC startup latency."
-      ]
-    },
-    {
-      "id": "07-s089",
-      "topic": "07-k04",
-      "page": 1,
-      "stem": "到达的 RPC 被引导到目标核的哪一级缓存？",
-      "options": [
-        "L3",
-        "L1",
-        "L4",
-        "L2"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "Second, NEBULA’s network interface steers incoming RPCs into the CPU cores’ ",
-        "L1 caches",
-        ", improving RPC startup latency. Our evaluation shows that NEBULA boosts the throughput of a state-of-the-art keyvalue store by 1.25-2.19x compared to existing proposals, while maintaining strict tail latency goals."
-      ]
-    },
     {
       "id": "07-s090",
       "topic": "07-k03",
       "page": 7,
-      "stem": "网络缓冲区管理器使用什么结构跟踪槽位？",
+      "stem": "NEBULA 的网络缓冲区管理器用什么结构跟踪接收槽是否被占用？",
       "options": [
-        "应用哈希表",
-        "磁盘日志",
-        "CPU 页表",
+        "每连接一张页表",
+        "应用维护的键值索引",
+        "按核心排列的就绪队列",
         "网卡内的位向量"
       ],
       "answer": "D",
-      "why": "",
+      "why": "网卡内的位向量为每个缓存块大小的槽保留一位，分配与释放时更新相应位即可。",
       "evidence": [
         "The buffer manager uses a ",
         "bitvector built into",
@@ -195,94 +97,18 @@
       ]
     },
     {
-      "id": "07-s091",
-      "topic": "07-k04",
-      "page": 1,
-      "stem": "向 L1 引导 RPC 主要改善什么？",
-      "options": [
-        "存储容量",
-        "RPC 启动延迟",
-        "故障恢复时间",
-        "批处理精度"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "Second, NEBULA’s network interface steers incoming RPCs into the CPU cores’ L1 caches, improving RPC ",
-        "startup latency",
-        ". Our evaluation shows that NEBULA boosts the throughput of a state-of-the-art keyvalue store by 1.25-2.19x compared to existing proposals, while maintaining strict tail latency goals."
-      ]
-    },
-    {
-      "id": "07-s092",
-      "topic": "07-k05",
-      "page": 8,
-      "stem": "为何允许 NIC 前端排队两个 RPC？",
-      "options": [
-        "同时返回相同结果",
-        "将两个请求永久合并",
-        "处理首个时预取第二个的载荷",
-        "让 CPU 停止调度"
-      ],
-      "answer": "C",
-      "why": "",
-      "evidence": [
-        "To guarantee timely RPC payload prefetches, we configure RPCValet to allow two RPCs instead of one to be queued at the NIC FE, thus giving the cache controller ample time to ",
-        "prefetch the second",
-        " RPC’s payload while the first one is being processed by the core."
-      ]
-    },
-    {
-      "id": "07-s093",
-      "topic": "07-k01",
-      "page": 2,
-      "stem": "评估吞吐提升时使用哪类应用？",
-      "options": [
-        "大模型训练",
-        "文件压缩",
-        "键值存储",
-        "图像分类"
-      ],
-      "answer": "C",
-      "why": "",
-      "evidence": [
-        "Combined, NEBULA’s two memory hierarchy management optimizations boost a ",
-        "key-value store’s",
-        " achieved throughput under tail latency constraints by 1.25 -2.19× compared to prior proposals."
-      ]
-    },
-    {
-      "id": "07-s094",
-      "topic": "07-k01",
-      "page": 1,
-      "stem": "在论文的键值存储实验中，NEBULA 的吞吐达到基线的多少倍？",
-      "options": [
-        "1.25 至 2.19 倍",
-        "10 至 12 倍",
-        "3 至 5 倍",
-        "20 至 30 倍"
-      ],
-      "answer": "A",
-      "why": "",
-      "evidence": [
-        "Our evaluation shows that NEBULA boosts the throughput of a state-of-the-art keyvalue store by 1.25-",
-        "2.19",
-        "x compared to existing proposals, while maintaining strict tail latency goals."
-      ]
-    },
-    {
       "id": "07-s095",
       "topic": "07-k03",
       "page": 3,
-      "stem": "传统接收缓冲区的设计希望同时实现什么？",
+      "stem": "NEBULA 论文中，传统网络接收缓冲区按连接预分配，目的是同时实现什么？",
       "options": [
-        "多副本和回滚",
-        "加密和重传",
-        "持久化和压缩",
+        "减少连接数和握手次数",
+        "拥塞控制和丢包重传",
+        "缩小数据包和合并请求",
         "零拷贝和免同步接收"
       ],
       "answer": "D",
-      "why": "",
+      "why": "每条连接事先有专属接收位置，消息可以直接写入，减少到达时的拷贝与同步。但空闲连接也可能占用空间。",
       "evidence": [
         "To provide the latency benefits of zero-copy and ",
         "synchronization-free",
@@ -290,67 +116,10 @@
       ]
     },
     {
-      "id": "07-s096",
-      "topic": "07-k04",
-      "page": 3,
-      "stem": "多个请求交错到来为何不利于普通预取？",
-      "options": [
-        "每次访问连续",
-        "包长总是相同",
-        "访问模式难预测",
-        "缓存容量无限"
-      ],
-      "answer": "C",
-      "why": "",
-      "evidence": [
-        "Furthermore, multiclient interleaving of incoming requests results in ",
-        "unpredictable access",
-        " patterns to network buffers, effectively eliminating the probability of finding these buffers in the server’s LLC, thus causing increased DRAM bandwidth usage."
-      ]
-    },
-    {
-      "id": "07-s097",
-      "topic": "07-k04",
-      "page": 8,
-      "stem": "NEBULA 预取 RPC 载荷的准确性来自什么？",
-      "options": [
-        "随机扫描缓存",
-        "硬件预先知道相关信息",
-        "应用离线采样",
-        "根据历史步长猜测"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "The accuracy of such RPC payload prefetching is not probabilistic, as it is based on ",
-        "prescience",
-        " rather than prediction: the hardware leverages the semantic information of an RPC arrival and assignment to a core to choreograph the cache hierarchy for faster RPC startup."
-      ]
-    },
-    {
-      "id": "07-s098",
-      "topic": "07-k01",
-      "page": 1,
-      "stem": "微服务拆分后为何更需优化 RPC 处理？",
-      "options": [
-        "请求不再使用网络",
-        "每个服务计算时间更长",
-        "所有请求都可离线处理",
-        "处理开销占短任务时间比例更高"
-      ],
-      "answer": "D",
-      "why": "",
-      "evidence": [
-        "With such small software runtimes, even the smallest latency overheads in RPC handling have a significant ",
-        "relative performance impact",
-        ". In particular, we find that growing network bandwidth introduces queuing effects within a server’s memory hierarchy, considerably hurting the response latency of fine-grained RPCs."
-      ]
-    },
-    {
       "id": "07-s385",
       "topic": "07-k03",
       "page": 7,
-      "stem": "缓存槽每个 64 字节，130 字节的 RPC 至少占几个槽？",
+      "stem": "NEBULA 每个接收槽有 64 字节。一个总长 130 字节的 RPC 至少占几个槽？",
       "options": [
         "4",
         "1",
@@ -358,7 +127,7 @@
         "3"
       ],
       "answer": "D",
-      "why": "两个槽只容纳 128 字节，余下 2 字节仍要占一个槽。",
+      "why": "槽是分配单位。两个槽只容纳 128 字节，剩余 2 字节也要占用第三个槽。",
       "evidence": [
         "The buffer manager uses a ",
         "bitvector built",
@@ -366,250 +135,22 @@
       ]
     },
     {
-      "id": "07-s386",
-      "topic": "07-k03",
-      "page": 7,
-      "stem": "位向量中某槽已被分配，该位设为什么？",
-      "options": [
-        "请求长度",
-        "0",
-        "1",
-        "核心编号"
-      ],
-      "answer": "C",
-      "why": "每槽一位，置一表示已占用。",
-      "evidence": [
-        "Bits corresponding to ",
-        "allocated slots are set",
-        " to 1 (shaded in Fig. 5)."
-      ]
-    },
-    {
-      "id": "07-s387",
-      "topic": "07-k03",
-      "page": 7,
-      "stem": "收到 192 字节请求，头指针前进多少槽？",
-      "options": [
-        "2",
-        "192",
-        "4",
-        "3"
-      ],
-      "answer": "D",
-      "why": "按请求大小除以 64 向上取整，恰好整除时无需额外槽。",
-      "evidence": [
-        "Upon a new RPC arrival, the NIC advances the receive buffer’s ",
-        "head pointer by",
-        " ⌈RPC_size/64B⌉slots and sets the corresponding bits in the bitvector."
-      ]
-    },
-    {
-      "id": "07-s388",
-      "topic": "07-k03",
-      "page": 7,
-      "stem": "应用释放接收缓冲区后，网卡要更新什么？",
-      "options": [
-        "全局路由表",
-        "数据库副本",
-        "处理器频率",
-        "对应槽的占用位"
-      ],
-      "answer": "D",
-      "why": "复位相应位可让空间再次分配。",
-      "evidence": [
-        "Applications free slots by sending a free_buffer message specifying a buffer address and length to the NIC (see §V-B), which ",
-        "resets the bitvector",
-        "’s corresponding bits (step 2 )."
-      ]
-    },
-    {
-      "id": "07-s389",
-      "topic": "07-k03",
-      "page": 7,
-      "stem": "若管理 1024 个槽，每槽一位，位向量最少多少字节？",
-      "options": [
-        "64",
-        "128",
-        "1024",
-        "8192"
-      ],
-      "answer": "B",
-      "why": "1024 位除以 8 得到 128 字节，未计其他状态。",
-      "evidence": [
-        "The buffer manager uses a ",
-        "bitvector built into",
-        " the NIC, containing a bit for every cache-block-sized (64B) slot in the receive buffer. Bits corresponding to allocated slots are set to 1 (shaded in Fig."
-      ]
-    },
-    {
-      "id": "07-s390",
-      "topic": "07-k03",
-      "page": 3,
-      "stem": "网络数据挤出被修改的缓存块，可能额外触发什么？",
-      "options": [
-        "重建应用索引",
-        "写回内存",
-        "网络重传",
-        "重新编译"
-      ],
-      "answer": "B",
-      "why": "脏块有尚未保存到下一级的修改，逐出它会消耗内存带宽。",
-      "evidence": [
-        "For μs-scale RPCs, the overheads of software-based load balancing, or any synchronization at all, can be comparable to the RPC service NIC RPC arrival 1 Memory ",
-        "Dirty block writebacks",
-        " C ..."
-      ]
-    },
-    {
-      "id": "07-s391",
-      "topic": "07-k03",
-      "page": 1,
-      "stem": "应用访存与网络写回竞争时，哪种优化最直接？",
-      "options": [
-        "加长网络包头",
-        "减少无用的缓冲区写回",
-        "延迟所有 CPU 读取",
-        "增大应用数据集"
-      ],
-      "answer": "B",
-      "why": "降低写回压力可减少内存控制器排队。",
-      "evidence": [
-        "First, NEBULA reduces detrimental ",
-        "queuing at the memory",
-        " controllers via hardware support for efficient in-LLC network buffer management. Second, NEBULA’s network interface steers incoming RPCs into the CPU cores’ L1 caches, improving RPC startup latency."
-      ]
-    },
-    {
-      "id": "07-s392",
-      "topic": "07-k04",
-      "page": 1,
-      "stem": "请求在末级缓存中，目标核首次访问还嫌慢，优先预取到哪里？",
-      "options": [
-        "更远的主存",
-        "本机磁盘",
-        "其私有 L1",
-        "另一台服务器"
-      ],
-      "answer": "C",
-      "why": "越靠近执行核心，第一次使用时的等待通常越短。",
-      "evidence": [
-        "Second, NEBULA’s network interface steers incoming RPCs into the CPU cores’ ",
-        "L1 caches",
-        ", improving RPC startup latency. Our evaluation shows that NEBULA boosts the throughput of a state-of-the-art keyvalue store by 1.25-2.19x compared to existing proposals, while maintaining strict tail latency goals."
-      ]
-    },
-    {
-      "id": "07-s393",
-      "topic": "07-k05",
-      "page": 8,
-      "stem": "论文给前端留两个请求的位置，对应哪种策略？",
-      "options": [
-        "JBSQ(8)",
-        "完全不排队",
-        "JBSQ(2)",
-        "无限队列"
-      ],
-      "answer": "C",
-      "why": "有限排队给预取下一个请求留下时间。",
-      "evidence": [
-        "Such slight deviation from true single-queue RPC balancing corresponds to the ",
-        "JBSQ(2)",
-        " policy proposed by Kogias et. al [14], and has been shown to preserve tail latency in an on-chip setting [13]."
-      ]
-    },
-    {
       "id": "07-s394",
       "topic": "07-k02",
       "page": 8,
-      "stem": "网卡已经确定下个 RPC 的目标核心，预取依赖哪种信息？",
+      "stem": "NEBULA 确定下一个 RPC 的目标核后，预取载荷主要依据什么信息？",
       "options": [
-        "历史文件大小",
-        "上次包的键值",
-        "实际分配结果",
-        "随机地址"
+        "上一条请求的访问步长",
+        "同一连接最近查询的键",
+        "本次请求的实际分配结果",
+        "整个应用的平均消息长度"
       ],
       "answer": "C",
-      "why": "已有去向与位置使预取不必猜测地址步长。",
+      "why": "网卡已知请求的实际位置和目标核，可以给出准确提示。不同连接到达顺序不固定，历史地址步长难以预测。",
       "evidence": [
         "The accuracy of such RPC payload prefetching is not probabilistic, as it is based on ",
         "prescience",
         " rather than prediction: the hardware leverages the semantic information of an RPC arrival and assignment to a core to choreograph the cache hierarchy for faster RPC startup."
-      ]
-    },
-    {
-      "id": "07-s395",
-      "topic": "07-k04",
-      "page": 3,
-      "stem": "不同连接的请求穿插到来，哪类优化最容易失准？",
-      "options": [
-        "按位标记空槽",
-        "按实际位置预取",
-        "已知目标核引导",
-        "固定步长预取"
-      ],
-      "answer": "D",
-      "why": "交错到达会破坏连续的地址规律。",
-      "evidence": [
-        "Furthermore, multiclient interleaving of incoming requests results in ",
-        "unpredictable access",
-        " patterns to network buffers, effectively eliminating the probability of finding these buffers in the server’s LLC, thus causing increased DRAM bandwidth usage."
-      ]
-    },
-    {
-      "id": "07-s396",
-      "topic": "07-k01",
-      "page": 1,
-      "stem": "固定启动成本 1 微秒，在哪种计算时长下成本占比最高？",
-      "options": [
-        "10 微秒",
-        "100 微秒",
-        "1 微秒",
-        "1 毫秒"
-      ],
-      "answer": "C",
-      "why": "总耗时为启动加计算，计算越短固定部分的占比越大。",
-      "evidence": [
-        "With such small software runtimes, even the smallest latency overheads in RPC handling have a significant ",
-        "relative performance impact",
-        ". In particular, we find that growing network bandwidth introduces queuing effects within a server’s memory hierarchy, considerably hurting the response latency of fine-grained RPCs."
-      ]
-    },
-    {
-      "id": "07-s397",
-      "topic": "07-k01",
-      "page": 1,
-      "stem": "同一尾延迟约束下基线为每秒 100 万次，按 1.25 倍对应多少？",
-      "options": [
-        "80 万次",
-        "125 万次",
-        "25 万次",
-        "225 万次"
-      ],
-      "answer": "B",
-      "why": "倍率乘以基线，1.25 倍意味着增加 25%。",
-      "evidence": [
-        "Our evaluation shows that NEBULA boosts the throughput of a state-of-the-art keyvalue store by 1.25-",
-        "2.19",
-        "x compared to existing proposals, while maintaining strict tail latency goals."
-      ]
-    },
-    {
-      "id": "07-s398",
-      "topic": "07-k01",
-      "page": 1,
-      "stem": "对比两种架构在严格响应时限下的吞吐，应保持什么一致？",
-      "options": [
-        "预取命中率",
-        "平均队列长度",
-        "吞吐结果",
-        "尾延迟目标"
-      ],
-      "answer": "D",
-      "why": "放宽服务目标也能提高吞吐，必须统一限制才可比较。",
-      "evidence": [
-        "In this work we introduce NEBULA, an architecture optimized to accelerate the most challenging microsecond-scale RPCs, by leveraging two novel mechanisms to drastically improve server throughput under ",
-        "strict tail latency",
-        " goals."
       ]
     }
   ]

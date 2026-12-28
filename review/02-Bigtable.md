@@ -109,7 +109,7 @@ Bigtable 按行键的字典序存放数据。把 `news.example.com` 和 `shop.ex
 
 </details>
 
-对照练习　[补018](#02-s018) · [补020](#02-s020) · [补026](#02-s026) · [补028](#02-s028) · [补315](#02-s315) · [补316](#02-s316) · [补317](#02-s317)
+对照练习　[补023](#02-s023) · [补026](#02-s026) · [补319](#02-s319) · [补323](#02-s323)
 
 <a id="quiz"></a>
 
@@ -241,367 +241,23 @@ Bigtable 按行键的字典序存放数据。把 `news.example.com` 和 `shop.ex
 
 ## 同学补充题
 
-按知识点分组。补 001–300 为基础题，补 301–600 为应用与细节题。英文摘录标出查证线索，计算题中的假设数据仅用于练习。
-
-### 1. 同一网页昨天和今天的内容放在哪里？　[回看原理](#02-k01)
-
-<a id="02-s015"></a>
-
-**补015　网页的不同列可按需存储，旧版本按时间戳保留。Bigtable 用哪种模型描述这些数据？**
-
-- A. 属性图
-- B. 固定列关系表
-- C. 无序对象集合
-- D. 稀疏分布式持久化多维有序映射
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**　行键、列键、时间戳共同定位一个值。稀疏意味着无需给每个可能的列预留空间。
-
-<p lang="en">2 Data Model A Bigtable is a <strong>sparse, distributed</strong>, persistent multidimensional sorted map. The map is indexed by a row key, column key, and a timestamp; each value in the map is an uninterpreted array of bytes.</p>
-
-[原文第 1 页](../markdown/02-Bigtable.md#p1) · [回看原理](#02-k01) · [返回本题](#02-s015)
-
-</details>
-
-<a id="02-s016"></a>
-
-**补016　Bigtable 如何看待单元格中的原始数据？**
-
-- A. 由应用解释的字节串
-- B. JSON 对象
-- C. 浮点向量
-- D. 定长整数
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**　值是没有预设语义的字节串，解析内容由应用负责。
-
-<p lang="en">Bigtable also treats data as <strong>uninterpreted strings</strong>, although clients often serialize various forms of structured and semi-structured data into these strings.</p>
-
-[原文第 1 页](../markdown/02-Bigtable.md#p1) · [回看原理](#02-k01) · [返回本题](#02-s016)
-
-</details>
-
-<a id="02-s019"></a>
-
-**补019　读写原子性的基本行范围是什么？**
-
-- A. 同一列族的所有行
-- B. 整张表
-- C. 单行
-- D. 跨表同名列
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**
-
-<p lang="en">Every read or write of data under a <strong>single row</strong> key is atomic (regardless of the number of different columns being read or written in the row), a design decision that makes it easier for clients to reason about the system’s behavior in the presence of concurrent updates to the same row.</p>
-
-[原文第 2 页](../markdown/02-Bigtable.md#p2) · [回看原理](#02-k01) · [返回本题](#02-s019)
-
-</details>
-
-<a id="02-s020"></a>
-
-**补020　访问控制的基本列分组是什么？**
-
-- A. 时间戳
-- B. 行前缀
-- C. 列族
-- D. 限定符
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**
-
-<p lang="en">Column Families Column keys are grouped into sets called column families, which form the <strong>basic unit of access control</strong>. All data stored in a column family is usually of the same type (we compress data in the same column family together).</p>
-
-[原文第 2 页](../markdown/02-Bigtable.md#p2) · [回看原理](#02-k01) · [返回本题](#02-s020)
-
-</details>
-
-<a id="02-s021"></a>
-
-**补021　同一单元格的不同版本靠什么区分？**
-
-- A. tablet 编号
-- B. 服务器地址
-- C. 时间戳
-- D. 列族权限
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**
-
-<p lang="en">Each anchor cell has one version; the contents column has three <strong>versions</strong>, at timestamps t3, t5, and t6. We settled on this data model after examining a variety of potential uses of a Bigtable-like system.</p>
-
-[原文第 2 页](../markdown/02-Bigtable.md#p2) · [回看原理](#02-k01) · [返回本题](#02-s021)
-
-</details>
-
-<a id="02-s022"></a>
-
-**补022　读取版本时哪一个排在前面？**
-
-- A. 最新版本
-- B. 体积最小的版本
-- C. 最旧版本
-- D. 访问最多的版本
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**
-
-<p lang="en">Different versions of a cell are stored in <strong>decreasing timestamp</strong> order, so that the most recent versions can be read first. To make the management of versioned data less onerous, we support two per-column-family settings that tell Bigtable to garbage-collect cell versions automatically.</p>
-
-[原文第 3 页](../markdown/02-Bigtable.md#p3) · [回看原理](#02-k01) · [返回本题](#02-s022)
-
-</details>
-
-<a id="02-s316"></a>
-
-**补316　一次操作修改同一行的两个不同列族，单行原子性是否覆盖它？**
-
-- A. 仅覆盖同列族
-- B. 只覆盖单个版本
-- C. 覆盖，即使跨列族
-- D. 只覆盖同一列
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**　原子边界看行键，跨列族不等于跨行。
-
-<p lang="en">Every read or write of data under a <strong>single row</strong> key is atomic (regardless of the number of different columns being read or written in the row), a design decision that makes it easier for clients to reason about the system’s behavior in the presence of concurrent updates to the same row.</p>
-
-[原文第 2 页](../markdown/02-Bigtable.md#p2) · [回看原理](#02-k01) · [返回本题](#02-s316)
-
-</details>
-
-<a id="02-s317"></a>
-
-**补317　只想保留最近三个版本，适合设置哪项机制？**
-
-- A. 列族版本回收策略
-- B. 行键分裂点
-- C. 客户端重试次数
-- D. 主节点租约
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**　列族可规定保留版本个数或时间范围。
-
-<p lang="en">To make the management of versioned data less onerous, we support two per-column-family settings that tell Bigtable to <strong>garbage-collect cell versions</strong> automatically.</p>
-
-[原文第 3 页](../markdown/02-Bigtable.md#p3) · [回看原理](#02-k01) · [返回本题](#02-s317)
-
-</details>
-
-<a id="02-s318"></a>
-
-**补318　同一单元格有时间戳 8、20、13，按论文顺序先看到哪个？**
-
-- A. 13
-- B. 插入最早的一个
-- C. 20
-- D. 8
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**　时间戳按递减顺序存放，最新版本在前。
-
-<p lang="en">Different versions of a cell are stored in <strong>decreasing timestamp</strong> order, so that the most recent versions can be read first. To make the management of versioned data less onerous, we support two per-column-family settings that tell Bigtable to garbage-collect cell versions automatically.</p>
-
-[原文第 3 页](../markdown/02-Bigtable.md#p3) · [回看原理](#02-k01) · [返回本题](#02-s318)
-
-</details>
-
-### 2. 行键为什么会影响扫描速度？　[回看原理](#02-k02)
-
-<a id="02-s017"></a>
-
-**补017　行键按什么顺序维护？**
-
-- A. 访问频率
-- B. 哈希桶编号
-- C. 字典序
-- D. 插入时间
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**
-
-<p lang="en">Bigtable maintains data in <strong>lexicographic</strong> order by row key. The row range for a table is dynamically partitioned.</p>
-
-[原文第 2 页](../markdown/02-Bigtable.md#p2) · [回看原理](#02-k02) · [返回本题](#02-s017)
-
-</details>
-
-<a id="02-s018"></a>
-
-**补018　一个 tablet 对应什么？**
-
-- A. 连续行范围
-- B. 单个列族
-- C. 整列的所有版本
-- D. 一个磁盘块
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**
-
-<p lang="en">The <strong>row range</strong> for a table is dynamically partitioned. Each row range is called a tablet, which is the unit of distribution and load balancing.</p>
-
-[原文第 2 页](../markdown/02-Bigtable.md#p2) · [回看原理](#02-k02) · [返回本题](#02-s018)
-
-</details>
-
-<a id="02-s025"></a>
-
-**补025　客户端读写数据直接联系谁？**
-
-- A. master
-- B. 根目录代理
-- C. Chubby
-- D. tablet server
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**
-
-<p lang="en">As with many single-master distributed storage systems [17, 21], client data does not move through the master: clients communicate <strong>directly</strong> with tablet servers for reads and writes.</p>
-
-[原文第 4 页](../markdown/02-Bigtable.md#p4) · [回看原理](#02-k02) · [返回本题](#02-s025)
-
-</details>
-
-<a id="02-s315"></a>
-
-**补315　网页库把域名倒序放入行键，主要方便什么？**
-
-- A. 内容自动去重
-- B. 同域网页相邻扫描
-- C. 按访问量分桶
-- D. 按正文长度排序
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**　域名后缀变为共同前缀，配合字典序可将同域数据放近。
-
-<p lang="en">The row name is a <strong>reversed URL</strong>. The contents column family contains the page contents, and the anchor column family contains the text of any anchors that reference the page.</p>
-
-[原文第 2 页](../markdown/02-Bigtable.md#p2) · [回看原理](#02-k02) · [返回本题](#02-s315)
-
-</details>
-
-<a id="02-s322"></a>
-
-**补322　图 4 中定位用户 tablet 的层次首先需要找到哪个特殊 tablet？**
-
-- A. 根 tablet
-- B. 最近分裂的 tablet
-- C. 用户表末尾 tablet
-- D. 最热 tablet
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**　根 tablet 是元数据层次的入口，客户端可缓存后续定位结果。
-
-<p lang="en"><strong>Root tablet</strong> (1st METADATA tablet) Figure 4: Tablet location hierarchy. The first level is a file stored in Chubby that contains the location of the root tablet.</p>
-
-[原文第 4 页](../markdown/02-Bigtable.md#p4) · [回看原理](#02-k02) · [返回本题](#02-s322)
-
-</details>
-
-<a id="02-s326"></a>
-
-**补326　客户端已缓存有效位置，读操作必须让数据经过主节点吗？**
-
-- A. 必须经主节点转发
-- B. 可直连负责该行的服务器
-- C. 必须广播给全体
-- D. 必须经锁服务转发
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**　主节点负责管理，数据路径避开它可减轻集中压力。
-
-<p lang="en">As with many single-master distributed storage systems [17, 21], client data does not move through the master: clients communicate <strong>directly</strong> with tablet servers for reads and writes.</p>
-
-[原文第 4 页](../markdown/02-Bigtable.md#p4) · [回看原理](#02-k02) · [返回本题](#02-s326)
-
-</details>
-
-<a id="02-s327"></a>
-
-**补327　某段相邻行太大，要把负载分给更多服务器，应切分什么？**
-
-- A. 所有列名
-- B. 每个值的比特位
-- C. tablet 的行范围
-- D. 时间戳精度
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**　行范围是分配单位，分成更小的连续范围后可分别管理。
-
-<p lang="en">The <strong>row range</strong> for a table is dynamically partitioned. Each row range is called a tablet, which is the unit of distribution and load balancing.</p>
-
-[原文第 2 页](../markdown/02-Bigtable.md#p2) · [回看原理](#02-k02) · [返回本题](#02-s327)
-
-</details>
-
-<a id="02-s328"></a>
-
-**补328　十进制字符串 2、11、20 依字典序排列，最前面是什么？**
-
-- A. 11
-- B. 三者等价
-- C. 20
-- D. 2
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**　逐字符比较时 1 在 2 之前，若希望按数值排序可统一补足位数。
-
-<p lang="en">Bigtable maintains data in <strong>lexicographic</strong> order by row key. The row range for a table is dynamically partitioned.</p>
-
-[原文第 2 页](../markdown/02-Bigtable.md#p2) · [回看原理](#02-k02) · [返回本题](#02-s328)
-
-</details>
+精选 2 道基础题、2 道应用题，按知识点分组。沿用原编号，跳号处为略去的题。先看中文解析，再用英文摘录核对依据。
 
 ### 3. 写入新版后，为什么还没生成新文件就能读到？　[回看原理](#02-k03)
 
 <a id="02-s023"></a>
 
-**补023　SSTable 提供什么结构？**
+**补023 · 基础　Bigtable 把内存中的更新写成 SSTable 后，文件提供哪种映射？**
 
-- A. 持久化有序不可变映射
-- B. 分布式锁队列
-- C. 循环日志
-- D. 可变哈希表
+- A. 持久化的有序不可变映射
+- B. 可原地更新的有序映射
+- C. 按写入时间追加的日志
+- D. 仅驻留内存的有序映射
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 A**
+**答案 A**　SSTable 持久保存有序键值对。更新先进入内存结构，旧文件不会被原地覆盖。
 
 <p lang="en">An SSTable provides a persistent, ordered <strong>immutable</strong> map from keys to values, where both keys and values are arbitrary byte strings.</p>
 
@@ -609,39 +265,19 @@ Bigtable 按行键的字典序存放数据。把 `news.example.com` 和 `shop.ex
 
 </details>
 
-<a id="02-s024"></a>
-
-**补024　Chubby 在系统中是什么服务？**
-
-- A. 远程排序服务
-- B. 分布式锁服务
-- C. 日志合并服务
-- D. 列压缩服务
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**
-
-<p lang="en">Bigtable relies on a highly-available and persistent distributed <strong>lock service</strong> called Chubby [8]. A Chubby service consists of five active replicas, one of which is elected to be the master and actively serve requests.</p>
-
-[原文第 4 页](../markdown/02-Bigtable.md#p4) · [回看原理](#02-k03) · [返回本题](#02-s024)
-
-</details>
-
 <a id="02-s026"></a>
 
-**补026　提交日志写入后，新更新进入哪里？**
+**补026 · 基础　Bigtable 提交日志写入成功后，哪一结构接收本次更新，供后续读取？**
 
-- A. 根 tablet
+- A. 原有 SSTable
 - B. Bloom 过滤器
 - C. memtable
-- D. 块索引
+- D. METADATA 表
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 C**
+**答案 C**　提交日志用于恢复，memtable 使新值在压实前可读。SSTable 是后续落盘的不可变文件。
 
 <p lang="en">After the write has been committed, its contents are <strong>inserted into the memtable</strong>. When a read operation arrives at a tablet server, it is similarly checked for well-formedness and proper authorization.</p>
 
@@ -649,59 +285,19 @@ Bigtable 按行键的字典序存放数据。把 `news.example.com` 和 `shop.ex
 
 </details>
 
-<a id="02-s027"></a>
-
-**补027　minor compaction 将冻结的内存表转成什么？**
-
-- A. 列族定义
-- B. Chubby 文件
-- C. SSTable
-- D. WAL 索引
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**
-
-<p lang="en">Every minor compaction <strong>creates a new SSTable</strong>. If this behavior continued unchecked, read operations might need to merge updates from an arbitrary number of SSTables.</p>
-
-[原文第 6 页](../markdown/02-Bigtable.md#p6) · [回看原理](#02-k03) · [返回本题](#02-s027)
-
-</details>
-
-<a id="02-s028"></a>
-
-**补028　Bloom 过滤器主要减少什么？**
-
-- A. 不必要的磁盘读取
-- B. 列族数量
-- C. 写日志次数
-- D. 主节点选举
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**
-
-<p lang="en">For certain applications, a small amount of tablet server memory used for storing Bloom filters drastically reduces the <strong>number of disk seeks</strong> required for read operations.</p>
-
-[原文第 7 页](../markdown/02-Bigtable.md#p7) · [回看原理](#02-k03) · [返回本题](#02-s028)
-
-</details>
-
 <a id="02-s319"></a>
 
-**补319　把所有相关 SSTable 合成一个并清理删除标记，称为什么？**
+**补319 · 应用　Bigtable 合并一个 tablet 的全部相关 SSTable，并清理不再需要的删除标记，这叫什么？**
 
-- A. 大压实
-- B. 日志追加
-- C. 列族分裂
-- D. 读缓存预热
+- A. 大压实（major compaction）
+- B. 小压实（minor compaction）
+- C. tablet 分裂
+- D. 提交日志回放
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 A**　完整合并能确认旧值不会从更早的文件重新出现。
+**答案 A**　大压实覆盖了相关旧文件，能确认旧值不会再次出现。只合并部分文件时还需要保留删除标记。
 
 <p lang="en">A merging compaction that rewrites all SSTables into exactly one SSTable is called a <strong>major compaction</strong>. SSTables produced by non-major compactions can contain special deletion entries that suppress deleted data in older SSTables that are still live.</p>
 
@@ -709,103 +305,23 @@ Bigtable 按行键的字典序存放数据。把 `news.example.com` 和 `shop.ex
 
 </details>
 
-<a id="02-s320"></a>
-
-**补320　常一起访问的多个列族希望共同组织存储，使用什么？**
-
-- A. 时间戳区间
-- B. 版本链
-- C. 局部性组
-- D. 行锁队列
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**　按访问模式把列族编组，可减少读取无关列数据。
-
-<p lang="en"><strong>Locality groups</strong> Clients can group multiple column families together into a locality group. A separate SSTable is generated for each locality group in each tablet.</p>
-
-[原文第 6 页](../markdown/02-Bigtable.md#p6) · [回看原理](#02-k03) · [返回本题](#02-s320)
-
-</details>
-
-<a id="02-s321"></a>
-
-**补321　要为不同访问模式分别决定是否压缩，文中按什么单位配置？**
-
-- A. 局部性组
-- B. 每个时间戳
-- C. 单次请求
-- D. 主节点
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**　局部性组对应的 SSTable 可独立选择压缩。
-
-<p lang="en"><strong>Compression Clients</strong> can control whether or not the SSTables for a locality group are compressed, and if so, which compression format is used. The user-specified compression format is applied to each SSTable block (whose size is controllable via a locality group specific tuning parameter).</p>
-
-[原文第 7 页](../markdown/02-Bigtable.md#p7) · [回看原理](#02-k03) · [返回本题](#02-s321)
-
-</details>
-
 <a id="02-s323"></a>
 
-**补323　某 SSTable 的 Bloom 过滤器返回可能存在，接下来应怎样？**
+**补323 · 应用　Bigtable 中某个 SSTable 的 Bloom 过滤器返回“可能存在”，下一步该怎样做？**
 
-- A. 立即返回不存在
-- B. 删除该键
-- C. 立即返回存在
+- A. 直接报告不存在
+- B. 按过滤器返回版本值
+- C. 直接报告存在
 - D. 继续查实际记录
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 D**　可能存在包括误报，只有否定判断能帮助安全跳过文件。
+**答案 D**　过滤器可能误报。只有明确判定不存在时才可跳过这个文件，肯定结果需要查表确认。
 
 <p lang="en">For certain applications, a small amount of tablet server memory used for storing Bloom filters drastically reduces the <strong>number of disk seeks</strong> required for read operations.</p>
 
 [原文第 7 页](../markdown/02-Bigtable.md#p7) · [回看原理](#02-k03) · [返回本题](#02-s323)
-
-</details>
-
-<a id="02-s324"></a>
-
-**补324　新写入要修改旧 SSTable 中的值，为什么不直接覆盖原位置？**
-
-- A. 列族不能更新
-- B. 所有写入均禁止
-- C. 文件是不可变映射
-- D. 行键必须为数字
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**　更新先进入内存结构，后续通过新文件和压实体现新状态。
-
-<p lang="en">An SSTable provides a persistent, ordered <strong>immutable</strong> map from keys to values, where both keys and values are arbitrary byte strings.</p>
-
-[原文第 3 页](../markdown/02-Bigtable.md#p3) · [回看原理](#02-k03) · [返回本题](#02-s324)
-
-</details>
-
-<a id="02-s325"></a>
-
-**补325　服务器故障后希望少回放一些提交日志，哪种操作有帮助？**
-
-- A. 关闭全部持久写入
-- B. 删除根表
-- C. 小压实
-- D. 增大单元格值
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**　将内存中的更新落为 SSTable 后，恢复时要重放的内容减少。
-
-<p lang="en">This <strong>minor compaction process has two goals</strong>: it shrinks the memory usage of the tablet server, and it reduces the amount of data that has to be read from the commit log during recovery if this server dies.</p>
-
-[原文第 6 页](../markdown/02-Bigtable.md#p6) · [回看原理](#02-k03) · [返回本题](#02-s325)
 
 </details>
 

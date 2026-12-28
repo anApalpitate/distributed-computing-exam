@@ -72,84 +72,24 @@
   "page": 8,
   "related": [
     "09-s116",
-    "09-s119",
-    "09-s122",
-    "09-s123",
-    "09-s413",
-    "09-s414",
-    "09-s415"
+    "09-s125",
+    "09-s417",
+    "09-s421"
   ],
   "questions": [
-    {
-      "id": "09-s113",
-      "topic": "09-k01",
-      "page": 2,
-      "stem": "NetRPC 希望简化哪类开发？",
-      "options": [
-        "文件压缩",
-        "网内计算",
-        "数据库备份",
-        "模型量化"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "We propose a general ",
-        "INC-enabled RPC",
-        " system, NetRPC. NetRPC provides a set of familiar and lightweight interfaces for software developers to describe an INC application using a traditional RPC programming model."
-      ]
-    },
-    {
-      "id": "09-s114",
-      "topic": "09-k01",
-      "page": 2,
-      "stem": "为开发者保留了哪种编程模型？",
-      "options": [
-        "共享寄存器汇编",
-        "磁盘块接口",
-        "传统 RPC",
-        "手写交换机流水线"
-      ],
-      "answer": "C",
-      "why": "",
-      "evidence": [
-        "NetRPC provides a set of familiar and lightweight interfaces for software developers to describe an INC application using a ",
-        "traditional RPC programming",
-        " model."
-      ]
-    },
-    {
-      "id": "09-s115",
-      "topic": "09-k01",
-      "page": 2,
-      "stem": "硬件基础中谁能在线速执行有状态包处理？",
-      "options": [
-        "GPU 纹理单元",
-        "数据库主节点",
-        "磁盘控制器",
-        "可编程交换机"
-      ],
-      "answer": "D",
-      "why": "",
-      "evidence": [
-        "1 Introduction The recent programmable switches like Barefoot Tofino [16] and Cisco Silicon One [5] can execute user-specified ",
-        "stateful packet processing",
-        " at line rate."
-      ]
-    },
     {
       "id": "09-s116",
       "topic": "09-k02",
       "page": 3,
-      "stem": "RPC 的两个主要扩展是什么？",
+      "stem": "NetRPC 在传统 RPC 编程接口上增加了哪两项扩展？",
       "options": [
-        "WAL 与快照",
-        "锁表与索引",
-        "线程与协程",
+        "提交日志与快照",
+        "锁表与二级索引",
+        "信用窗口与拥塞反馈",
         "IEDT 与 NetFilter"
       ],
       "answer": "D",
-      "why": "",
+      "why": "IEDT 指明哪些数据可以在网内处理，NetFilter 描述对数据执行哪些操作。二者分别回答处理什么和怎样处理。",
       "evidence": [
         "It is built on gRPC with ",
         "two extensions",
@@ -157,162 +97,10 @@
       ]
     },
     {
-      "id": "09-s117",
-      "topic": "09-k02",
-      "page": 6,
-      "stem": "NetFilter 以什么格式描述？",
-      "options": [
-        "XML",
-        "JSON",
-        "二进制汇编",
-        "SQL"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "The ",
-        "NetFilter is",
-        " a JSON configuration file. It contains a AppName that uniquely identifies an application, a Precision field that specifies the floating-point precision (number of digits after the decimal point)."
-      ]
-    },
-    {
-      "id": "09-s118",
-      "topic": "09-k02",
-      "page": 6,
-      "stem": "NetFilter 用哪个字段唯一标识应用？",
-      "options": [
-        "precision",
-        "offset",
-        "seq",
-        "AppName"
-      ],
-      "answer": "D",
-      "why": "",
-      "evidence": [
-        "It contains a AppName that ",
-        "uniquely identifies",
-        " an application, a Precision field that specifies the floating-point precision (number of digits after the decimal point)."
-      ]
-    },
-    {
-      "id": "09-s119",
-      "topic": "09-k02",
-      "page": 3,
-      "stem": "可靠网内计算原语有几种？",
-      "options": [
-        "16",
-        "2",
-        "8",
-        "5"
-      ],
-      "answer": "D",
-      "why": "",
-      "evidence": [
-        "In addition, users provide a NetFilter to specify the computation with INC, in terms of ",
-        "five reliable",
-        " INC primitives (RIPs). RIPs implement high-level operations on IEDTs such as arithmetics, reading/writing a map/array of arbitrary size, and synchronization primitives."
-      ]
-    },
-    {
-      "id": "09-s120",
-      "topic": "09-k02",
-      "page": 3,
-      "stem": "键先映射到哪种统一逻辑地址？",
-      "options": [
-        "128 位",
-        "64 位",
-        "8 位",
-        "32 位"
-      ],
-      "answer": "D",
-      "why": "",
-      "evidence": [
-        "1) Using a fallback mechanism, the end-host agents can take over all cases that the INC switches fail to handle; 2) Using an INC-compatible transport protocol, we can correctly handle packet retransmission and congestion control, maintaining both correctness and throughput; 3) Adapting a novel memory management scheme, we map from keys to unified ",
-        "32-bit logical",
-        " addresses that further map to switch physical addresses, allowing us to optimize the switch memory management much like normal caches; 4) By providing only a limited interface NetFilter, we abstract all obscure hardware limitations into a single high-level limitation (i.e., the primitives NetFilter supports)."
-      ]
-    },
-    {
-      "id": "09-s121",
-      "topic": "09-k02",
-      "page": 3,
-      "stem": "统一逻辑地址再映射到哪里？",
-      "options": [
-        "GPU 虚拟页",
-        "交换机物理地址",
-        "磁盘扇区",
-        "客户端栈地址"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "ission and congestion control, maintaining both correctness and throughput; 3) Adapting a novel memory management scheme, we map from keys to unified 32-bit logical addresses that further map to ",
-        "switch physical addresses",
-        ", allowing us to optimize the switch memory management much like normal caches; 4) By providing only a limited interface NetFilter, we abstract all obscure hardware limitations into a single high-level limitation (i.e., the primitives NetFilter supports)."
-      ]
-    },
-    {
-      "id": "09-s122",
-      "topic": "09-k04",
-      "page": 8,
-      "stem": "浮点值转换中的缩放因子由哪个字段指定？",
-      "options": [
-        "AppName",
-        "precision",
-        "seq",
-        "window"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "NetRPC quantizes an FP value in the client agent by multiplying it with a ",
-        "scaling factor",
-        " (the precision field in NetFilter) and maps the value back to FP before handing it to the RPCLayer."
-      ]
-    },
-    {
-      "id": "09-s123",
-      "topic": "09-k04",
-      "page": 4,
-      "stem": "哪种情况会触发计算回退？",
-      "options": [
-        "命中缓存",
-        "连接成功",
-        "客户端正常退出",
-        "算术溢出"
-      ],
-      "answer": "D",
-      "why": "",
-      "evidence": [
-        "NetRPC supports two kinds of fallbacks: 1) ",
-        "arithmetic overflows",
-        " that may happen in floatingpoint computation and accumulations (Section 5.2.1); and 2) insufficient memory on the switch (Section 5.2.2)."
-      ]
-    },
-    {
-      "id": "09-s124",
-      "topic": "09-k01",
-      "page": 4,
-      "stem": "SyncAtgr 面向何种工作？",
-      "options": [
-        "选主投票",
-        "分布式训练同步聚合",
-        "日志清理",
-        "键值缓存"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "The first two types handle large data sets with optimizing bandwidth as the main goal: (1) synchronous aggregation (",
-        "SyncAtgr",
-        ") for distributed machine learning (ML) training; (2) asynchronous aggregation (AsyncAtgr) for general MapReduce-type applications."
-      ]
-    },
-    {
       "id": "09-s125",
       "topic": "09-k03",
       "page": 7,
-      "stem": "数据包中与序列号一起携带什么标记？",
+      "stem": "NetRPC 为识别重复包，在数据包中与序列号一起携带什么标记？",
       "options": [
         "翻转位",
         "脏页位",
@@ -320,7 +108,7 @@
         "事务锁位"
       ],
       "answer": "A",
-      "why": "",
+      "why": "翻转位与交换机位图配合，使窗口位置复用时仍能区分新包和已处理的包，避免一次重传被多次计入。",
       "evidence": [
         "Every packet contains a sequence number (seq), and ",
         "a flip bit",
@@ -328,105 +116,10 @@
       ]
     },
     {
-      "id": "09-s126",
-      "topic": "09-k01",
-      "page": 2,
-      "stem": "相对专用方案，手写代码量可降到什么水平？",
-      "options": [
-        "约 5% 或更低",
-        "约 75%",
-        "基本相同",
-        "约 40%"
-      ],
-      "answer": "A",
-      "why": "",
-      "evidence": [
-        "Results show that using only about 5% or even fewer ",
-        "human-written lines",
-        " of code, NetRPC can achieve performance similar to the state-of-the-art INC solutions."
-      ]
-    },
-    {
-      "id": "09-s413",
-      "topic": "09-k04",
-      "page": 4,
-      "stem": "除了计算溢出，还有哪种情况需要回退？",
-      "options": [
-        "命中本地缓存",
-        "收到合法确认",
-        "交换机内存不足",
-        "网络空闲"
-      ],
-      "answer": "C",
-      "why": "交换机能保存的状态有限，资源不足时须交由端系统处理。",
-      "evidence": [
-        "NetRPC supports two kinds of fallbacks: 1) arithmetic overflows that may happen in floatingpoint computation and accumulations (Section 5.2.1); and 2) ",
-        "insufficient memory on the switch",
-        " (Section 5.2.2)."
-      ]
-    },
-    {
-      "id": "09-s414",
-      "topic": "09-k05",
-      "page": 4,
-      "stem": "多个客户端的投票要累计到某个阈值，属于哪类示例？",
-      "options": [
-        "AsyncAtgr",
-        "Agreement",
-        "KeyValue",
-        "SyncAtgr"
-      ],
-      "answer": "B",
-      "why": "投票示例关心来自不同客户端的票数是否足够。",
-      "evidence": [
-        "The other two types only use small data, with the main goal to optimize latency by avoiding sending packets to the server: (3) key-value cache (KeyValue) that require frequent queries and responses; and (4) ",
-        "Voting (Agreement)",
-        " that involve counting votes from different clients until reaching a threshold."
-      ]
-    },
-    {
-      "id": "09-s415",
-      "topic": "09-k01",
-      "page": 4,
-      "stem": "希望频繁查询的键在网络内得到响应，适合哪项应用？",
-      "options": [
-        "Voting",
-        "SyncAtgr",
-        "KeyValue",
-        "AsyncAtgr"
-      ],
-      "answer": "C",
-      "why": "缓存命中时可减少到服务器的请求。",
-      "evidence": [
-        "The other two types only use small data, with the main goal to optimize latency by avoiding sending packets to the server: (3) ",
-        "key-value cache (KeyValue)",
-        " that require frequent queries and responses; and (4) Voting (Agreement) that involve counting votes from different clients until reaching a threshold."
-      ]
-    },
-    {
-      "id": "09-s416",
-      "topic": "09-k01",
-      "page": 4,
-      "stem": "适合一般 MapReduce 类应用的异步聚合示例叫什么？",
-      "options": [
-        "KeyValue",
-        "Agreement",
-        "AsyncAtgr",
-        "SyncAtgr"
-      ],
-      "answer": "C",
-      "why": "原文将一般 MapReduce 类应用与异步聚合对应。",
-      "evidence": [
-        "The first two types handle large data sets with optimizing bandwidth as the main goal: (1) synchronous aggregation (SyncAtgr) for distributed machine learning (ML) training; (2) ",
-        "asynchronous aggregation",
-        " (AsyncAtgr) for general MapReduce-type applications."
-      ]
-    },
-    {
       "id": "09-s417",
       "topic": "09-k04",
       "page": 6,
-      "stem": "希望控制浮点近似保留几位小数，应改哪个配置？",
+      "stem": "NetRPC 要控制浮点近似保留几位小数，应该修改 NetFilter 的哪个字段？",
       "options": [
         "Precision",
         "seq",
@@ -434,7 +127,7 @@
         "ACK"
       ],
       "answer": "A",
-      "why": "精度字段决定表示小数时使用的缩放尺度。",
+      "why": "Precision 影响整数化的缩放尺度。提高精度会挤压固定整数位宽下可表示的数值范围。",
       "evidence": [
         "It contains a AppName that uniquely identifies an application, a ",
         "Precision field that specifies",
@@ -442,174 +135,22 @@
       ]
     },
     {
-      "id": "09-s418",
-      "topic": "09-k04",
-      "page": 8,
-      "stem": "按比例因子 100 对 1.23 放大后传入整数运算，结果是多少？",
-      "options": [
-        "123",
-        "0.0123",
-        "1",
-        "12.3"
-      ],
-      "answer": "A",
-      "why": "先乘以缩放因子，在返回浮点表示时做相反的变换。",
-      "evidence": [
-        "NetRPC quantizes an FP value in the client agent by multiplying it with a ",
-        "scaling factor",
-        " (the precision field in NetFilter) and maps the value back to FP before handing it to the RPCLayer."
-      ]
-    },
-    {
-      "id": "09-s419",
-      "topic": "09-k03",
-      "page": 8,
-      "stem": "窗口 0 的翻转位均为 0，交换机位图初始设为什么？",
-      "options": [
-        "全 0",
-        "随机值",
-        "全 1",
-        "序列号"
-      ],
-      "answer": "C",
-      "why": "初始相反的位值可识别本轮第一次到达的包。",
-      "evidence": [
-        "For sending window 0, all ",
-        "flip bits in packets",
-        " are 0s, and the switch bitmap is all 1s. Since each packet only sets the bitmap to 0 once, at the end of window 0, all bits become 0."
-      ]
-    },
-    {
-      "id": "09-s420",
-      "topic": "09-k03",
-      "page": 8,
-      "stem": "按论文证明，窗口 0 所有包各处理一次后，位图变成什么？",
-      "options": [
-        "全 1",
-        "维持随机状态",
-        "包长之和",
-        "全 0"
-      ],
-      "answer": "D",
-      "why": "每个位置只按这一窗口的翻转位设置一次。",
-      "evidence": [
-        "Since each packet only sets the bitmap to 0 once, at the end of window 0, ",
-        "all bits become 0",
-        ". Then assuming the two properties hold for window t -1, we show that they still hold for window t."
-      ]
-    },
-    {
       "id": "09-s421",
       "topic": "09-k03",
       "page": 8,
-      "stem": "客户端何时可以发送下一窗口相同位置的包？",
+      "stem": "NetRPC 的客户端何时才可以复用前一窗口中相同位置来发送新包？",
       "options": [
-        "应用终止后",
-        "不等任何反馈",
+        "本地发送队列腾出空间后",
+        "任意一个包返回确认后",
         "前一窗口对应包被确认后",
-        "所有交换机重启后"
+        "本地重传计时器到期后"
       ],
       "answer": "C",
-      "why": "等待对应确认可避免同一位置过早复用。",
+      "why": "先确认前一窗口对应包已处理，才能复用这个位置。仅收到其他位置的确认不能说明此处操作已经完成。",
       "evidence": [
         "Recall that the client agent sends out the i-th packet in window t (denoted as P) ",
         "only after the i-th packet",
         " in window t -1 (denoted as P′) is ACKed."
-      ]
-    },
-    {
-      "id": "09-s422",
-      "topic": "09-k02",
-      "page": 3,
-      "stem": "统一逻辑地址宽度若为 32 位，有多少种比特组合？",
-      "options": [
-        "64",
-        "2 的 32 次方",
-        "2 的 16 次方",
-        "32"
-      ],
-      "answer": "B",
-      "why": "每位两种可能；逻辑空间大小不等于实际交换机内存。",
-      "evidence": [
-        "1) Using a fallback mechanism, the end-host agents can take over all cases that the INC switches fail to handle; 2) Using an INC-compatible transport protocol, we can correctly handle packet retransmission and congestion control, maintaining both correctness and throughput; 3) Adapting a novel memory management scheme, we map from keys to unified ",
-        "32-bit logical",
-        " addresses that further map to switch physical addresses, allowing us to optimize the switch memory management much like normal caches; 4) By providing only a limited interface NetFilter, we abstract all obscure hardware limitations into a single high-level limitation (i.e., the primitives NetFilter supports)."
-      ]
-    },
-    {
-      "id": "09-s423",
-      "topic": "09-k02",
-      "page": 3,
-      "stem": "在网内操作映射表或数组时，哪一层封装常用操作？",
-      "options": [
-        "模型分词器",
-        "主机磁盘驱动",
-        "客户端域名系统",
-        "可靠网内原语"
-      ],
-      "answer": "D",
-      "why": "原语为数据类型提供算术、读写等操作。",
-      "evidence": [
-        "",
-        "RIPs implement",
-        " high-level operations on IEDTs such as arithmetics, reading/writing a map/array of arbitrary size, and synchronization primitives."
-      ]
-    },
-    {
-      "id": "09-s424",
-      "topic": "09-k01",
-      "page": 2,
-      "stem": "若专用实现要手写 2000 行代码，按 5% 估算需多少行？",
-      "options": [
-        "400",
-        "1000",
-        "100",
-        "10"
-      ],
-      "answer": "C",
-      "why": "2000×0.05＝100，只用于说明论文报告的代码量比例。",
-      "evidence": [
-        "Results show that using only about 5% or even fewer ",
-        "human-written lines",
-        " of code, NetRPC can achieve performance similar to the state-of-the-art INC solutions."
-      ]
-    },
-    {
-      "id": "09-s425",
-      "topic": "09-k02",
-      "page": 6,
-      "stem": "多个应用共用数据平面，需要区分所属应用，应检查哪一项？",
-      "options": [
-        "浮点小数位数",
-        "端口带宽",
-        "包内容长度",
-        "应用名称字段"
-      ],
-      "answer": "D",
-      "why": "AppName 标识应用，数值精度不承担身份区分。",
-      "evidence": [
-        "It contains a AppName that ",
-        "uniquely identifies",
-        " an application, a Precision field that specifies the floating-point precision (number of digits after the decimal point)."
-      ]
-    },
-    {
-      "id": "09-s426",
-      "topic": "09-k03",
-      "page": 8,
-      "stem": "两台机器各贡献 3 和 5，贡献 3 的包被重传，正确的去重求和应为多少？",
-      "options": [
-        "11",
-        "13",
-        "8",
-        "6"
-      ],
-      "answer": "C",
-      "why": "同一贡献只生效一次，否则额外累加会破坏结果。",
-      "evidence": [
-        "Since ",
-        "each packet only sets",
-        " the bitmap to 0 once, at the end of window 0, all bits become 0. Then assuming the two properties hold for window t -1, we show that they still hold for window t."
       ]
     }
   ]

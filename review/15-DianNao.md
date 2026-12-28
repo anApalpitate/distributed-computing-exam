@@ -99,7 +99,7 @@
 
 </details>
 
-对照练习　[补199](#15-s199) · [补203](#15-s203) · [补206](#15-s206) · [补207](#15-s207) · [补497](#15-s497) · [补498](#15-s498) · [补499](#15-s499)
+对照练习　[补202](#15-s202) · [补207](#15-s207) · [补503](#15-s503) · [补506](#15-s506)
 
 <a id="quiz"></a>
 
@@ -211,225 +211,23 @@ S 对应 synapse；另外两个缓冲区分别对应输入和输出神经元。
 
 ## 同学补充题
 
-按知识点分组。补 001–300 为基础题，补 301–600 为应用与细节题。英文摘录标出查证线索，计算题中的假设数据仅用于练习。
-
-### 1. 为什么不能只数乘法器？　[回看原理](#15-k01)
-
-<a id="15-s197"></a>
-
-**补197　DianNao 重点加速哪类模型？**
-
-- A. CNN 和 DNN
-- B. 决策树和随机森林
-- C. 支持向量机
-- D. 隐马尔可夫模型
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**
-
-<p lang="en">In this study, we design an accelerator for <strong>large-scale CNNs</strong> and DNNs, with a special emphasis on the impact of memory on accelerator design, performance and energy.</p>
-
-[原文第 1 页](../markdown/15-DianNao.md#p1) · [回看原理](#15-k01) · [返回本题](#15-s197)
-
-</details>
-
-<a id="15-s198"></a>
-
-**补198　论文特别强调什么因素对性能和能耗的影响？**
-
-- A. 存储与访存
-- B. 时钟同步
-- C. 网络路由
-- D. 文件权限
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**
-
-<p lang="en">In this study, we design an accelerator for large-scale CNNs and DNNs, with a special emphasis on the <strong>impact of memory</strong> on accelerator design, performance and energy.</p>
-
-[原文第 1 页](../markdown/15-DianNao.md#p1) · [回看原理](#15-k01) · [返回本题](#15-s198)
-
-</details>
-
-<a id="15-s208"></a>
-
-**补208　论文 65 nm 设计的吞吐约多少？**
-
-- A. 9000 GOP/s
-- B. 452 GOP/s
-- C. 16 GOP/s
-- D. 45 GOP/s
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**
-
-<p lang="en">We show that it is possible to design an accelerator with a high throughput, capable of performing <strong>452 GOP/s</strong> (key NN operations such as synaptic weight multiplications and Permission to make digital or hard copies of all or part of this work for personal or classroom use is granted without fee provided that copies are not made</p>
-
-[原文第 1 页](../markdown/15-DianNao.md#p1) · [回看原理](#15-k01) · [返回本题](#15-s208)
-
-</details>
-
-<a id="15-s209"></a>
-
-**补209　论文中 65 nm 的 DianNao 设计面积和功耗约为多少？**
-
-- A. 3.02 平方毫米和 485 毫瓦
-- B. 30 平方毫米和 5 瓦
-- C. 1 平方毫米和 50 瓦
-- D. 300 平方毫米和 200 瓦
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**
-
-<p lang="en">http://dx.doi.org/10.1145/http://dx.doi.org/10.1145/2541940.2541967 neurons outputs additions) in a small footprint of 3.02 mm2 and <strong>485 mW</strong>; compared to a 128-bit 2GHz SIMD processor, the accelerator is 117.87x faster, and it can reduce the total energy by 21.08x.</p>
-
-[原文第 1 页](../markdown/15-DianNao.md#p1) · [回看原理](#15-k01) · [返回本题](#15-s209)
-
-</details>
-
-<a id="15-s497"></a>
-
-**补497　DianNao 原型主要实现神经网络计算的哪一段？**
-
-- A. 梯度同步
-- B. 前向处理
-- C. 反向传播
-- D. 优化器更新
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**　原文明确把实现范围限定在前向计算。
-
-<p lang="en"><strong>Processing vs. training</strong>. For now, we have implemented the fast processing of inputs (feed-forward) rather than training (backward path) on our accelerator.</p>
-
-[原文第 2 页](../markdown/15-DianNao.md#p2) · [回看原理](#15-k01) · [返回本题](#15-s497)
-
-</details>
-
-<a id="15-s509"></a>
-
-**补509　摘要中 117.87 倍加速所用基准是什么？**
-
-- A. 128 位 2 GHz SIMD 处理器
-- B. GP100
-- C. TPUv3
-- D. A100
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**　比较倍数必须附带论文中的基线，不能推广到其他芯片。
-
-<p lang="en">http://dx.doi.org/10.1145/http://dx.doi.org/10.1145/2541940.2541967 neurons outputs additions) in a small footprint of 3.02 mm2 and 485 mW; compared to a 128-bit 2GHz SIMD processor, the accelerator is <strong>117.87x</strong> faster, and it can reduce the total energy by 21.08x.</p>
-
-[原文第 1 页](../markdown/15-DianNao.md#p1) · [回看原理](#15-k01) · [返回本题](#15-s509)
-
-</details>
+精选 2 道基础题、2 道应用题，按知识点分组。沿用原编号，跳号处为略去的题。先看中文解析，再用英文摘录核对依据。
 
 ### 2. 神经功能单元 NFU 做什么？　[回看原理](#15-k02)
 
-<a id="15-s203"></a>
-
-**补203　多输入加法在硬件上组织成什么？**
-
-- A. 移位队列
-- B. 加法树
-- C. 哈希链
-- D. 串行除法器
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**
-
-<p lang="en">Note that the adders have multiple inputs, they are in fact <strong>adder trees</strong>, see Figure 11; the second stage also contains shifters and max operators for pooling layers.</p>
-
-[原文第 7 页](../markdown/15-DianNao.md#p7) · [回看原理](#15-k02) · [返回本题](#15-s203)
-
-</details>
-
-<a id="15-s204"></a>
-
-**补204　NFU 第二级为池化准备了哪些操作单元？**
-
-- A. 译码器和计数器
-- B. 排序器和哈希表
-- C. 乘法器和除法器
-- D. 移位器和最大值单元
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**
-
-<p lang="en">Note that the adders have multiple inputs, they are in fact adder trees, see Figure 11; the second stage also contains <strong>shifters and max</strong> operators for pooling layers.</p>
-
-[原文第 7 页](../markdown/15-DianNao.md#p7) · [回看原理](#15-k02) · [返回本题](#15-s204)
-
-</details>
-
-<a id="15-s205"></a>
-
-**补205　池化层的主要作用是什么？**
-
-- A. 聚合相邻输入信息
-- B. 增加权重精度
-- C. 执行全局分类
-- D. 更新训练标签
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**
-
-<p lang="en">The <strong>role of pooling</strong> layers is to aggregate information among a set of neighbor input data. In the case of images again, it serves to retain only the salient features of an image within a given window and/or to do so at different scales, see Figure 1.</p>
-
-[原文第 3 页](../markdown/15-DianNao.md#p3) · [回看原理](#15-k02) · [返回本题](#15-s205)
-
-</details>
-
-<a id="15-s206"></a>
-
-**补206　分类和卷积计算中 NFU 第三级何时激活？**
-
-- A. 所有加法完成后
-- B. 第一项乘法前
-- C. 每次取指时
-- D. 仅在池化时
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**
-
-<p lang="en">We can pipeline all 2 or 3 operations, but the pipeline must be staggered: the first or first two stages (respectively for pooling, and for classifier and convolutional layers) operate as normal pipeline stages, but the <strong>third stage is only active</strong> after all additions have been performed (for classifier and convolutional layers; for pooling layers, there is no operation in the third stage).</p>
-
-[原文第 7 页](../markdown/15-DianNao.md#p7) · [回看原理](#15-k02) · [返回本题](#15-s206)
-
-</details>
-
 <a id="15-s207"></a>
 
-**补207　NFU-3 如何高效实现 sigmoid？**
+**补207 · 基础　DianNao 的 NFU-3 如何在硬件上高效近似 sigmoid？**
 
 - A. 逐次精确求指数
 - B. 分段线性插值
-- C. 随机近似
-- D. 快速傅里叶变换
+- C. 只保留输入的符号位
+- D. 将全部输入按同一斜率缩放
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 B**
+**答案 B**　把函数分为若干区间，每段使用对应的斜率和截距计算近似值，避免每次都精确计算指数。
 
 <p lang="en">As previously proposed in the literature [23, 38], the sigmoid of NFU-3 (for classifier and convolutional layers) can be efficiently implemented using <strong>piecewise linear interpolation</strong> (f(x) = ai × x + bi, x ∈[xi; xi+1]) with negligible loss of accuracy (16 segments are sufficient) [24], see Figure 9.</p>
 
@@ -437,29 +235,9 @@ S 对应 synapse；另外两个缓冲区分别对应输入和输出神经元。
 
 </details>
 
-<a id="15-s498"></a>
-
-**补498　论文设计并行执行的 16 位定点操作数量是多少？**
-
-- A. 496
-- B. 65
-- C. 16
-- D. 1024
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**　这里是并行操作数，不能与每秒吞吐直接混用。
-
-<p lang="en">We present a design at 65nm which can perform <strong>496 16-bit</strong> fixed-point operations in parallel every 1.02ns, i.e., 452 GOP/s, in a 3.02mm2, 485mW footprint (excluding main memory accesses).</p>
-
-[原文第 2 页](../markdown/15-DianNao.md#p2) · [回看原理](#15-k02) · [返回本题](#15-s498)
-
-</details>
-
 <a id="15-s503"></a>
 
-**补503　8 个乘积用平衡二叉加法树求和，最少需要几级加法？**
+**补503 · 应用　DianNao 用平衡二叉加法树汇总 8 个乘积，每一级可并行做两两相加，最少需要几级？**
 
 - A. 7
 - B. 4
@@ -469,7 +247,7 @@ S 对应 synapse；另外两个缓冲区分别对应输入和输出神经元。
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 C**　每级把数量减半，8 到 4 到 2 到 1，共三级。
+**答案 C**　每级把待合并项数减半，8 → 4 → 2 → 1，共 3 级。7 是加法的总次数。
 
 <p lang="en">Note that the adders have multiple inputs, they are in fact <strong>adder trees</strong>, see Figure 11; the second stage also contains shifters and max operators for pooling layers.</p>
 
@@ -477,213 +255,11 @@ S 对应 synapse；另外两个缓冲区分别对应输入和输出神经元。
 
 </details>
 
-<a id="15-s504"></a>
-
-**补504　对 [2,8,4,6] 做最大池化，输出多少？**
-
-- A. 20
-- B. 5
-- C. 2
-- D. 8
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**　最大池化只保留局部最大值。
-
-<p lang="en">For pooling layers, there is no multiplication (no synapse), and the pooling operations can be <strong>average or max</strong>. Note that the adders have multiple inputs, they are in fact adder trees, see Figure 11; the second stage also contains shifters and max operators for pooling layers.</p>
-
-[原文第 7 页](../markdown/15-DianNao.md#p7) · [回看原理](#15-k02) · [返回本题](#15-s504)
-
-</details>
-
-<a id="15-s505"></a>
-
-**补505　对 [2,8,4,6] 做平均池化，输出多少？**
-
-- A. 5
-- B. 8
-- C. 4
-- D. 20
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**　求和为 20，再除以 4。
-
-<p lang="en">For pooling layers, there is no multiplication (no synapse), and the pooling operations can be <strong>average or max</strong>. Note that the adders have multiple inputs, they are in fact adder trees, see Figure 11; the second stage also contains shifters and max operators for pooling layers.</p>
-
-[原文第 7 页](../markdown/15-DianNao.md#p7) · [回看原理](#15-k02) · [返回本题](#15-s505)
-
-</details>
-
-<a id="15-s507"></a>
-
-**补507　执行池化时，NFU 第三级怎样工作？**
-
-- A. 必须做梯度回传
-- B. 先计算 sigmoid
-- C. 单独读取全部权重
-- D. 无需执行操作
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**　池化不需要该非线性激活步骤。
-
-<p lang="en">We can pipeline all 2 or 3 operations, but the pipeline must be staggered: the first or first two stages (respectively for pooling, and for classifier and convolutional layers) operate as normal pipeline stages, but the third stage is only active after all additions have been performed (for classifier and convolutional layers; for pooling layers, there is <strong>no operation in the third stage</strong>).</p>
-
-[原文第 7 页](../markdown/15-DianNao.md#p7) · [回看原理](#15-k02) · [返回本题](#15-s507)
-
-</details>
-
-<a id="15-s508"></a>
-
-**补508　用分段线性式 f(x) ≈ ax + b，当前区间 a＝2、b＝1，输入 0.2 时近似值是多少？**
-
-- A. 1.4
-- B. 2.2
-- C. 0.4
-- D. 1.2
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**　按给定直线 ax＋b 代入，此处只演示插值算法。
-
-<p lang="en">As previously proposed in the literature [23, 38], the sigmoid of NFU-3 (for classifier and convolutional layers) can be efficiently implemented using <strong>piecewise linear interpolation</strong> (f(x) = ai × x + bi, x ∈[xi; xi+1]) with negligible loss of accuracy (16 segments are sufficient) [24], see Figure 9.</p>
-
-[原文第 7 页](../markdown/15-DianNao.md#p7) · [回看原理](#15-k02) · [返回本题](#15-s508)
-
-</details>
-
-### 3. 三个片上缓冲区怎样记？　[回看原理](#15-k03)
-
-<a id="15-s199"></a>
-
-**补199　NBin 的用途是什么？**
-
-- A. 输入缓冲
-- B. 中断队列
-- C. 输出缓冲
-- D. 突触权重缓冲
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**
-
-<p lang="en">As explained before, we have split storage into three structures: an <strong>input buffer (NBin)</strong>, an output buffer (NBout) and a synapse buffer (SB).</p>
-
-[原文第 7 页](../markdown/15-DianNao.md#p7) · [回看原理](#15-k03) · [返回本题](#15-s199)
-
-</details>
-
-<a id="15-s200"></a>
-
-**补200　NBout 保存哪类数据？**
-
-- A. 突触权重
-- B. 输出数据
-- C. 控制指令
-- D. 输入地址
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**
-
-<p lang="en">As explained before, we have split storage into three structures: an input buffer (NBin), an <strong>output buffer (NBout)</strong> and a synapse buffer (SB).</p>
-
-[原文第 7 页](../markdown/15-DianNao.md#p7) · [回看原理](#15-k03) · [返回本题](#15-s200)
-
-</details>
-
-<a id="15-s201"></a>
-
-**补201　SB 对应什么结构？**
-
-- A. 栈缓冲区
-- B. 突触缓冲区
-- C. 指令缓存
-- D. 输出队列
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**
-
-<p lang="en">As explained before, we have split storage into three structures: an input buffer (NBin), an output buffer (NBout) and a <strong>synapse buffer (SB)</strong>.</p>
-
-[原文第 7 页](../markdown/15-DianNao.md#p7) · [回看原理](#15-k03) · [返回本题](#15-s201)
-
-</details>
-
-<a id="15-s500"></a>
-
-**补500　同一组输入要提供给多个输出神经元，应该优先复用哪块缓冲？**
-
-- A. 指令队列
-- B. SB
-- C. NBin
-- D. NBout
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**　NBin 暂存输入，复用可减少重复读取。
-
-<p lang="en">As explained before, we have split storage into three structures: an <strong>input buffer (NBin)</strong>, an output buffer (NBout) and a synapse buffer (SB).</p>
-
-[原文第 7 页](../markdown/15-DianNao.md#p7) · [回看原理](#15-k03) · [返回本题](#15-s500)
-
-</details>
-
-<a id="15-s501"></a>
-
-**补501　计算时不断读取连接系数，最直接使用哪个区域？**
-
-- A. 控制寄存器
-- B. NBin
-- C. SB
-- D. NBout
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**　连接系数就是突触权重。
-
-<p lang="en">As explained before, we have split storage into three structures: an input buffer (NBin), an output buffer (NBout) and a <strong>synapse buffer (SB)</strong>.</p>
-
-[原文第 7 页](../markdown/15-DianNao.md#p7) · [回看原理](#15-k03) · [返回本题](#15-s501)
-
-</details>
-
-<a id="15-s502"></a>
-
-**补502　一批结果需要等待写回，应该暂存在哪里？**
-
-- A. 译码器
-- B. NBout
-- C. SB
-- D. NBin
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**　输出和输入分离，便于独立安排数据搬运。
-
-<p lang="en">As explained before, we have split storage into three structures: an input buffer (NBin), an <strong>output buffer (NBout)</strong> and a synapse buffer (SB).</p>
-
-[原文第 7 页](../markdown/15-DianNao.md#p7) · [回看原理](#15-k03) · [返回本题](#15-s502)
-
-</details>
-
 ### 4. 模型放不进片上存储怎么办？　[回看原理](#15-k04)
 
 <a id="15-s506"></a>
 
-**补506　点积分两块得到部分和 3 和 4，非线性函数为 f，正确结果是哪项？**
+**补506 · 应用　点积分块得到部分和 3 和 4，激活函数为一般非线性函数 f，偏置为 0。正确输出是什么？**
 
 - A. f(1)
 - B. f(7)
@@ -693,7 +269,7 @@ S 对应 synapse；另外两个缓冲区分别对应输入和输出神经元。
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 B**　非线性函数通常不能拆到加法里面，应完成归约后再激活。
+**答案 B**　先累加得到 7，再施加激活函数。一般不能假设 f(3 + 4) 等于 f(3) + f(4)。
 
 <p lang="en">We can pipeline all 2 or 3 operations, but the pipeline must be staggered: the first or first two stages (respectively for pooling, and for classifier and convolutional layers) operate as normal pipeline stages, but the <strong>third stage is only active</strong> after all additions have been performed (for classifier and convolutional layers; for pooling layers, there is no operation in the third stage).</p>
 
@@ -705,41 +281,21 @@ S 对应 synapse；另外两个缓冲区分别对应输入和输出神经元。
 
 <a id="15-s202"></a>
 
-**补202　论文实现的算术精度是什么？**
+**补202 · 基础　DianNao 硬件实现选用哪种算术格式，来降低运算和存储开销？**
 
 - A. 16 位定点
-- B. 二值
-- C. 64 位浮点
+- B. 16 位浮点
+- C. 8 位定点
 - D. 32 位浮点
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 A**
+**答案 A**　设计采用 16 位定点。位数相同也可能有不同数值范围，不能仅看到 16 位就认作半精度浮点。
 
 <p lang="en">We present a design at 65nm which can perform 496 <strong>16-bit fixed-point</strong> operations in parallel every 1.02ns, i.e., 452 GOP/s, in a 3.02mm2, 485mW footprint (excluding main memory accesses).</p>
 
 [原文第 2 页](../markdown/15-DianNao.md#p2) · [回看原理](#15-k05) · [返回本题](#15-s202)
-
-</details>
-
-<a id="15-s499"></a>
-
-**补499　不计额外开销，1024 个 16 位定点权重占多少字节？**
-
-- A. 1024
-- B. 2048
-- C. 4096
-- D. 16384
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**　一个权重两字节，乘以 1024。
-
-<p lang="en">We present a design at 65nm which can perform 496 <strong>16-bit fixed-point</strong> operations in parallel every 1.02ns, i.e., 452 GOP/s, in a 3.02mm2, 485mW footprint (excluding main memory accesses).</p>
-
-[原文第 2 页](../markdown/15-DianNao.md#p2) · [回看原理](#15-k05) · [返回本题](#15-s499)
 
 </details>
 

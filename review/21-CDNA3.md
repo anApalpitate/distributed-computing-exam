@@ -99,7 +99,7 @@
 
 </details>
 
-对照练习　[补277](#21-s277) · [补278](#21-s278) · [补285](#21-s285) · [补286](#21-s286) · [补575](#21-s575) · [补576](#21-s576) · [补577](#21-s577)
+对照练习　[补276](#21-s276) · [补286](#21-s286) · [补581](#21-s581) · [补587](#21-s587)
 
 <a id="quiz"></a>
 
@@ -211,43 +211,23 @@
 
 ## 同学补充题
 
-按知识点分组。补 001–300 为基础题，补 301–600 为应用与细节题。英文摘录标出查证线索，计算题中的假设数据仅用于练习。
+精选 2 道基础题、2 道应用题，按知识点分组。沿用原编号，跳号处为略去的题。先看中文解析，再用英文摘录核对依据。
 
 ### 1. 两款同架构 GPU 为什么仍值得比较？　[回看原理](#21-k01)
 
-<a id="21-s275"></a>
-
-**补275　这项第三方评测比较哪两款 GPU？**
-
-- A. MI300X 和 MI325X
-- B. MI100 和 MI200
-- C. V100 和 P100
-- D. A100 和 H100
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**
-
-<p lang="en">This paper serves as a comprehensive third-party evaluation of the AMD CDNA3 GPU, <strong>specifically the MI300X</strong> and MI325X, by characterizing their performance, power, and energy efficiency using microbenchmark and real-world applications.</p>
-
-[原文第 1 页](../markdown/21-CDNA3.md#p1) · [回看原理](#21-k01) · [返回本题](#21-s275)
-
-</details>
-
 <a id="21-s276"></a>
 
-**补276　作者如何兼顾底层能力和应用表现？**
+**补276 · 基础　CDNA3 论文如何判断某项底层优化能否转化为真实应用收益？**
 
 - A. 微基准与真实应用结合
-- B. 仅用空载功率
-- C. 仅用规格表
-- D. 只做理论推导
+- B. 只比较单个 CU 的运算峰值
+- C. 仅比较产品规格表
+- D. 只测整卡的空载功率
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 A**
+**答案 A**　微基准有助于隔离计算或带宽瓶颈，真实应用还会受到访存、调度和功耗等共同影响。
 
 <p lang="en">This paper serves as a comprehensive third-party evaluation of the AMD CDNA3 GPU, specifically the MI300X and MI325X, by characterizing their performance, power, and energy efficiency using <strong>microbenchmark and real-world</strong> applications.</p>
 
@@ -255,373 +235,11 @@
 
 </details>
 
-<a id="21-s283"></a>
-
-**补283　MI300X 的显存配置是什么？**
-
-- A. 256 GB HBM3E
-- B. 128 GB GDDR6
-- C. 192 GB HBM3
-- D. 80 GB HBM2
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**
-
-<p lang="en">Ds, # CUs Eight Chiplets, 304 Compute Units (38 CUs/XCD) Total ALUs 19,456 Stream Processors and 1,216 Matrix Cores L1, L2, LL Caches 304×32 KB L1, 8×4 MB L2, 256 MB LL Caches Memory Size &amp; Type <strong>192 GB HBM3</strong> (8H) 256 GB HBM3E (12H) Memory Chip &amp; Bus Eight HBM chips, 8192-bit bus width (1024-bit×8) Memory BW1 &amp; Clock 4.84 TBps @ 1300 MHz 5.58 TBps @ 1500 MHz CPU (2 CPUs in FCLGA4677 Sockets) Model (# Cores) Intel Xeon Platin</p>
-
-[原文第 3 页](../markdown/21-CDNA3.md#p3) · [回看原理](#21-k01) · [返回本题](#21-s283)
-
-</details>
-
-<a id="21-s284"></a>
-
-**补284　MI325X 的显存配置是什么？**
-
-- A. 256 GB HBM3E
-- B. 128 GB HBM2
-- C. 192 GB HBM3
-- D. 512 GB DDR5
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**
-
-<p lang="en">hiplets, 304 Compute Units (38 CUs/XCD) Total ALUs 19,456 Stream Processors and 1,216 Matrix Cores L1, L2, LL Caches 304×32 KB L1, 8×4 MB L2, 256 MB LL Caches Memory Size &amp; Type 192 GB HBM3 (8H) <strong>256 GB HBM3E</strong> (12H) Memory Chip &amp; Bus Eight HBM chips, 8192-bit bus width (1024-bit×8) Memory BW1 &amp; Clock 4.84 TBps @ 1300 MHz 5.58 TBps @ 1500 MHz CPU (2 CPUs in FCLGA4677 Sockets) Model (# Cores) Intel Xeon Platinum 8460Y+ (40 core</p>
-
-[原文第 3 页](../markdown/21-CDNA3.md#p3) · [回看原理](#21-k01) · [返回本题](#21-s284)
-
-</details>
-
-<a id="21-s579"></a>
-
-**补579　两款被测 GPU 的峰值时钟有何关系？**
-
-- A. 后者翻倍
-- B. 后者只有一半
-- C. 前者翻倍
-- D. 均为 2100 MHz
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**　峰值时钟一致不代表实际功率和带宽都一致。
-
-<p lang="en">The operands are loaded from off-chip Table 1: Hardware Configuration Platform Dell PowerEdge XE9680 GPU (8 GPUs on Universal Baseboard) Model AMD Instinct MI300X AMD Instinct MI325X Peak Clock &amp; Power <strong>2,100 MHz</strong>, 750 W TBP 2,100 MHz, 1000 W TBP # XCDs, # CUs Eight Chiplets, 304 Compute Units (38 CUs/XCD) Total ALUs 19,456 Stream Processors and 1,216 Matrix Cores L1, L2, LL Caches 304×32 KB L1, 8×4 MB L2, 256 MB LL Caches Memory</p>
-
-[原文第 3 页](../markdown/21-CDNA3.md#p3) · [回看原理](#21-k01) · [返回本题](#21-s579)
-
-</details>
-
-<a id="21-s582"></a>
-
-**补582　MI325X 比 192 GB 的 MI300X 多多少显存？**
-
-- A. 32 GB
-- B. 64 GB
-- C. 128 GB
-- D. 16 GB
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**　256 减 192 得 64，容量增大并不等于吞吐同比提升。
-
-<p lang="en">hiplets, 304 Compute Units (38 CUs/XCD) Total ALUs 19,456 Stream Processors and 1,216 Matrix Cores L1, L2, LL Caches 304×32 KB L1, 8×4 MB L2, 256 MB LL Caches Memory Size &amp; Type 192 GB HBM3 (8H) <strong>256 GB HBM3E</strong> (12H) Memory Chip &amp; Bus Eight HBM chips, 8192-bit bus width (1024-bit×8) Memory BW1 &amp; Clock 4.84 TBps @ 1300 MHz 5.58 TBps @ 1500 MHz CPU (2 CPUs in FCLGA4677 Sockets) Model (# Cores) Intel Xeon Platinum 8460Y+ (40 core</p>
-
-[原文第 3 页](../markdown/21-CDNA3.md#p3) · [回看原理](#21-k01) · [返回本题](#21-s582)
-
-</details>
-
-### 2. 单个 CU 接近峰值，为什么整卡未必能做到？　[回看原理](#21-k02)
-
-<a id="21-s277"></a>
-
-**补277　CU 微基准重点测试哪些部件？**
-
-- A. 显示与光栅单元
-- B. 磁盘控制器和 DMA
-- C. 向量 ALU 和矩阵核心
-- D. 网卡和 CPU
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**
-
-<p lang="en">We outline the objectives of our paper as follows: • We develop a microbenchmark to test <strong>vector ALUs and matrix</strong> cores inside the Compute Unit (CU).</p>
-
-[原文第 1 页](../markdown/21-CDNA3.md#p1) · [回看原理](#21-k02) · [返回本题](#21-s277)
-
-</details>
-
-<a id="21-s278"></a>
-
-**补278　CDNA3 一个 wavefront 含多少线程？**
-
-- A. 128
-- B. 16
-- C. 64
-- D. 32
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**
-
-<p lang="en">In the CDNA3, a <strong>wavefront contains</strong> 64 threads. 2.2.2 Compute Unit.</p>
-
-[原文第 2 页](../markdown/21-CDNA3.md#p2) · [回看原理](#21-k02) · [返回本题](#21-s278)
-
-</details>
-
-<a id="21-s279"></a>
-
-**补279　XCD 中 40 个 CU 实际启用多少个？**
-
-- A. 32
-- B. 36
-- C. 40
-- D. 38
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**
-
-<p lang="en">The Accelerator Complex Die (XCD) is the chiplet containing 40 CUs, with only <strong>38 active</strong> to improve manufacturing yield. All CUs in one XCD have access to 4 MB L2 cache.</p>
-
-[原文第 2 页](../markdown/21-CDNA3.md#p2) · [回看原理](#21-k02) · [返回本题](#21-s279)
-
-</details>
-
-<a id="21-s280"></a>
-
-**补280　为何只激活部分 CU？**
-
-- A. 避免编译器重排
-- B. 适配线程数
-- C. 提高制造良率
-- D. 减少地址位数
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**
-
-<p lang="en">The Accelerator Complex Die (XCD) is the chiplet containing 40 CUs, with only 38 active to improve <strong>manufacturing yield</strong>. All CUs in one XCD have access to 4 MB L2 cache.</p>
-
-[原文第 2 页](../markdown/21-CDNA3.md#p2) · [回看原理](#21-k02) · [返回本题](#21-s280)
-
-</details>
-
-<a id="21-s282"></a>
-
-**补282　每卡的 XCD 和活跃 CU 总数各为多少？**
-
-- A. 8 和 320
-- B. 8 和 304
-- C. 4 和 152
-- D. 16 和 608
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**
-
-<p lang="en">The operands are loaded from off-chip Table 1: Hardware Configuration Platform Dell PowerEdge XE9680 GPU (8 GPUs on Universal Baseboard) Model AMD Instinct MI300X AMD Instinct MI325X Peak Clock &amp; Power 2,100 MHz, 750 W TBP 2,100 MHz, 1000 W TBP # XCDs, # CUs <strong>Eight Chiplets, 304</strong> Compute Units (38 CUs/XCD) Total ALUs 19,456 Stream Processors and 1,216 Matrix Cores L1, L2, LL Caches 304×32 KB L1, 8×4 MB L2, 256 MB LL Caches Memory Size &amp; Type 192 GB HBM3 (8H) 256 GB HBM3E (12H) Memory Chip &amp; Bus </p>
-
-[原文第 3 页](../markdown/21-CDNA3.md#p3) · [回看原理](#21-k02) · [返回本题](#21-s282)
-
-</details>
-
-<a id="21-s575"></a>
-
-**补575　CDNA3 的 CU 图中 LDS 容量是多少？**
-
-- A. 256 MB
-- B. 32 KiB
-- C. 64 KiB
-- D. 4 MB
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**　LDS 是计算单元内用于共享数据的本地空间。
-
-<p lang="en"><strong>Local Data Share (64 KiB)</strong> L1 Vector Cache (32 KiB) Scheduler Scalar General Purpose Registers SGPR (12.5 KiB) Scalar/Branch/Message Units Load/Store Units Local Data Share (64 KiB) L1 Vector Cache (32 KiB) Scheduler Scalar General Purpose Regist</p>
-
-[原文第 2 页](../markdown/21-CDNA3.md#p2) · [回看原理](#21-k02) · [返回本题](#21-s575)
-
-</details>
-
-<a id="21-s584"></a>
-
-**补584　一个 256 线程工作组按文中 wavefront 大小拆成几组？**
-
-- A. 4
-- B. 16
-- C. 2
-- D. 8
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**　256 除以 64 得 4。
-
-<p lang="en">In the CDNA3, a <strong>wavefront contains</strong> 64 threads. 2.2.2 Compute Unit.</p>
-
-[原文第 2 页](../markdown/21-CDNA3.md#p2) · [回看原理](#21-k02) · [返回本题](#21-s584)
-
-</details>
-
-<a id="21-s585"></a>
-
-**补585　每个芯粒 40 个 CU 中 38 个激活，八个芯粒共多少个未激活？**
-
-- A. 32
-- B. 8
-- C. 16
-- D. 2
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**　每个芯粒留两个未激活，八个合计 16。
-
-<p lang="en">The Accelerator Complex Die (XCD) is the chiplet containing 40 CUs, with only <strong>38 active</strong> to improve manufacturing yield. All CUs in one XCD have access to 4 MB L2 cache.</p>
-
-[原文第 2 页](../markdown/21-CDNA3.md#p2) · [回看原理](#21-k02) · [返回本题](#21-s585)
-
-</details>
-
 ### 3. “带宽更大”要问清是哪一段？　[回看原理](#21-k03)
-
-<a id="21-s281"></a>
-
-**补281　同一 XCD 的 CU 共享多少 L2？**
-
-- A. 256 MB
-- B. 16 MB
-- C. 4 MB
-- D. 32 KB
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**
-
-<p lang="en">All CUs in one XCD have access to <strong>4 MB L2 cache</strong>. On the other hand, the Input/Output Die (IOD) is responsible for connecting the XCDs to the off-chip HBM DRAM.</p>
-
-[原文第 2 页](../markdown/21-CDNA3.md#p2) · [回看原理](#21-k03) · [返回本题](#21-s281)
-
-</details>
-
-<a id="21-s287"></a>
-
-**补287　摘要把相同功率水平下的性能提升归因于什么？**
-
-- A. 翻倍的峰值时钟
-- B. 更大的线程束
-- C. 更多计算单元
-- D. 更高的 HBM3E 带宽
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**
-
-<p lang="en">Although MI325X gives the highest performance, the best energy efficiency is often obtained by capping the MI325X at the same power level as MI300X, with the <strong>higher HBM3E bandwidth</strong> solely contributing to performance improvements.</p>
-
-[原文第 1 页](../markdown/21-CDNA3.md#p1) · [回看原理](#21-k03) · [返回本题](#21-s287)
-
-</details>
-
-<a id="21-s576"></a>
-
-**补576　文中向量一级缓存容量是多少？**
-
-- A. 4 MB
-- B. 256 MB
-- C. 32 KiB
-- D. 64 KiB
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**　区分向量缓存和容量更大的 LDS。
-
-<p lang="en">Local Data Share (64 KiB) <strong>L1 Vector Cache (32 KiB)</strong> Scheduler Scalar General Purpose Registers SGPR (12.5 KiB) Scalar/Branch/Message Units Load/Store Units Local Data Share (64 KiB) L1 Vector Cache (32 KiB) Scheduler Scalar General Purpose Registers SGPR (12.5 KiB) Scala</p>
-
-[原文第 2 页](../markdown/21-CDNA3.md#p2) · [回看原理](#21-k03) · [返回本题](#21-s576)
-
-</details>
-
-<a id="21-s577"></a>
-
-**补577　规格表中末级缓存总容量是多少？**
-
-- A. 256 MB
-- B. 192 GB
-- C. 4 MB
-- D. 32 KB
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**　LL 表示末级缓存，不能与 HBM 显存混淆。
-
-<p lang="en">750 W TBP 2,100 MHz, 1000 W TBP # XCDs, # CUs Eight Chiplets, 304 Compute Units (38 CUs/XCD) Total ALUs 19,456 Stream Processors and 1,216 Matrix Cores L1, L2, LL Caches 304×32 KB L1, 8×4 MB L2, <strong>256 MB LL Caches</strong> Memory Size &amp; Type 192 GB HBM3 (8H) 256 GB HBM3E (12H) Memory Chip &amp; Bus Eight HBM chips, 8192-bit bus width (1024-bit×8) Memory BW1 &amp; Clock 4.84 TBps @ 1300 MHz 5.58 TBps @ 1500 MHz CPU (2 CPUs in FCLGA4677 Sockets) Mo</p>
-
-[原文第 3 页](../markdown/21-CDNA3.md#p3) · [回看原理](#21-k03) · [返回本题](#21-s577)
-
-</details>
-
-<a id="21-s578"></a>
-
-**补578　按八个芯粒合计，全卡 L2 容量是多少？**
-
-- A. 64 KB
-- B. 4 MB
-- C. 256 MB
-- D. 32 MB
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**　八份各 4 MB，相加得到 32 MB。
-
-<p lang="en">2,100 MHz, 750 W TBP 2,100 MHz, 1000 W TBP # XCDs, # CUs Eight Chiplets, 304 Compute Units (38 CUs/XCD) Total ALUs 19,456 Stream Processors and 1,216 Matrix Cores L1, L2, LL Caches 304×32 KB L1, <strong>8×4 MB L2</strong>, 256 MB LL Caches Memory Size &amp; Type 192 GB HBM3 (8H) 256 GB HBM3E (12H) Memory Chip &amp; Bus Eight HBM chips, 8192-bit bus width (1024-bit×8) Memory BW1 &amp; Clock 4.84 TBps @ 1300 MHz 5.58 TBps @ 1500 MHz CPU (2 CPUs in FCL</p>
-
-[原文第 3 页](../markdown/21-CDNA3.md#p3) · [回看原理](#21-k03) · [返回本题](#21-s578)
-
-</details>
-
-<a id="21-s580"></a>
-
-**补580　8 个 HBM 芯片各提供 1024 位，合计总线宽度多少？**
-
-- A. 4096 位
-- B. 8192 位
-- C. 8192 字节
-- D. 1024 位
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**　并行位宽求和，位和字节相差八倍。
-
-<p lang="en">456 Stream Processors and 1,216 Matrix Cores L1, L2, LL Caches 304×32 KB L1, 8×4 MB L2, 256 MB LL Caches Memory Size &amp; Type 192 GB HBM3 (8H) 256 GB HBM3E (12H) Memory Chip &amp; Bus Eight HBM chips, <strong>8192-bit bus width</strong> (1024-bit×8) Memory BW1 &amp; Clock 4.84 TBps @ 1300 MHz 5.58 TBps @ 1500 MHz CPU (2 CPUs in FCLGA4677 Sockets) Model (# Cores) Intel Xeon Platinum 8460Y+ (40 cores per socket) Base / Turbo Clock 2.00 GHz / 3.70 GHz, 300 W </p>
-
-[原文第 3 页](../markdown/21-CDNA3.md#p3) · [回看原理](#21-k03) · [返回本题](#21-s580)
-
-</details>
 
 <a id="21-s581"></a>
 
-**补581　规格表中 MI325X 与 MI300X 标称显存带宽相差约多少？**
+**补581 · 应用　MI300X 与 MI325X 的标称显存带宽分别为 4.84 和 5.58 TB/s。仅比较峰值，两者相差多少？**
 
 - A. 4.84 TB/s
 - B. 1.50 TB/s
@@ -631,7 +249,7 @@
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 D**　用 5.58 减去 4.84 得 0.74。
+**答案 D**　5.58 − 4.84 = 0.74 TB/s。这是标称带宽差值，不能据此直接推断某个应用的运行时间。
 
 <p lang="en">, LL Caches 304×32 KB L1, 8×4 MB L2, 256 MB LL Caches Memory Size &amp; Type 192 GB HBM3 (8H) 256 GB HBM3E (12H) Memory Chip &amp; Bus Eight HBM chips, 8192-bit bus width (1024-bit×8) Memory BW1 &amp; Clock <strong>4.84 TBps</strong> @ 1300 MHz 5.58 TBps @ 1500 MHz CPU (2 CPUs in FCLGA4677 Sockets) Model (# Cores) Intel Xeon Platinum 8460Y+ (40 cores per socket) Base / Turbo Clock 2.00 GHz / 3.70 GHz, 300 W TDP per socket Memory Size &amp; BW2 1024 GB (</p>
 
@@ -641,39 +259,19 @@
 
 ### 4. 功率和能耗如何区分？　[回看原理](#21-k04)
 
-<a id="21-s285"></a>
-
-**补285　两款卡按 MI300X、MI325X 排列的 TBP 分别是多少？**
-
-- A. 1000 W 和 750 W
-- B. 均为 750 W
-- C. 均为 1000 W
-- D. 750 W 和 1000 W
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**
-
-<p lang="en">The operands are loaded from off-chip Table 1: Hardware Configuration Platform Dell PowerEdge XE9680 GPU (8 GPUs on Universal Baseboard) Model AMD Instinct MI300X AMD Instinct MI325X Peak Clock &amp; Power 2,100 MHz, <strong>750 W TBP</strong> 2,100 MHz, 1000 W TBP # XCDs, # CUs Eight Chiplets, 304 Compute Units (38 CUs/XCD) Total ALUs 19,456 Stream Processors and 1,216 Matrix Cores L1, L2, LL Caches 304×32 KB L1, 8×4 MB L2, 256 MB LL Caches Memory Size &amp; Typ</p>
-
-[原文第 3 页](../markdown/21-CDNA3.md#p3) · [回看原理](#21-k04) · [返回本题](#21-s285)
-
-</details>
-
 <a id="21-s286"></a>
 
-**补286　哪种做法常使 MI325X 获得最佳能效？**
+**补286 · 基础　CDNA3 论文中，MI325X 的哪种功率配置经常取得较好的能效？**
 
-- A. 关闭全部矩阵核心
-- B. 禁用 HBM3E
+- A. 按显存容量同比提高功率上限
+- B. 按峰值时钟同比提高功率上限
 - C. 将功率限制在 MI300X 水平
-- D. 总是使用最大功率
+- D. 始终使用最高功率上限
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 C**
+**答案 C**　把上限压到 MI300X 的水平后，MI325X 仍可能受益于 HBM3E 带宽。最高吞吐配置未必有最佳单位能耗表现。
 
 <p lang="en">Although MI325X gives the highest performance, the <strong>best energy efficiency</strong> is often obtained by capping the MI325X at the same power level as MI300X, with the higher HBM3E bandwidth solely contributing to performance improvements.</p>
 
@@ -681,65 +279,23 @@
 
 </details>
 
-<a id="21-s583"></a>
-
-**补583　从 MI325X 的 1000 W 上限降到 750 W，降幅是多少？**
-
-- A. 50%
-- B. 25%
-- C. 33.3%
-- D. 75%
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**　减少 250 W，除以原上限 1000 W。实际耗电降幅需测量。
-
-<p lang="en">The operands are loaded from off-chip Table 1: Hardware Configuration Platform Dell PowerEdge XE9680 GPU (8 GPUs on Universal Baseboard) Model AMD Instinct MI300X AMD Instinct MI325X Peak Clock &amp; Power 2,100 MHz, <strong>750 W TBP</strong> 2,100 MHz, 1000 W TBP # XCDs, # CUs Eight Chiplets, 304 Compute Units (38 CUs/XCD) Total ALUs 19,456 Stream Processors and 1,216 Matrix Cores L1, L2, LL Caches 304×32 KB L1, 8×4 MB L2, 256 MB LL Caches Memory Size &amp; Typ</p>
-
-[原文第 3 页](../markdown/21-CDNA3.md#p3) · [回看原理](#21-k04) · [返回本题](#21-s583)
-
-</details>
-
 <a id="21-s587"></a>
 
-**补587　同一任务两设置分别平均 900 W 跑 10 秒、700 W 跑 11 秒，哪个耗能更少？**
+**补587 · 应用　同一任务中，甲平均 900 W 跑 10 秒，乙平均 700 W 跑 11 秒。哪个设置更省能量？**
 
-- A. 第一种，900 J
-- B. 第二种，7700 J
-- C. 第二种，700 J
-- D. 两者相同
+- A. 甲，900 J
+- B. 乙，7700 J
+- C. 乙，700 J
+- D. 两者能量相同
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 B**　总能量约为平均功率乘运行时间，9000 J 大于 7700 J。数值为教学假设。
+**答案 B**　能量约等于平均功率乘时间。甲耗能 9000 J，乙耗能 7700 J，乙虽然慢一秒却少用 1300 J。
 
 <p lang="en">Although MI325X gives the highest performance, the <strong>best energy efficiency</strong> is often obtained by capping the MI325X at the same power level as MI300X, with the higher HBM3E bandwidth solely contributing to performance improvements.</p>
 
 [原文第 1 页](../markdown/21-CDNA3.md#p1) · [回看原理](#21-k04) · [返回本题](#21-s587)
-
-</details>
-
-### 5. 为什么还要跑大模型推理？　[回看原理](#21-k05)
-
-<a id="21-s586"></a>
-
-**补586　以下哪项属于论文真实应用与计算负载集合？**
-
-- A. GROMACS
-- B. Raft 选举
-- C. MapReduce 词频
-- D. Bigtable 压实
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**　除矩阵基准外，论文还考察了分子模拟和大模型推理等负载。
-
-<p lang="en">This paper performs hardware characterization of the AMD CDNA3 GPU family using microbenchmarks and real-world applications, including <strong>GEMM/GEMV</strong>, HPL, HPCG, GROMACS, and LLM inference serving.</p>
-
-[原文第 1 页](../markdown/21-CDNA3.md#p1) · [回看原理](#21-k05) · [返回本题](#21-s586)
 
 </details>
 

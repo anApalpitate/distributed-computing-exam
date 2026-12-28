@@ -71,180 +71,25 @@
   ],
   "page": 6,
   "related": [
-    "02-s018",
-    "02-s020",
+    "02-s023",
     "02-s026",
-    "02-s028",
-    "02-s315",
-    "02-s316",
-    "02-s317"
+    "02-s319",
+    "02-s323"
   ],
   "questions": [
-    {
-      "id": "02-s015",
-      "topic": "02-k01",
-      "page": 1,
-      "stem": "网页的不同列可按需存储，旧版本按时间戳保留。Bigtable 用哪种模型描述这些数据？",
-      "options": [
-        "属性图",
-        "固定列关系表",
-        "无序对象集合",
-        "稀疏分布式持久化多维有序映射"
-      ],
-      "answer": "D",
-      "why": "行键、列键、时间戳共同定位一个值。稀疏意味着无需给每个可能的列预留空间。",
-      "evidence": [
-        "2 Data Model A Bigtable is a ",
-        "sparse, distributed",
-        ", persistent multidimensional sorted map. The map is indexed by a row key, column key, and a timestamp; each value in the map is an uninterpreted array of bytes."
-      ]
-    },
-    {
-      "id": "02-s016",
-      "topic": "02-k01",
-      "page": 1,
-      "stem": "Bigtable 如何看待单元格中的原始数据？",
-      "options": [
-        "由应用解释的字节串",
-        "JSON 对象",
-        "浮点向量",
-        "定长整数"
-      ],
-      "answer": "A",
-      "why": "值是没有预设语义的字节串，解析内容由应用负责。",
-      "evidence": [
-        "Bigtable also treats data as ",
-        "uninterpreted strings",
-        ", although clients often serialize various forms of structured and semi-structured data into these strings."
-      ]
-    },
-    {
-      "id": "02-s017",
-      "topic": "02-k02",
-      "page": 2,
-      "stem": "行键按什么顺序维护？",
-      "options": [
-        "访问频率",
-        "哈希桶编号",
-        "字典序",
-        "插入时间"
-      ],
-      "answer": "C",
-      "why": "",
-      "evidence": [
-        "Bigtable maintains data in ",
-        "lexicographic",
-        " order by row key. The row range for a table is dynamically partitioned."
-      ]
-    },
-    {
-      "id": "02-s018",
-      "topic": "02-k02",
-      "page": 2,
-      "stem": "一个 tablet 对应什么？",
-      "options": [
-        "连续行范围",
-        "单个列族",
-        "整列的所有版本",
-        "一个磁盘块"
-      ],
-      "answer": "A",
-      "why": "",
-      "evidence": [
-        "The ",
-        "row range",
-        " for a table is dynamically partitioned. Each row range is called a tablet, which is the unit of distribution and load balancing."
-      ]
-    },
-    {
-      "id": "02-s019",
-      "topic": "02-k01",
-      "page": 2,
-      "stem": "读写原子性的基本行范围是什么？",
-      "options": [
-        "同一列族的所有行",
-        "整张表",
-        "单行",
-        "跨表同名列"
-      ],
-      "answer": "C",
-      "why": "",
-      "evidence": [
-        "Every read or write of data under a ",
-        "single row",
-        " key is atomic (regardless of the number of different columns being read or written in the row), a design decision that makes it easier for clients to reason about the system’s behavior in the presence of concurrent updates to the same row."
-      ]
-    },
-    {
-      "id": "02-s020",
-      "topic": "02-k01",
-      "page": 2,
-      "stem": "访问控制的基本列分组是什么？",
-      "options": [
-        "时间戳",
-        "行前缀",
-        "列族",
-        "限定符"
-      ],
-      "answer": "C",
-      "why": "",
-      "evidence": [
-        "Column Families Column keys are grouped into sets called column families, which form the ",
-        "basic unit of access control",
-        ". All data stored in a column family is usually of the same type (we compress data in the same column family together)."
-      ]
-    },
-    {
-      "id": "02-s021",
-      "topic": "02-k01",
-      "page": 2,
-      "stem": "同一单元格的不同版本靠什么区分？",
-      "options": [
-        "tablet 编号",
-        "服务器地址",
-        "时间戳",
-        "列族权限"
-      ],
-      "answer": "C",
-      "why": "",
-      "evidence": [
-        "Each anchor cell has one version; the contents column has three ",
-        "versions",
-        ", at timestamps t3, t5, and t6. We settled on this data model after examining a variety of potential uses of a Bigtable-like system."
-      ]
-    },
-    {
-      "id": "02-s022",
-      "topic": "02-k01",
-      "page": 3,
-      "stem": "读取版本时哪一个排在前面？",
-      "options": [
-        "最新版本",
-        "体积最小的版本",
-        "最旧版本",
-        "访问最多的版本"
-      ],
-      "answer": "A",
-      "why": "",
-      "evidence": [
-        "Different versions of a cell are stored in ",
-        "decreasing timestamp",
-        " order, so that the most recent versions can be read first. To make the management of versioned data less onerous, we support two per-column-family settings that tell Bigtable to garbage-collect cell versions automatically."
-      ]
-    },
     {
       "id": "02-s023",
       "topic": "02-k03",
       "page": 3,
-      "stem": "SSTable 提供什么结构？",
+      "stem": "Bigtable 把内存中的更新写成 SSTable 后，文件提供哪种映射？",
       "options": [
-        "持久化有序不可变映射",
-        "分布式锁队列",
-        "循环日志",
-        "可变哈希表"
+        "持久化的有序不可变映射",
+        "可原地更新的有序映射",
+        "按写入时间追加的日志",
+        "仅驻留内存的有序映射"
       ],
       "answer": "A",
-      "why": "",
+      "why": "SSTable 持久保存有序键值对。更新先进入内存结构，旧文件不会被原地覆盖。",
       "evidence": [
         "An SSTable provides a persistent, ordered ",
         "immutable",
@@ -252,56 +97,18 @@
       ]
     },
     {
-      "id": "02-s024",
-      "topic": "02-k03",
-      "page": 4,
-      "stem": "Chubby 在系统中是什么服务？",
-      "options": [
-        "远程排序服务",
-        "分布式锁服务",
-        "日志合并服务",
-        "列压缩服务"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "Bigtable relies on a highly-available and persistent distributed ",
-        "lock service",
-        " called Chubby [8]. A Chubby service consists of five active replicas, one of which is elected to be the master and actively serve requests."
-      ]
-    },
-    {
-      "id": "02-s025",
-      "topic": "02-k02",
-      "page": 4,
-      "stem": "客户端读写数据直接联系谁？",
-      "options": [
-        "master",
-        "根目录代理",
-        "Chubby",
-        "tablet server"
-      ],
-      "answer": "D",
-      "why": "",
-      "evidence": [
-        "As with many single-master distributed storage systems [17, 21], client data does not move through the master: clients communicate ",
-        "directly",
-        " with tablet servers for reads and writes."
-      ]
-    },
-    {
       "id": "02-s026",
       "topic": "02-k03",
       "page": 6,
-      "stem": "提交日志写入后，新更新进入哪里？",
+      "stem": "Bigtable 提交日志写入成功后，哪一结构接收本次更新，供后续读取？",
       "options": [
-        "根 tablet",
+        "原有 SSTable",
         "Bloom 过滤器",
         "memtable",
-        "块索引"
+        "METADATA 表"
       ],
       "answer": "C",
-      "why": "",
+      "why": "提交日志用于恢复，memtable 使新值在压实前可读。SSTable 是后续落盘的不可变文件。",
       "evidence": [
         "After the write has been committed, its contents are ",
         "inserted into the memtable",
@@ -309,132 +116,18 @@
       ]
     },
     {
-      "id": "02-s027",
-      "topic": "02-k03",
-      "page": 6,
-      "stem": "minor compaction 将冻结的内存表转成什么？",
-      "options": [
-        "列族定义",
-        "Chubby 文件",
-        "SSTable",
-        "WAL 索引"
-      ],
-      "answer": "C",
-      "why": "",
-      "evidence": [
-        "Every minor compaction ",
-        "creates a new SSTable",
-        ". If this behavior continued unchecked, read operations might need to merge updates from an arbitrary number of SSTables."
-      ]
-    },
-    {
-      "id": "02-s028",
-      "topic": "02-k03",
-      "page": 7,
-      "stem": "Bloom 过滤器主要减少什么？",
-      "options": [
-        "不必要的磁盘读取",
-        "列族数量",
-        "写日志次数",
-        "主节点选举"
-      ],
-      "answer": "A",
-      "why": "",
-      "evidence": [
-        "For certain applications, a small amount of tablet server memory used for storing Bloom filters drastically reduces the ",
-        "number of disk seeks",
-        " required for read operations."
-      ]
-    },
-    {
-      "id": "02-s315",
-      "topic": "02-k02",
-      "page": 2,
-      "stem": "网页库把域名倒序放入行键，主要方便什么？",
-      "options": [
-        "内容自动去重",
-        "同域网页相邻扫描",
-        "按访问量分桶",
-        "按正文长度排序"
-      ],
-      "answer": "B",
-      "why": "域名后缀变为共同前缀，配合字典序可将同域数据放近。",
-      "evidence": [
-        "The row name is a ",
-        "reversed URL",
-        ". The contents column family contains the page contents, and the anchor column family contains the text of any anchors that reference the page."
-      ]
-    },
-    {
-      "id": "02-s316",
-      "topic": "02-k01",
-      "page": 2,
-      "stem": "一次操作修改同一行的两个不同列族，单行原子性是否覆盖它？",
-      "options": [
-        "仅覆盖同列族",
-        "只覆盖单个版本",
-        "覆盖，即使跨列族",
-        "只覆盖同一列"
-      ],
-      "answer": "C",
-      "why": "原子边界看行键，跨列族不等于跨行。",
-      "evidence": [
-        "Every read or write of data under a ",
-        "single row",
-        " key is atomic (regardless of the number of different columns being read or written in the row), a design decision that makes it easier for clients to reason about the system’s behavior in the presence of concurrent updates to the same row."
-      ]
-    },
-    {
-      "id": "02-s317",
-      "topic": "02-k01",
-      "page": 3,
-      "stem": "只想保留最近三个版本，适合设置哪项机制？",
-      "options": [
-        "列族版本回收策略",
-        "行键分裂点",
-        "客户端重试次数",
-        "主节点租约"
-      ],
-      "answer": "A",
-      "why": "列族可规定保留版本个数或时间范围。",
-      "evidence": [
-        "To make the management of versioned data less onerous, we support two per-column-family settings that tell Bigtable to ",
-        "garbage-collect cell versions",
-        " automatically."
-      ]
-    },
-    {
-      "id": "02-s318",
-      "topic": "02-k01",
-      "page": 3,
-      "stem": "同一单元格有时间戳 8、20、13，按论文顺序先看到哪个？",
-      "options": [
-        "13",
-        "插入最早的一个",
-        "20",
-        "8"
-      ],
-      "answer": "C",
-      "why": "时间戳按递减顺序存放，最新版本在前。",
-      "evidence": [
-        "Different versions of a cell are stored in ",
-        "decreasing timestamp",
-        " order, so that the most recent versions can be read first. To make the management of versioned data less onerous, we support two per-column-family settings that tell Bigtable to garbage-collect cell versions automatically."
-      ]
-    },
-    {
       "id": "02-s319",
       "topic": "02-k03",
       "page": 6,
-      "stem": "把所有相关 SSTable 合成一个并清理删除标记，称为什么？",
+      "stem": "Bigtable 合并一个 tablet 的全部相关 SSTable，并清理不再需要的删除标记，这叫什么？",
       "options": [
-        "大压实",
-        "日志追加",
-        "列族分裂",
-        "读缓存预热"
+        "大压实（major compaction）",
+        "小压实（minor compaction）",
+        "tablet 分裂",
+        "提交日志回放"
       ],
       "answer": "A",
-      "why": "完整合并能确认旧值不会从更早的文件重新出现。",
+      "why": "大压实覆盖了相关旧文件，能确认旧值不会再次出现。只合并部分文件时还需要保留删除标记。",
       "evidence": [
         "A merging compaction that rewrites all SSTables into exactly one SSTable is called a ",
         "major compaction",
@@ -442,174 +135,22 @@
       ]
     },
     {
-      "id": "02-s320",
-      "topic": "02-k03",
-      "page": 6,
-      "stem": "常一起访问的多个列族希望共同组织存储，使用什么？",
-      "options": [
-        "时间戳区间",
-        "版本链",
-        "局部性组",
-        "行锁队列"
-      ],
-      "answer": "C",
-      "why": "按访问模式把列族编组，可减少读取无关列数据。",
-      "evidence": [
-        "",
-        "Locality groups",
-        " Clients can group multiple column families together into a locality group. A separate SSTable is generated for each locality group in each tablet."
-      ]
-    },
-    {
-      "id": "02-s321",
-      "topic": "02-k03",
-      "page": 7,
-      "stem": "要为不同访问模式分别决定是否压缩，文中按什么单位配置？",
-      "options": [
-        "局部性组",
-        "每个时间戳",
-        "单次请求",
-        "主节点"
-      ],
-      "answer": "A",
-      "why": "局部性组对应的 SSTable 可独立选择压缩。",
-      "evidence": [
-        "",
-        "Compression Clients",
-        " can control whether or not the SSTables for a locality group are compressed, and if so, which compression format is used. The user-specified compression format is applied to each SSTable block (whose size is controllable via a locality group specific tuning parameter)."
-      ]
-    },
-    {
-      "id": "02-s322",
-      "topic": "02-k02",
-      "page": 4,
-      "stem": "图 4 中定位用户 tablet 的层次首先需要找到哪个特殊 tablet？",
-      "options": [
-        "根 tablet",
-        "最近分裂的 tablet",
-        "用户表末尾 tablet",
-        "最热 tablet"
-      ],
-      "answer": "A",
-      "why": "根 tablet 是元数据层次的入口，客户端可缓存后续定位结果。",
-      "evidence": [
-        "",
-        "Root tablet",
-        " (1st METADATA tablet) Figure 4: Tablet location hierarchy. The first level is a file stored in Chubby that contains the location of the root tablet."
-      ]
-    },
-    {
       "id": "02-s323",
       "topic": "02-k03",
       "page": 7,
-      "stem": "某 SSTable 的 Bloom 过滤器返回可能存在，接下来应怎样？",
+      "stem": "Bigtable 中某个 SSTable 的 Bloom 过滤器返回“可能存在”，下一步该怎样做？",
       "options": [
-        "立即返回不存在",
-        "删除该键",
-        "立即返回存在",
+        "直接报告不存在",
+        "按过滤器返回版本值",
+        "直接报告存在",
         "继续查实际记录"
       ],
       "answer": "D",
-      "why": "可能存在包括误报，只有否定判断能帮助安全跳过文件。",
+      "why": "过滤器可能误报。只有明确判定不存在时才可跳过这个文件，肯定结果需要查表确认。",
       "evidence": [
         "For certain applications, a small amount of tablet server memory used for storing Bloom filters drastically reduces the ",
         "number of disk seeks",
         " required for read operations."
-      ]
-    },
-    {
-      "id": "02-s324",
-      "topic": "02-k03",
-      "page": 3,
-      "stem": "新写入要修改旧 SSTable 中的值，为什么不直接覆盖原位置？",
-      "options": [
-        "列族不能更新",
-        "所有写入均禁止",
-        "文件是不可变映射",
-        "行键必须为数字"
-      ],
-      "answer": "C",
-      "why": "更新先进入内存结构，后续通过新文件和压实体现新状态。",
-      "evidence": [
-        "An SSTable provides a persistent, ordered ",
-        "immutable",
-        " map from keys to values, where both keys and values are arbitrary byte strings."
-      ]
-    },
-    {
-      "id": "02-s325",
-      "topic": "02-k03",
-      "page": 6,
-      "stem": "服务器故障后希望少回放一些提交日志，哪种操作有帮助？",
-      "options": [
-        "关闭全部持久写入",
-        "删除根表",
-        "小压实",
-        "增大单元格值"
-      ],
-      "answer": "C",
-      "why": "将内存中的更新落为 SSTable 后，恢复时要重放的内容减少。",
-      "evidence": [
-        "This ",
-        "minor compaction process has two goals",
-        ": it shrinks the memory usage of the tablet server, and it reduces the amount of data that has to be read from the commit log during recovery if this server dies."
-      ]
-    },
-    {
-      "id": "02-s326",
-      "topic": "02-k02",
-      "page": 4,
-      "stem": "客户端已缓存有效位置，读操作必须让数据经过主节点吗？",
-      "options": [
-        "必须经主节点转发",
-        "可直连负责该行的服务器",
-        "必须广播给全体",
-        "必须经锁服务转发"
-      ],
-      "answer": "B",
-      "why": "主节点负责管理，数据路径避开它可减轻集中压力。",
-      "evidence": [
-        "As with many single-master distributed storage systems [17, 21], client data does not move through the master: clients communicate ",
-        "directly",
-        " with tablet servers for reads and writes."
-      ]
-    },
-    {
-      "id": "02-s327",
-      "topic": "02-k02",
-      "page": 2,
-      "stem": "某段相邻行太大，要把负载分给更多服务器，应切分什么？",
-      "options": [
-        "所有列名",
-        "每个值的比特位",
-        "tablet 的行范围",
-        "时间戳精度"
-      ],
-      "answer": "C",
-      "why": "行范围是分配单位，分成更小的连续范围后可分别管理。",
-      "evidence": [
-        "The ",
-        "row range",
-        " for a table is dynamically partitioned. Each row range is called a tablet, which is the unit of distribution and load balancing."
-      ]
-    },
-    {
-      "id": "02-s328",
-      "topic": "02-k02",
-      "page": 2,
-      "stem": "十进制字符串 2、11、20 依字典序排列，最前面是什么？",
-      "options": [
-        "11",
-        "三者等价",
-        "20",
-        "2"
-      ],
-      "answer": "A",
-      "why": "逐字符比较时 1 在 2 之前，若希望按数值排序可统一补足位数。",
-      "evidence": [
-        "Bigtable maintains data in ",
-        "lexicographic",
-        " order by row key. The row range for a table is dynamically partitioned."
       ]
     }
   ]

@@ -120,7 +120,8 @@ def check():
         total += count
         for p in re.findall(r'data-page="(\d+)"', json.dumps(c, ensure_ascii=False).replace('\\"', '"')):
             fail(1 <= int(p) <= c["pages"], file + " 页码越界")
-    fail(peer_ids == set(range(1, 601)), "补充题编号异常")
+    fail(len(peer_ids) == 88 and sum(k <= 300 for k in peer_ids) == 44
+         and peer_ids <= set(range(1, 601)), "精选题编号或基础、应用题量异常")
     extra = {q["id"]: q for c in chapters for t in c["topics"] for q in t["questions"] if q["source"] not in ("mock", "peer")}
     task = read(ROOT / "任务文档.md")
     for num, answer in [(1, "B"), (2, "B"), (14, "C"), (15, "B")]:

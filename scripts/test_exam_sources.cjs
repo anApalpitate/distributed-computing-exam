@@ -9,7 +9,7 @@ const html=path.join(root,'index.html');
 const url=process.argv[2]||pathToFileURL(html).href;
 const key='distributed-computing.exam.reader.v1.sheet.v1';
 const names=['mock','basic','applied','class'];
-const expected=[0,113,297,352,296,368,531,570,4,116,299,354,300,371,533,572];
+const expected=[0,113,44,157,44,157,88,201,4,116,48,160,48,160,92,204];
 const groups=JSON.parse(fs.readFileSync(path.join(root,'guides/exam_equivalents.json'),'utf8'));
 const family=new Map(Object.values(groups).flatMap(ids=>ids.map(id=>[id,ids[0]])));
 

@@ -99,7 +99,7 @@
 
 </details>
 
-对照练习　[补099](#08-s099) · [补102](#08-s102) · [补108](#08-s108) · [补110](#08-s110) · [补399](#08-s399) · [补400](#08-s400) · [补401](#08-s401)
+对照练习　[补100](#08-s100) · [补108](#08-s108) · [补402](#08-s402) · [补405](#08-s405)
 
 <a id="quiz"></a>
 
@@ -211,33 +211,13 @@
 
 ## 同学补充题
 
-按知识点分组。补 001–300 为基础题，补 301–600 为应用与细节题。英文摘录标出查证线索，计算题中的假设数据仅用于练习。
+精选 2 道基础题、2 道应用题，按知识点分组。沿用原编号，跳号处为略去的题。先看中文解析，再用英文摘录核对依据。
 
 ### 1. 为什么能省掉部分消息搬运？　[回看原理](#08-k01)
 
-<a id="08-s099"></a>
-
-**补099　HydraRPC 通过什么介质传输数据？**
-
-- A. 共享 SSD
-- B. TCP 套接字
-- C. 网卡接收队列
-- D. CXL HDM
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**
-
-<p lang="en"> Ning Zhang1, Yijin Guan1, Dimin Niu1, Mingxing Zhang2∗, Tao Ma1 1Alibaba Group, 2Tsinghua University, 3Zhejiang University, 4Peking University Abstract In this paper, we present HydraRPC, which <strong>utilizes CXL HDM</strong> for data transmission.</p>
-
-[原文第 2 页](../markdown/08-HydraRPC.md#p2) · [回看原理](#08-k01) · [返回本题](#08-s099)
-
-</details>
-
 <a id="08-s100"></a>
 
-**补100　CXL 让参与者使用什么访问语义？**
+**补100 · 基础　HydraRPC 利用 CXL 共享设备内存时，参与主机通过哪种语义访问数据？**
 
 - A. 文件语义
 - B. 事务日志语义
@@ -247,7 +227,7 @@
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 C**
+**答案 C**　映射共享区后，可用加载和存储指令访问。可见性与写入顺序仍需由访问方式和屏障保证。
 
 <p lang="en">By leveraging CXL, HydraRPC can benefit from memory sharing, <strong>memory semantics</strong>, and high scalability. As a result, expensive network rounds, memory copying, and serialization/deserialization are eliminated.</p>
 
@@ -255,221 +235,21 @@
 
 </details>
 
-<a id="08-s101"></a>
-
-**补101　共享内存路径能省去哪组转换？**
-
-- A. 序列化和反序列化
-- B. 分片和复制
-- C. 编译和链接
-- D. 加密和认证
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**
-
-<p lang="en">As a result, expensive network rounds, memory copying, and <strong>serialization/deserialization</strong> are eliminated. Since CXL.cache protocols are not fully supported, we employ non-cachable sharing to bypass the CPU cache and design a busy-polling free notification mechanism.</p>
-
-[原文第 2 页](../markdown/08-HydraRPC.md#p2) · [回看原理](#08-k01) · [返回本题](#08-s101)
-
-</details>
-
-<a id="08-s104"></a>
-
-**补104　哪类 CXL 设备用于内存扩展？**
-
-- A. Type 3
-- B. Type 1
-- C. Type 2 专用计算模式
-- D. Type 0
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**
-
-<p lang="en">Particularly, <strong>type 3 CXL</strong> devices can support the extension of memory capacity which gains interest from both industries and academia [5], and major mainstream vendors such as Intel, AMD, and Samsung support it.</p>
-
-[原文第 3 页](../markdown/08-HydraRPC.md#p3) · [回看原理](#08-k01) · [返回本题](#08-s104)
-
-</details>
-
-<a id="08-s105"></a>
-
-**补105　文中用什么工具初始化 HDM？**
-
-- A. numactl
-- B. ethtool
-- C. tcpdump
-- D. daxctl
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**
-
-<p lang="en">We utilize the <strong>daxctl</strong> tool to initialize the CXL HDM in the devdax (device direct access) mode. This allows Load/Store instruction to access the CXL HDM by mapping the dax device through mmap.</p>
-
-[原文第 4 页](../markdown/08-HydraRPC.md#p4) · [回看原理](#08-k01) · [返回本题](#08-s105)
-
-</details>
-
-<a id="08-s106"></a>
-
-**补106　HDM 以何种模式提供设备直接访问？**
-
-- A. 块设备交换区
-- B. devdax
-- C. 套接字映射
-- D. 文件系统缓冲写
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**
-
-<p lang="en">We utilize the daxctl tool to initialize the CXL HDM in the <strong>devdax</strong> (device direct access) mode. This allows Load/Store instruction to access the CXL HDM by mapping the dax device through mmap.</p>
-
-[原文第 4 页](../markdown/08-HydraRPC.md#p4) · [回看原理](#08-k01) · [返回本题](#08-s106)
-
-</details>
-
-<a id="08-s112"></a>
-
-**补112　论文使用何种平台验证系统？**
-
-- A. 真实 CXL 硬件
-- B. 纯软件模拟器
-- C. 纯 TCP 回环
-- D. 仅理论模型
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**
-
-<p lang="en">We conducted evaluations of HydraRPC on <strong>real CXL hardware</strong>, which showcased the potential efficiency of utilizing CXL HDM to build RPC systems. 1 Introduction Remote Procedure Call (RPC) is a fundamental technology in distributed systems that facilitates network communication by allowing functions to execute on a remote server as the local calls.</p>
-
-[原文第 2 页](../markdown/08-HydraRPC.md#p2) · [回看原理](#08-k01) · [返回本题](#08-s112)
-
-</details>
-
-<a id="08-s408"></a>
-
-**补408　设备直接访问映射后，程序可通过哪类指令访问 HDM？**
-
-- A. Load/Store
-- B. send/recv 系统调用独占
-- C. 文件重命名
-- D. SQL 查询独占
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**　映射使设备内存能通过地址读写。
-
-<p lang="en">We utilize the daxctl tool to initialize the CXL HDM in the <strong>devdax</strong> (device direct access) mode. This allows Load/Store instruction to access the CXL HDM by mapping the dax device through mmap.</p>
-
-[原文第 4 页](../markdown/08-HydraRPC.md#p4) · [回看原理](#08-k01) · [返回本题](#08-s408)
-
-</details>
-
-<a id="08-s412"></a>
-
-**补412　双方直接按约定读取共享区，最可能省掉哪一步？**
-
-- A. 业务计算
-- B. 划分请求边界
-- C. 将对象反复编码为网络字节流
-- D. 判断数据是否就绪
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**　共享布局可减少转换，但仍然要约定数据格式和完成信号。
-
-<p lang="en">As a result, expensive network rounds, memory copying, and <strong>serialization/deserialization</strong> are eliminated. Since CXL.cache protocols are not fully supported, we employ non-cachable sharing to bypass the CPU cache and design a busy-polling free notification mechanism.</p>
-
-[原文第 2 页](../markdown/08-HydraRPC.md#p2) · [回看原理](#08-k01) · [返回本题](#08-s412)
-
-</details>
-
 ### 2. 服务端怎样找到一条请求？　[回看原理](#08-k02)
-
-<a id="08-s107"></a>
-
-**补107　谁管理请求和响应数据的 HDM 空间？**
-
-- A. NIC 固件
-- B. 内核网络协议栈
-- C. 用户态分配器
-- D. 数据库事务管理器
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**
-
-<p lang="en">To allocate memory for the request/response data, we employ a <strong>user-space level memory</strong> allocator. This allocator manages the CXL HDM by mapping the device memory region (details in Section 5.4).</p>
-
-[原文第 4 页](../markdown/08-HydraRPC.md#p4) · [回看原理](#08-k02) · [返回本题](#08-s107)
-
-</details>
-
-<a id="08-s400"></a>
-
-**补400　论文基础连接结构中除数据区外有几个消息队列？**
-
-- A. 2
-- B. 1
-- C. 8
-- D. 4
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**　请求与响应方向各需传递消息信息。
-
-<p lang="en">For each RPC connection, there are <strong>two message queues</strong> and the corresponding data area in CXL HDM. Message queues are responsible for passing the reference as the request/response buffer, and the data area stores the raw data of the request/response.</p>
-
-[原文第 4 页](../markdown/08-HydraRPC.md#p4) · [回看原理](#08-k02) · [返回本题](#08-s400)
-
-</details>
-
-<a id="08-s401"></a>
-
-**补401　较少分配的消息队列使用什么内存组织？**
-
-- A. 固定大小内存池
-- B. 按字节链表
-- C. 压缩文件
-- D. 全局垃圾回收堆
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**　分配频率低且结构稳定，适合固定大小池。
-
-<p lang="en">For the message queue, we use a <strong>fixed-size memory pool</strong> since the allocation is infrequent, and the ownership of the message queue is &lt;node 1 (client), node 2 (server)&gt;.</p>
-
-[原文第 6 页](../markdown/08-HydraRPC.md#p6) · [回看原理](#08-k02) · [返回本题](#08-s401)
-
-</details>
 
 <a id="08-s402"></a>
 
-**补402　大小更灵活的数据区采用什么分配策略？**
+**补402 · 应用　HydraRPC 的消息队列可使用固定大小内存池。大小更灵活的数据区采用什么策略？**
 
-- A. 仅固定消息队列
-- B. 客户端轮流独占
-- C. 磁盘分页
+- A. 每连接固定一个等长槽
+- B. 直接复用消息队列的固定池
+- C. 每次请求重新映射整个设备
 - D. 两级分配器
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 D**　不同用途的区域分开管理，降低灵活分配的成本。
+**答案 D**　两级分配器降低了灵活分配的成本。队列条目和数据正文的大小需求不同。
 
 <p lang="en">For the data area, we employ a <strong>two-tier allocator</strong>, as described in CXL-SHM [48], to alleviate the overhead of flexible allocation. When a physical machine has multiple connections with another physical machine, these connections can share a single message queue.</p>
 
@@ -479,59 +259,19 @@
 
 ### 3. 看到同一块内存，为什么可能读到旧值？　[回看原理](#08-k03)
 
-<a id="08-s102"></a>
-
-**补102　采用不可缓存共享的直接背景是什么？**
-
-- A. 磁盘寻道太慢
-- B. CXL.cache 支持不完整
-- C. 网络丢包率过高
-- D. CPU 不支持加载指令
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**
-
-<p lang="en">Since CXL.cache protocols are <strong>not fully supported</strong>, we employ non-cachable sharing to bypass the CPU cache and design a busy-polling free notification mechanism.</p>
-
-[原文第 2 页](../markdown/08-HydraRPC.md#p2) · [回看原理](#08-k03) · [返回本题](#08-s102)
-
-</details>
-
-<a id="08-s103"></a>
-
-**补103　不可缓存共享主要绕过什么？**
-
-- A. 应用处理函数
-- B. 内存地址空间
-- C. CPU 缓存
-- D. CXL 设备
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**
-
-<p lang="en">Since CXL.cache protocols are not fully supported, we employ non-cachable sharing to <strong>bypass the CPU cache</strong> and design a busy-polling free notification mechanism.</p>
-
-[原文第 2 页](../markdown/08-HydraRPC.md#p2) · [回看原理](#08-k03) · [返回本题](#08-s103)
-
-</details>
-
 <a id="08-s108"></a>
 
-**补108　非临时访问后用什么保证访问顺序？**
+**补108 · 基础　HydraRPC 使用非临时存取后，用哪组指令约束相应的访问顺序？**
 
-- A. fork 或 exec
-- B. send 或 recv
-- C. monitor 或 mwait
-- D. sfence 或 lfence
+- A. mmap 与 munmap
+- B. send 与 recv
+- C. monitor 与 mwait
+- D. sfence 与 lfence
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 D**
+**答案 D**　sfence 和 lfence 分别用于相应的存储和加载顺序约束。monitor 与 mwait 处理通知和等待。
 
 <p lang="en">Then it is followed by a memory store/load fence (<strong>sfence/lfence</strong>) to synchronize nontemporal access. We evaluate the latency of these two bypassing caching mechanisms, and they show the same performance.</p>
 
@@ -539,247 +279,25 @@
 
 </details>
 
-<a id="08-s407"></a>
-
-**补407　共享数据的写入顺序需要约束，哪条是存储屏障？**
-
-- A. mwait
-- B. lfence
-- C. sfence
-- D. monitor
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**　store 对应存储，sfence 用于约束相关写入顺序。
-
-<p lang="en">Then it is followed by a memory store/load fence (<strong>sfence/lfence</strong>) to synchronize nontemporal access. We evaluate the latency of these two bypassing caching mechanisms, and they show the same performance.</p>
-
-[原文第 5 页](../markdown/08-HydraRPC.md#p5) · [回看原理](#08-k03) · [返回本题](#08-s407)
-
-</details>
-
-<a id="08-s409"></a>
-
-**补409　对端迟迟读不到本地缓存中的新值，应首先检查什么？**
-
-- A. 客户端请求总数
-- B. 跨主机缓存可见性
-- C. 磁盘目录权限
-- D. 线程块编号
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**　应用能访问共享介质不代表各端私有缓存天然一致。
-
-<p lang="en">Since CXL.cache protocols are <strong>not fully supported</strong>, we employ non-cachable sharing to bypass the CPU cache and design a busy-polling free notification mechanism.</p>
-
-[原文第 2 页](../markdown/08-HydraRPC.md#p2) · [回看原理](#08-k03) · [返回本题](#08-s409)
-
-</details>
-
-<a id="08-s410"></a>
-
-**补410　论文中的非临时访问在哪一端使用？**
-
-- A. 客户端和服务端
-- B. 仅发送请求的一端
-- C. 只在交换机
-- D. 仅服务端
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**　请求和响应都有生产者和消费者，两端都要处理共享数据。
-
-<p lang="en">In HydraRPC, <strong>non-temporal memory operations</strong> are utilized on both the client and server sides. To ensure that data are loaded or stored from CXL HDM instead of local cache (i.e., visible), we use clflush/prefetch to bypass local cache.</p>
-
-[原文第 5 页](../markdown/08-HydraRPC.md#p5) · [回看原理](#08-k03) · [返回本题](#08-s410)
-
-</details>
-
 ### 4. 没有新消息时 CPU 要一直忙等吗？　[回看原理](#08-k04)
-
-<a id="08-s109"></a>
-
-**补109　通知机制采用哪对指令避免忙轮询？**
-
-- A. lock 和 xchg
-- B. push 和 pop
-- C. load 和 add
-- D. monitor 和 mwait
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**
-
-<p lang="en">To mitigate the issue of spinning on a memory location during busy polling, we utilize two intrinsics (<strong>monitor and mwait</strong>), specifically designed for Intel processors with Streaming SIMD Extensions 3 (SSE3).</p>
-
-[原文第 5 页](../markdown/08-HydraRPC.md#p5) · [回看原理](#08-k04) · [返回本题](#08-s109)
-
-</details>
-
-<a id="08-s110"></a>
-
-**补110　monitor 对环形缓冲区的监视粒度是什么？**
-
-- A. 整个进程
-- B. 缓存行
-- C. 文件页组
-- D. 内存通道
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**
-
-<p lang="en">The client/server can issue a monitor instruction at the <strong>cache line granularity</strong> for the circular buffer. Subsequently, an mwait instruction is executed to halt the CPU and conserve power.</p>
-
-[原文第 5 页](../markdown/08-HydraRPC.md#p5) · [回看原理](#08-k04) · [返回本题](#08-s110)
-
-</details>
-
-<a id="08-s111"></a>
-
-**补111　执行 mwait 等待通知有何效果？**
-
-- A. 持续发起远程读
-- B. 清空全部缓存
-- C. 释放请求内存
-- D. 暂停执行以节电
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**
-
-<p lang="en">Subsequently, an mwait instruction is executed to <strong>halt the CPU</strong> and conserve power. The CPU is then awakened when the monitored data is modified by the other party.</p>
-
-[原文第 5 页](../markdown/08-HydraRPC.md#p5) · [回看原理](#08-k04) · [返回本题](#08-s111)
-
-</details>
-
-<a id="08-s403"></a>
-
-**补403　同一对机器建立多条连接，如何降低轮询开销？**
-
-- A. 禁止共享
-- B. 多连接共享消息队列
-- C. 每个字节建立队列
-- D. 每个连接复制全部数据
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**　共享队列可合并轮询路径并减少内存占用。
-
-<p lang="en">When a physical machine has multiple connections with another physical machine, these connections can <strong>share a single message queue</strong>. Then the polling process can follow the same path, which is similar to the sharing approach in ScaleRPC [18].</p>
-
-[原文第 6 页](../markdown/08-HydraRPC.md#p6) · [回看原理](#08-k04) · [返回本题](#08-s403)
-
-</details>
-
-<a id="08-s404"></a>
-
-**补404　当前平台不能触发所需 MSI 时，论文怎样处理该中断方案？**
-
-- A. 已完全替换共享内存
-- B. 删除全部通知
-- C. 作为唯一实现
-- D. 留作后续工作
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**　需要区分论文讨论的可行方案和实测原型。
-
-<p lang="en">Because the current mailbox in our platform <strong>cannot enable register</strong> to signal an MSI, we will leave this for future work. 5.4 Memory Management In our implementation, the allocation of the message queue and the data area follows separate paths.</p>
-
-[原文第 6 页](../markdown/08-HydraRPC.md#p6) · [回看原理](#08-k04) · [返回本题](#08-s404)
-
-</details>
 
 <a id="08-s405"></a>
 
-**补405　执行 mwait 后文中期望什么事件唤醒等待方？**
+**补405 · 应用　HydraRPC 先监视环形缓冲区再执行 mwait，预期由什么事件通知等待方有新消息？**
 
-- A. 新建 TCP 连接
+- A. 建立新的 TCP 连接
 - B. 对端修改监视位置
-- C. 编译器重新链接
-- D. 磁盘完成备份
+- C. 本地调整滑动窗口大小
+- D. 重新映射共享内存区域
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 B**　先监视相关内存位置，再等待变化。
+**答案 B**　对端写入被监视的位置后，等待方可被唤醒并检查消息状态。这避免了空闲时不断读取标志。
 
 <p lang="en">The CPU is then awakened when the <strong>monitored data is modified</strong> by the other party. This approach effectively reduces CPU footprint and improves the performance of memory polling.</p>
 
 [原文第 5 页](../markdown/08-HydraRPC.md#p5) · [回看原理](#08-k04) · [返回本题](#08-s405)
-
-</details>
-
-<a id="08-s406"></a>
-
-**补406　monitor 与 mwait 对应的用户态指令是哪组？**
-
-- A. clwb 与 clflush
-- B. sfence 与 lfence
-- C. push 与 pop
-- D. umonitor 与 umwait
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**　UMONITOR 设置监视地址，UMWAIT 让线程等待。读写屏障处理访问次序。
-
-<p lang="en">Also, they have the <strong>user mode equivalents</strong> (umonitor and umwait). The client/server can issue a monitor instruction at the cache line granularity for the circular buffer.</p>
-
-[原文第 5 页](../markdown/08-HydraRPC.md#p5) · [回看原理](#08-k04) · [返回本题](#08-s406)
-
-</details>
-
-<a id="08-s411"></a>
-
-**补411　服务器暂时没有新请求，哪种等待方式可减少反复读标志？**
-
-- A. 反复重建映射
-- B. 监视后暂停等待
-- C. 持续紧循环读取
-- D. 重复发送空请求
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**　等待通知可减少空闲时的 CPU 消耗。
-
-<p lang="en">To mitigate the issue of spinning on a memory location during busy polling, we utilize two intrinsics (<strong>monitor and mwait</strong>), specifically designed for Intel processors with Streaming SIMD Extensions 3 (SSE3).</p>
-
-[原文第 5 页](../markdown/08-HydraRPC.md#p5) · [回看原理](#08-k04) · [返回本题](#08-s411)
-
-</details>
-
-### 5. 窗口大小为什么会影响吞吐量？　[回看原理](#08-k05)
-
-<a id="08-s399"></a>
-
-**补399　发送太快导致共享介质访问拥塞，论文引入什么机制？**
-
-- A. 随机选主
-- B. 滑动窗口
-- C. 两阶段提交
-- D. 哈希连接
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**　窗口限制允许连续推进的传输范围。
-
-<p lang="en">Furthermore, HydraRPC supports <strong>sliding window protocol</strong> to prevent access congestion. The results show that HydraRPC can achieve 620KOPS throughput for each RPC connection, which is 1.6/3.1× higher than mRPC [17] and RDMA-based RPC.</p>
-
-[原文第 2 页](../markdown/08-HydraRPC.md#p2) · [回看原理](#08-k05) · [返回本题](#08-s399)
 
 </details>
 

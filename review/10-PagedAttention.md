@@ -109,7 +109,7 @@
 
 </details>
 
-对照练习　[补127](#10-s127) · [补132](#10-s132) · [补135](#10-s135) · [补136](#10-s136) · [补427](#10-s427) · [补428](#10-s428) · [补429](#10-s429)
+对照练习　[补135](#10-s135) · [补137](#10-s137) · [补429](#10-s429) · [补437](#10-s437)
 
 <a id="quiz"></a>
 
@@ -241,235 +241,13 @@
 
 ## 同学补充题
 
-按知识点分组。补 001–300 为基础题，补 301–600 为应用与细节题。英文摘录标出查证线索，计算题中的假设数据仅用于练习。
-
-### 1. 为什么显存还有空位，却接不了新请求？　[回看原理](#10-k01)
-
-<a id="10-s128"></a>
-
-**补128　主要优化哪部分显存？**
-
-- A. 优化器状态
-- B. 模型梯度
-- C. 训练标签
-- D. 注意力键值缓存
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**
-
-<p lang="en">However, existing systems struggle because the key-value cache (<strong>KV cache</strong>) memory for each request is huge and grows and shrinks dynamically. When managed inefficiently, this memory can be significantly wasted by fragmentation and redundant duplication, limiting the batch size.</p>
-
-[原文第 1 页](../markdown/10-PagedAttention.md#p1) · [回看原理](#10-k01) · [返回本题](#10-s128)
-
-</details>
-
-<a id="10-s129"></a>
-
-**补129　传统 KV 缓存管理的两种浪费是什么？**
-
-- A. 分词和解码
-- B. 路由和重传
-- C. 碎片和重复存储
-- D. 梯度和参数同步
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**
-
-<p lang="en">When managed inefficiently, this memory can be significantly wasted by <strong>fragmentation and redundant</strong> duplication, limiting the batch size. To address this problem, we propose PagedAttention, an attention algorithm inspired by the classical virtual memory and paging techniques in operating systems.</p>
-
-[原文第 1 页](../markdown/10-PagedAttention.md#p1) · [回看原理](#10-k01) · [返回本题](#10-s129)
-
-</details>
-
-<a id="10-s130"></a>
-
-**补130　缓存浪费直接限制哪项推理参数？**
-
-- A. 注意力头数
-- B. 模型层数
-- C. 批大小
-- D. 词表长度
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**
-
-<p lang="en">When managed inefficiently, this memory can be significantly wasted by fragmentation and redundant duplication, <strong>limiting the batch size</strong>. To address this problem, we propose PagedAttention, an attention algorithm inspired by the classical virtual memory and paging techniques in operating systems.</p>
-
-[原文第 1 页](../markdown/10-PagedAttention.md#p1) · [回看原理](#10-k01) · [返回本题](#10-s130)
-
-</details>
-
-<a id="10-s434"></a>
-
-**补434　预留 2048 个位置而只使用 500 个，已分配区域内部的浪费叫什么？**
-
-- A. 缓存一致性冲突
-- B. 网络拥塞
-- C. 内部碎片
-- D. 线程饥饿
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**　未使用空间被困在已经分配的区域内部。
-
-<p lang="en">This can result in severe <strong>internal fragmentation</strong>, since the request’s actual length can be much shorter than its maximum length (e.g., Fig. 11).</p>
-
-[原文第 2 页](../markdown/10-PagedAttention.md#p2) · [回看原理](#10-k01) · [返回本题](#10-s434)
-
-</details>
-
-<a id="10-s438"></a>
-
-**补438　在 prompt 阶段，模型一次接收什么？**
-
-- A. 只接收随机一个词
-- B. 整段用户提示
-- C. 只接收最后一个输出
-- D. 只接收第一个字符
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**　提示阶段已有完整输入，后续生成才逐步增加新词元。
-
-<p lang="en">Given a request prompt, the generation computation in the LLM service can be decomposed into two phases: The <strong>prompt phase takes</strong> the whole user prompt (x1, .</p>
-
-[原文第 3 页](../markdown/10-PagedAttention.md#p3) · [回看原理](#10-k01) · [返回本题](#10-s438)
-
-</details>
+精选 2 道基础题、2 道应用题，按知识点分组。沿用原编号，跳号处为略去的题。先看中文解析，再用英文摘录核对依据。
 
 ### 2. 块表怎样让分散的显存派上用场？　[回看原理](#10-k02)
 
-<a id="10-s127"></a>
-
-**补127　若将不连续的显存块映射成连续的逻辑 KV 空间，PagedAttention 借鉴了哪种机制？**
-
-- A. 一致性哈希
-- B. TCP 拥塞控制
-- C. 数据库 B 树
-- D. 操作系统虚拟内存分页
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**　逻辑块通过块表找到物理块，物理块可以分散在显存中。这里映射的是 KV 缓存。
-
-<p lang="en">To address this problem, we propose PagedAttention, an attention algorithm inspired by the classical <strong>virtual memory and paging</strong> techniques in operating systems.</p>
-
-[原文第 1 页](../markdown/10-PagedAttention.md#p1) · [回看原理](#10-k02) · [返回本题](#10-s127)
-
-</details>
-
-<a id="10-s131"></a>
-
-**补131　同一序列的物理块需要如何排列？**
-
-- A. 允许不连续
-- B. 按地址逆序
-- C. 必须位于同一缓存行
-- D. 必须连续
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**
-
-<p lang="en">• We propose PagedAttention, an attention algorithm that operates on KV cache stored in <strong>non-contiguous</strong> paged memory, which is inspired by the virtual memory and paging in OS.</p>
-
-[原文第 2 页](../markdown/10-PagedAttention.md#p2) · [回看原理](#10-k02) · [返回本题](#10-s131)
-
-</details>
-
-<a id="10-s132"></a>
-
-**补132　逻辑块和物理块如何建立对应关系？**
-
-- A. 路由表
-- B. 梯度矩阵
-- C. 词频表
-- D. 块表
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**
-
-<p lang="en">The KV block manager also maintains block tables—the <strong>mapping between logical and physical KV</strong> blocks of each request. Each block table entry records the corresponding physical blocks of a logical block and the number of filled positions.</p>
-
-[原文第 6 页](../markdown/10-PagedAttention.md#p6) · [回看原理](#10-k02) · [返回本题](#10-s132)
-
-</details>
-
-<a id="10-s140"></a>
-
-**补140　块内保存多少 token 的 KV 由什么决定？**
-
-- A. 词表大小
-- B. 采样温度
-- C. 请求编号
-- D. 块大小
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**
-
-<p lang="en">PagedAttention divides the request’s KV cache into blocks, each of which can contain the attention keys and values of a <strong>fixed number of tokens</strong>. In PagedAttention, the blocks for the KV cache are not necessarily stored in contiguous space.</p>
-
-[原文第 2 页](../markdown/10-PagedAttention.md#p2) · [回看原理](#10-k02) · [返回本题](#10-s140)
-
-</details>
-
-<a id="10-s427"></a>
-
-**补427　每块装 4 个 token，长度 17 的单序列最少用几块？**
-
-- A. 17
-- B. 6
-- C. 5
-- D. 4
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**　前四块装 16 个，最后一个还需单独一块。
-
-<p lang="en">PagedAttention divides the request’s KV cache into blocks, each of which can contain the attention keys and values of a <strong>fixed number of tokens</strong>. In PagedAttention, the blocks for the KV cache are not necessarily stored in contiguous space.</p>
-
-[原文第 2 页](../markdown/10-PagedAttention.md#p2) · [回看原理](#10-k02) · [返回本题](#10-s427)
-
-</details>
-
-<a id="10-s428"></a>
-
-**补428　不考虑共享，块大小为 8，长度 19 时最后一块还可放几个 token？**
-
-- A. 5
-- B. 1
-- C. 8
-- D. 3
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**　三块共能装 24 个，24 减 19 余 5。
-
-<p lang="en">PagedAttention divides the request’s KV cache into blocks, each of which can contain the attention keys and values of a <strong>fixed number of tokens</strong>. In PagedAttention, the blocks for the KV cache are not necessarily stored in contiguous space.</p>
-
-[原文第 2 页](../markdown/10-PagedAttention.md#p2) · [回看原理](#10-k02) · [返回本题](#10-s428)
-
-</details>
-
 <a id="10-s429"></a>
 
-**补429　每块 4 个位置，块表为 [6,2,9]，从零编号的位置 5 落在哪个物理块？**
+**补429 · 应用　每个 KV 块有 4 个位置，块表为 [6,2,9]。从零开始编号，位置 5 的 KV 在哪个物理块？**
 
 - A. 5
 - B. 2
@@ -479,7 +257,7 @@
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 B**　5 除以 4 商 1、余 1。按零起始下标读取块表[1]，即第二项，得到物理块 2。
+**答案 B**　5 除以 4 的商为 1，余数为 1。查块表下标 1 得物理块 2，余数决定块内偏移。
 
 <p lang="en">The KV block manager also maintains block tables—the <strong>mapping between logical and physical KV</strong> blocks of each request. Each block table entry records the corresponding physical blocks of a logical block and the number of filled positions.</p>
 
@@ -487,91 +265,11 @@
 
 </details>
 
-<a id="10-s430"></a>
-
-**补430　块大小为 8，从零编号的位置 18 的块内偏移是多少？**
-
-- A. 8
-- B. 10
-- C. 2
-- D. 3
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**　偏移取余数，18 除以 8 余 2，商用于查块表。
-
-<p lang="en">The KV block manager also maintains block tables—the <strong>mapping between logical and physical KV</strong> blocks of each request. Each block table entry records the corresponding physical blocks of a logical block and the number of filled positions.</p>
-
-[原文第 6 页](../markdown/10-PagedAttention.md#p6) · [回看原理](#10-k02) · [返回本题](#10-s430)
-
-</details>
-
-<a id="10-s435"></a>
-
-**补435　逻辑块变动后需要维护映射，论文由谁负责？**
-
-- A. 采样温度控制器
-- B. 优化器
-- C. 分词器
-- D. KV 块管理器
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**　块管理器掌握每个请求的逻辑块与物理块关系。
-
-<p lang="en">The <strong>KV block manager</strong> also maintains block tables—the mapping between logical and physical KV blocks of each request. Each block table entry records the corresponding physical blocks of a logical block and the number of filled positions.</p>
-
-[原文第 6 页](../markdown/10-PagedAttention.md#p6) · [回看原理](#10-k02) · [返回本题](#10-s435)
-
-</details>
-
-<a id="10-s440"></a>
-
-**补440　只剩离散空闲块时，为什么仍能接受一个需要多块的请求？**
-
-- A. 先缩小词表
-- B. 强制一次装入一个大块
-- C. 只允许长度为一
-- D. 通过映射组合离散块
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**　逻辑顺序不依赖物理相邻，因此无需凑出等长连续区间。
-
-<p lang="en">• We propose PagedAttention, an attention algorithm that operates on KV cache stored in <strong>non-contiguous paged</strong> memory, which is inspired by the virtual memory and paging in OS.</p>
-
-[原文第 2 页](../markdown/10-PagedAttention.md#p2) · [回看原理](#10-k02) · [返回本题](#10-s440)
-
-</details>
-
 ### 3. 同一段提示词生成两个答案，缓存能共用吗？　[回看原理](#10-k03)
-
-<a id="10-s134"></a>
-
-**补134　并行采样时相同的提示词缓存如何节省空间？**
-
-- A. 多个序列共用物理块
-- B. 删除全部提示词
-- C. 为每个序列预留最大长度
-- D. 关闭批处理
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**
-
-<p lang="en">Since both outputs share the same prompt, we only reserve space for one copy of the prompt’s state at the prompt phase; the logical blocks for the prompts of both sequences are <strong>mapped to the same physical blocks</strong>: the logical block 0 and 1 of both sequences are mapped to physical blocks 7 and 1, respectively.</p>
-
-[原文第 7 页](../markdown/10-PagedAttention.md#p7) · [回看原理](#10-k03) · [返回本题](#10-s134)
-
-</details>
 
 <a id="10-s135"></a>
 
-**补135　如何追踪物理块被几个逻辑块共享？**
+**补135 · 基础　PagedAttention 用什么追踪一个物理 KV 块被几个逻辑块共享？**
 
 - A. 序列长度
 - B. 访问时间戳
@@ -581,7 +279,7 @@
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 D**
+**答案 D**　引用计数反映仍有多少映射指向物理块。一个序列结束时只减少自己的引用，计数归零才可回收。
 
 <p lang="en">Since a single physical block can be mapped to multiple logical blocks, we introduce a <strong>reference count for each</strong> physical block. In this case, the reference counts for physical blocks 7 and 1 are both 2.</p>
 
@@ -589,141 +287,21 @@
 
 </details>
 
-<a id="10-s136"></a>
-
-**补136　多个样本要独立修改共享块时用什么机制？**
-
-- A. 强制合并序列
-- B. 全局广播覆盖
-- C. 写时复制
-- D. 读时删除
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**
-
-<p lang="en">The copy-on-write mechanism is applied only when the newly generated tokens are within an <strong>old shared block</strong>, as in parallel decoding. This involves only copying one block of data.</p>
-
-[原文第 7 页](../markdown/10-PagedAttention.md#p7) · [回看原理](#10-k03) · [返回本题](#10-s136)
-
-</details>
-
-<a id="10-s431"></a>
-
-**补431　一个物理块被三个序列各引用一次，一个序列结束且无其他变化，引用数变成多少？**
-
-- A. 0
-- B. 3
-- C. 2
-- D. 1
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**　释放一个引用不等于释放整个共享块。
-
-<p lang="en">Since a single physical block can be mapped to multiple logical blocks, we introduce a <strong>reference count for each</strong> physical block. In this case, the reference counts for physical blocks 7 and 1 are both 2.</p>
-
-[原文第 7 页](../markdown/10-PagedAttention.md#p7) · [回看原理](#10-k03) · [返回本题](#10-s431)
-
-</details>
-
-<a id="10-s432"></a>
-
-**补432　四个候选共用两个已满的前缀块，相对各自复制节省几块？**
-
-- A. 4
-- B. 8
-- C. 6
-- D. 2
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**　独占时共 8 块，共享时仅要 2 块。
-
-<p lang="en">Since both outputs share the same prompt, we only reserve space for one copy of the prompt’s state at the prompt phase; the logical blocks for the prompts of both sequences are <strong>mapped to the same physical blocks</strong>: the logical block 0 and 1 of both sequences are mapped to physical blocks 7 and 1, respectively.</p>
-
-[原文第 7 页](../markdown/10-PagedAttention.md#p7) · [回看原理](#10-k03) · [返回本题](#10-s432)
-
-</details>
-
-<a id="10-s433"></a>
-
-**补433　两个序列共享半满的末块，只有其中一个需要独立写入，哪种做法避免破坏另一个序列？**
-
-- A. 立即释放所有块
-- B. 复制待写块再修改
-- C. 只改引用数不改映射
-- D. 直接覆盖共享块
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**　写时复制将变化限制在有写冲突的块上。
-
-<p lang="en">The copy-on-write mechanism is applied only when the newly generated tokens are within an <strong>old shared block</strong>, as in parallel decoding. This involves only copying one block of data.</p>
-
-[原文第 7 页](../markdown/10-PagedAttention.md#p7) · [回看原理](#10-k03) · [返回本题](#10-s433)
-
-</details>
-
-<a id="10-s439"></a>
-
-**补439　请求完成后，对它独占且不再使用的物理块应如何处理？**
-
-- A. 永久保留
-- B. 写入模型参数
-- C. 回收再利用
-- D. 删除整个块表系统
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**　回收空闲块使其他请求能按需增长。
-
-<p lang="en">Once a request completes, <strong>its blocks are freed</strong> from memory, and the blocks of a preempted sequence are brought back in to continue the processing of that sequence.</p>
-
-[原文第 8 页](../markdown/10-PagedAttention.md#p8) · [回看原理](#10-k03) · [返回本题](#10-s439)
-
-</details>
-
 ### 4. 吞吐量提高，等于每次计算都加速吗？　[回看原理](#10-k04)
-
-<a id="10-s133"></a>
-
-**补133　论文基于该算法构建了什么系统？**
-
-- A. vLLM
-- B. FaSST
-- C. AlpaServe
-- D. Spark
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**
-
-<p lang="en">On top of it, <strong>we build vLLM</strong>, an LLM serving system that achieves (1) near-zero waste in KV cache memory and (2) flexible sharing of KV cache within and across requests to further reduce memory usage.</p>
-
-[原文第 1 页](../markdown/10-PagedAttention.md#p1) · [回看原理](#10-k04) · [返回本题](#10-s133)
-
-</details>
 
 <a id="10-s137"></a>
 
-**补137　文中 vLLM 采用什么请求优先策略？**
+**补137 · 基础　按原论文，vLLM 在请求之间采用什么优先策略？**
 
-- A. 最新请求优先
+- A. 最近到达优先
 - B. 最长作业优先
 - C. 先来先服务
-- D. 随机抽取
+- D. 最短作业优先
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 C**
+**答案 C**　论文按到达次序安排请求，内存不足时可抢占后到的请求。请求更短不代表优先级更高。
 
 <p lang="en">In vLLM, we adopt the <strong>first-come-first-serve</strong> (FCFS) scheduling policy for all requests, ensuring fairness and preventing starvation. When vLLM needs to preempt requests, it ensures that the earliest arrived requests are served first and the latest requests are preempted first.</p>
 
@@ -731,79 +309,19 @@
 
 </details>
 
-<a id="10-s138"></a>
-
-**补138　恢复被抢占序列时，重计算策略重建什么？**
-
-- A. 模型权重
-- B. KV 缓存
-- C. 词表
-- D. 位置编码公式
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**
-
-<p lang="en">In this case, <strong>we simply recompute</strong> the KV cache when the preempted sequences are rescheduled.</p>
-
-[原文第 8 页](../markdown/10-PagedAttention.md#p8) · [回看原理](#10-k04) · [返回本题](#10-s138)
-
-</details>
-
-<a id="10-s139"></a>
-
-**补139　换出策略从哪里释放缓存空间？**
-
-- A. 磁盘目录
-- B. 网卡内存
-- C. CPU 寄存器
-- D. GPU 显存
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**
-
-<p lang="en">The system needs to make scheduling decisions, such as deleting or <strong>swapping out the KV</strong> cache of some requests from GPU memory.</p>
-
-[原文第 4 页](../markdown/10-PagedAttention.md#p4) · [回看原理](#10-k04) · [返回本题](#10-s139)
-
-</details>
-
-<a id="10-s436"></a>
-
-**补436　甲先到、乙后到但乙更短，按原论文 FCFS 谁优先？**
-
-- A. 看词表大小
-- B. 甲
-- C. 随机
-- D. 乙
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**　FCFS 按到达顺序确定优先级，不能直接等同最短作业优先。
-
-<p lang="en">In vLLM, we adopt the <strong>first-come-first-serve</strong> (FCFS) scheduling policy for all requests, ensuring fairness and preventing starvation. When vLLM needs to preempt requests, it ensures that the earliest arrived requests are served first and the latest requests are preempted first.</p>
-
-[原文第 8 页](../markdown/10-PagedAttention.md#p8) · [回看原理](#10-k04) · [返回本题](#10-s436)
-
-</details>
-
 <a id="10-s437"></a>
 
-**补437　被抢占后不想保留一份换出的缓存，恢复时要额外付出什么？**
+**补437 · 应用　vLLM 抢占请求时释放其 KV 块，也不将缓存换出到主机。恢复该请求的代价是什么？**
 
-- A. 重训全部权重
-- B. 重建词表
-- C. 增加注意力头
+- A. 重新训练模型权重
+- B. 从 CPU 换回原 KV 块
+- C. 重新编译注意力内核
 - D. 重新计算历史 KV
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 D**　重计算用计算时间换取缓存存储和换入换出开销。
+**答案 D**　恢复时要重算历史词元的键和值。换出再换入则主要付出传输和存储成本。
 
 <p lang="en">In this case, <strong>we simply recompute</strong> the KV cache when the preempted sequences are rescheduled.</p>
 

@@ -31,6 +31,13 @@ const groups = [...new Set(chapters.map(c=>c.group))];
 const inGroup = group=>chapters.filter(c=>c.group===group).map(c=>c.id);
 const owner=new Map(chapters.flatMap(c=>noteItems(c).map(item=>[item.id,c.id])));
 const byId=new Map(bank.map(q=>[q.id,q]));
+// The original two banks each assigned 14 IDs per paper through 14, then 13.
+function retiredPeer(id){
+  const m=typeof id==='string'&&/^(\d{2})-s(\d{3})$/.exec(id);
+  if(!m||byId.has(id)||+m[2]<1||+m[2]>600) return false;
+  const offset=(+m[2]-1)%300;
+  return +m[1]===(offset<196?1+Math.floor(offset/14):15+Math.floor((offset-196)/13));
+}
 const local=location.protocol==='file:';
 const routes = new Map([
   ...keys.map(id=>[id,{ids:[id]}]),
@@ -109,7 +116,7 @@ function preview(key,title,formula=''){
     (formula?`<pre tabindex="0"><code>${esc(formula)}</code></pre>`:'');
 }
 function tags(q){
-  return `<span class="tag ${q.source}">${q.source==='class'?icon('star'):''}${sources[q.source]}</span>`;
+  return `<span class="tag ${q.source}">${q.source==='class'?icon('star'):''}${q.source==='peer'?sources[questionPool(q)]:sources[q.source]}</span>`;
 }
 function choices(q){
   if(!q.choices) return '';

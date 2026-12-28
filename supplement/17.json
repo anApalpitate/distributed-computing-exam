@@ -71,123 +71,25 @@
   ],
   "page": 6,
   "related": [
-    "17-s224",
     "17-s228",
     "17-s231",
-    "17-s233",
-    "17-s523",
-    "17-s524",
-    "17-s525"
+    "17-s525",
+    "17-s529"
   ],
   "questions": [
-    {
-      "id": "17-s223",
-      "topic": "17-k01",
-      "page": 3,
-      "stem": "Tesla 统一处理器可执行哪些着色程序？",
-      "options": [
-        "仅像素",
-        "仅顶点",
-        "顶点、几何和像素",
-        "仅几何"
-      ],
-      "answer": "C",
-      "why": "",
-      "evidence": [
-        "The work distribution units forward the input assembler’s output stream to the array of processors, which execute ",
-        "vertex, geometry, and pixel",
-        " shader programs, as well as computing programs."
-      ]
-    },
-    {
-      "id": "17-s224",
-      "topic": "17-k01",
-      "page": 2,
-      "stem": "统一顶点与像素计算资源的主要好处是什么？",
-      "options": [
-        "动态负载均衡",
-        "取消光栅化",
-        "取消纹理访问",
-        "消除所有分支"
-      ],
-      "answer": "A",
-      "why": "",
-      "evidence": [
-        "Unification would enable ",
-        "dynamic load balancing",
-        " of varying vertex- and pixel-processing workloads and permit the introduction of new graphics shader stages, such as geometry shaders in DX10."
-      ]
-    },
-    {
-      "id": "17-s225",
-      "topic": "17-k02",
-      "page": 2,
-      "stem": "TPC 在文中是什么？",
-      "options": [
-        "纹理与处理器集群",
-        "张量处理核心",
-        "线程程序计数器",
-        "传输协议控制器"
-      ],
-      "answer": "A",
-      "why": "",
-      "evidence": [
-        "Figure 1 shows a block diagram of a GeForce 8800 GPU with 128 streaming-processor (SP) cores organized as 16 streaming multiprocessors (SMs) in eight independent processing units called ",
-        "texture/processor clusters",
-        " (TPCs)."
-      ]
-    },
-    {
-      "id": "17-s226",
-      "topic": "17-k02",
-      "page": 4,
-      "stem": "文中 Tesla 的每个 SM 有多少个 SP 核？",
-      "options": [
-        "64",
-        "16",
-        "32",
-        "8"
-      ],
-      "answer": "D",
-      "why": "",
-      "evidence": [
-        "Figure 3 expands each SM to show its ",
-        "eight SP cores",
-        ". To balance the expected ratio of math operations to texture operations, one texture unit serves two SMs."
-      ]
-    },
-    {
-      "id": "17-s227",
-      "topic": "17-k02",
-      "page": 5,
-      "stem": "每个 SM 配备多少个特殊函数单元？",
-      "options": [
-        "8",
-        "2",
-        "4",
-        "16"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "As Figure 3 shows, the SM consists of eight streaming processor (SP) cores, ",
-        "two specialfunction",
-        " units (SFUs), a multithreaded instruction fetch and issue unit (MT Issue), an instruction cache, a read-only constant cache, and a 16-Kbyte read/write shared memory."
-      ]
-    },
     {
       "id": "17-s228",
       "topic": "17-k02",
       "page": 5,
-      "stem": "SM 的执行模型 SIMT 表示什么？",
+      "stem": "Tesla 架构的 SM 使用 SIMT 执行模型。SIMT 的含义是什么？",
       "options": [
-        "多指令多数据",
+        "单指令多数据",
         "单指令多线程",
-        "多指令单线程",
-        "单指令单线程"
+        "多指令单数据",
+        "多指令多数据"
       ],
       "answer": "B",
-      "why": "",
+      "why": "同一条指令作用于一组线程，每个线程保留自己的状态。SIMD 的名称强调数据通道，SIMT 强调线程。",
       "evidence": [
         "",
         "Single-instruction, multiple-thread",
@@ -195,56 +97,18 @@
       ]
     },
     {
-      "id": "17-s229",
-      "topic": "17-k02",
-      "page": 6,
-      "stem": "一个 warp 包含多少线程？",
-      "options": [
-        "8",
-        "16",
-        "64",
-        "32"
-      ],
-      "answer": "D",
-      "why": "",
-      "evidence": [
-        "The SM’s SIMT multithreaded instruction unit creates, manages, schedules, and executes threads in groups of ",
-        "32 parallel threads",
-        " called warps. The term warp originates from weaving, the first parallelthread technology."
-      ]
-    },
-    {
-      "id": "17-s230",
-      "topic": "17-k02",
-      "page": 6,
-      "stem": "发射指令时调度器选择什么？",
-      "options": [
-        "整张网格",
-        "一个就绪 warp",
-        "一个磁盘块",
-        "所有等待中的线程"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "At each instruction issue time, the SIMT multithreaded instruction unit selects a warp that is ",
-        "ready to execute",
-        " and issues the next instruction to that warp’s active threads."
-      ]
-    },
-    {
       "id": "17-s231",
       "topic": "17-k03",
       "page": 6,
-      "stem": "同一 warp 发生条件分支分歧时如何执行？",
+      "stem": "按 Tesla 论文，同一 warp 中的线程选择不同分支，硬件如何执行？",
       "options": [
-        "在不同 GPU 同步执行",
-        "总取第一条路径",
-        "取消整个 warp",
+        "为每条路径分配一个新 SM",
+        "只运行线程较多的分支",
+        "让每个线程独立发射不同指令",
         "串行执行不同路径"
       ],
       "answer": "D",
-      "why": "",
+      "why": "执行某条路径时，走其他路径的线程被暂时屏蔽。依次完成各条路径后再汇合。",
       "evidence": [
         "If threads of a warp diverge via a datadependent conditional branch, the warp ",
         "serially executes",
@@ -252,124 +116,10 @@
       ]
     },
     {
-      "id": "17-s232",
-      "topic": "17-k03",
-      "page": 6,
-      "stem": "分支分歧直接影响的范围是什么？",
-      "options": [
-        "同一个 warp 内",
-        "不同 CPU 之间",
-        "不同网格之间",
-        "整个 GPU 的所有 warp"
-      ],
-      "answer": "A",
-      "why": "",
-      "evidence": [
-        "",
-        "Branch divergence only",
-        " occurs within a warp; different warps execute independently regardless of whether they are executing common or disjoint code paths."
-      ]
-    },
-    {
-      "id": "17-s233",
-      "topic": "17-k03",
-      "page": 6,
-      "stem": "SM 用什么管理线程分歧与汇合？",
-      "options": [
-        "分支同步栈",
-        "消息总线",
-        "全局哈希表",
-        "文件映射"
-      ],
-      "answer": "A",
-      "why": "",
-      "evidence": [
-        "The SM uses a ",
-        "branch synchronization stack",
-        " to manage independent threads that diverge and converge. Branch divergence only occurs within a warp; different warps execute independently regardless of whether they are executing common or disjoint code paths."
-      ]
-    },
-    {
-      "id": "17-s234",
-      "topic": "17-k04",
-      "page": 5,
-      "stem": "Tesla 论文中每个 SM 的可读写共享内存容量是多少？",
-      "options": [
-        "128 KB",
-        "16 MB",
-        "1 MB",
-        "16 KB"
-      ],
-      "answer": "D",
-      "why": "",
-      "evidence": [
-        "As Figure 3 shows, the SM consists of eight streaming processor (SP) cores, two specialfunction units (SFUs), a multithreaded instruction fetch and issue unit (MT Issue), an instruction cache, a read-only constant cache, and a ",
-        "16-Kbyte",
-        " read/write shared memory."
-      ]
-    },
-    {
-      "id": "17-s235",
-      "topic": "17-k04",
-      "page": 5,
-      "stem": "常量缓存采用何种访问属性？",
-      "options": [
-        "只追加",
-        "任意读写",
-        "只写",
-        "只读"
-      ],
-      "answer": "D",
-      "why": "",
-      "evidence": [
-        "As Figure 3 shows, the SM consists of eight streaming processor (SP) cores, two specialfunction units (SFUs), a multithreaded instruction fetch and issue unit (MT Issue), an instruction cache, a ",
-        "read-only constant",
-        " cache, and a 16-Kbyte read/write shared memory."
-      ]
-    },
-    {
-      "id": "17-s523",
-      "topic": "17-k02",
-      "page": 6,
-      "stem": "文中一台 SM 管理 24 个完整 warp，对应多少线程？",
-      "options": [
-        "1024",
-        "192",
-        "512",
-        "768"
-      ],
-      "answer": "D",
-      "why": "每束 32 个线程，24×32＝768。",
-      "evidence": [
-        "Each SM manages a ",
-        "pool of 24 warps",
-        ", with a total of 768 threads. Individual threads composing a SIMT warp are of the same type and start together at the same program address, but they are otherwise free to branch and execute independently."
-      ]
-    },
-    {
-      "id": "17-s524",
-      "topic": "17-k02",
-      "page": 6,
-      "stem": "96 个线程恰好组成几个完整 warp？",
-      "options": [
-        "12",
-        "6",
-        "3",
-        "2"
-      ],
-      "answer": "C",
-      "why": "按每组 32 个线程划分。",
-      "evidence": [
-        "The SM’s SIMT multithreaded instruction unit creates, manages, schedules, and executes threads in groups of ",
-        "32 parallel threads",
-        " called warps. The term warp originates from weaving, the first parallelthread technology."
-      ]
-    },
-    {
       "id": "17-s525",
       "topic": "17-k02",
       "page": 6,
-      "stem": "65 个同块线程至少需要几个 warp？",
+      "stem": "在 Tesla 上，同一个线程块有 65 个线程，至少需要多少个 warp？",
       "options": [
         "1",
         "3",
@@ -377,7 +127,7 @@
         "2"
       ],
       "answer": "B",
-      "why": "前两组容纳 64 个，余下一个仍需一组。",
+      "why": "每个 warp 有 32 个线程位置。两个 warp 只能容纳 64 个线程，剩下的一个线程也需要第三个 warp。",
       "evidence": [
         "The SM’s SIMT multithreaded instruction unit creates, manages, schedules, and executes threads in groups of ",
         "32 parallel threads",
@@ -385,193 +135,22 @@
       ]
     },
     {
-      "id": "17-s526",
-      "topic": "17-k03",
-      "page": 6,
-      "stem": "同一 warp 内的线程刚启动时有什么共同点？",
-      "options": [
-        "永远不能分支",
-        "共享唯一寄存器值",
-        "从相同程序地址开始",
-        "输入数据必须相同"
-      ],
-      "answer": "C",
-      "why": "入口一致，后续仍可按各自数据选择路径。",
-      "evidence": [
-        "Individual threads composing a SIMT warp are of the same type and start together at the ",
-        "same program address",
-        ", but they are otherwise free to branch and execute independently."
-      ]
-    },
-    {
-      "id": "17-s527",
-      "topic": "17-k03",
-      "page": 6,
-      "stem": "第一组全部选 A，另一个 warp 全部选 B，组内分歧情况如何？",
-      "options": [
-        "两组均分歧",
-        "只有第一组分歧",
-        "两组内部均无分歧",
-        "只有第二组分歧"
-      ],
-      "answer": "C",
-      "why": "分歧要看同一 warp 内部的线程。",
-      "evidence": [
-        "",
-        "Branch divergence only",
-        " occurs within a warp; different warps execute independently regardless of whether they are executing common or disjoint code paths."
-      ]
-    },
-    {
-      "id": "17-s528",
-      "topic": "17-k03",
-      "page": 6,
-      "stem": "一个 warp 中奇偶线程走不同且等长的路径，执行单条路径时约多少线程有效？",
-      "options": [
-        "1",
-        "8",
-        "16",
-        "32"
-      ],
-      "answer": "C",
-      "why": "两组各占一半，执行一条路径时另一半暂不参与。",
-      "evidence": [
-        "If threads of a warp diverge via a datadependent conditional branch, the warp ",
-        "serially executes",
-        " each branch path taken, disabling threads that are not on that path, and when all paths complete, the threads reconverge to the original execution path."
-      ]
-    },
-    {
       "id": "17-s529",
       "topic": "17-k02",
       "page": 6,
-      "stem": "当前 warp 正等待内存，SM 怎样保持忙碌？",
+      "stem": "Tesla 的一个 warp 正等待内存数据，SM 怎样利用这段空闲时间？",
       "options": [
-        "强制丢弃所有读取",
+        "等这个 warp 的全部访存结束",
         "调度其他就绪 warp",
-        "重写着色程序",
-        "关闭整个 SM"
+        "把未完成的指令迁往另一个 GPU",
+        "跳过依赖该数据的指令并丢弃结果"
       ],
       "answer": "B",
-      "why": "用其他可执行工作覆盖等待时间。",
+      "why": "调度器选择就绪的 warp 发射指令，用其他线程的工作覆盖等待。原访存操作本身仍然需要时间。",
       "evidence": [
         "At each instruction issue time, the SIMT multithreaded instruction unit selects a warp that is ",
         "ready to execute",
         " and issues the next instruction to that warp’s active threads."
-      ]
-    },
-    {
-      "id": "17-s530",
-      "topic": "17-k02",
-      "page": 4,
-      "stem": "文中 4 个同配置 SM 共含多少 SP 核心？",
-      "options": [
-        "32",
-        "128",
-        "16",
-        "8"
-      ],
-      "answer": "A",
-      "why": "每 SM 8 个 SP，四个合计 32。",
-      "evidence": [
-        "Figure 3 expands each SM to show its ",
-        "eight SP cores",
-        ". To balance the expected ratio of math operations to texture operations, one texture unit serves two SMs."
-      ]
-    },
-    {
-      "id": "17-s531",
-      "topic": "17-k02",
-      "page": 5,
-      "stem": "Tesla 论文中每个 SM 内 SP 与特殊函数单元的数量比是多少？",
-      "options": [
-        "4 比 1",
-        "8 比 1",
-        "1 比 1",
-        "2 比 1"
-      ],
-      "answer": "A",
-      "why": "8 个 SP 对 2 个特殊函数单元，约分得 4 比 1。",
-      "evidence": [
-        "As Figure 3 shows, the SM consists of eight streaming processor (SP) cores, ",
-        "two specialfunction",
-        " units (SFUs), a multithreaded instruction fetch and issue unit (MT Issue), an instruction cache, a read-only constant cache, and a 16-Kbyte read/write shared memory."
-      ]
-    },
-    {
-      "id": "17-s532",
-      "topic": "17-k04",
-      "page": 5,
-      "stem": "文中 SM 共享内存按 16 KiB 计，忽略开销最多存多少个 4 字节数？",
-      "options": [
-        "16384",
-        "1024",
-        "4096",
-        "64"
-      ],
-      "answer": "C",
-      "why": "16×1024 除以 4 得 4096。",
-      "evidence": [
-        "As Figure 3 shows, the SM consists of eight streaming processor (SP) cores, two specialfunction units (SFUs), a multithreaded instruction fetch and issue unit (MT Issue), an instruction cache, a read-only constant cache, and a ",
-        "16-Kbyte",
-        " read/write shared memory."
-      ]
-    },
-    {
-      "id": "17-s533",
-      "topic": "17-k04",
-      "page": 5,
-      "stem": "程序要让线程反复写入共同的临时结果，哪类存储最不合适？",
-      "options": [
-        "只读常量缓存",
-        "可写全局内存",
-        "可写输出缓冲",
-        "可写共享内存"
-      ],
-      "answer": "A",
-      "why": "常量缓存只读，不适合更新中间结果。",
-      "evidence": [
-        "As Figure 3 shows, the SM consists of eight streaming processor (SP) cores, two specialfunction units (SFUs), a multithreaded instruction fetch and issue unit (MT Issue), an instruction cache, a ",
-        "read-only constant",
-        " cache, and a 16-Kbyte read/write shared memory."
-      ]
-    },
-    {
-      "id": "17-s534",
-      "topic": "17-k01",
-      "page": 2,
-      "stem": "一帧顶点任务多、另一帧像素任务多，统一硬件如何适应？",
-      "options": [
-        "禁用像素着色",
-        "把顶点任务转到磁盘",
-        "固定一半资源空闲",
-        "动态分配相同计算资源"
-      ],
-      "answer": "D",
-      "why": "不同时刻的工作比例会变化，共用处理器能减少闲置。",
-      "evidence": [
-        "Unification would enable ",
-        "dynamic load balancing",
-        " of varying vertex- and pixel-processing workloads and permit the introduction of new graphics shader stages, such as geometry shaders in DX10."
-      ]
-    },
-    {
-      "id": "17-s535",
-      "topic": "17-k05",
-      "page": 14,
-      "stem": "文中 GPU 计算程序适应不同规模同架构设备时有什么便利？",
-      "options": [
-        "必须重写为汇编",
-        "只能使用一个 SM",
-        "必须固定线程到物理核",
-        "无需为规模变化重新编译"
-      ],
-      "answer": "D",
-      "why": "可扩展执行允许硬件用不同数量的处理器完成同一工作。",
-      "evidence": [
-        "A GPU computing program executes on any size of GPU ",
-        "without recompiling",
-        ", and is insensitive to the number of SM multiprocessors and SP cores. The program does not know or care how many processors it uses."
       ]
     }
   ]

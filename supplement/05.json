@@ -71,104 +71,25 @@
   ],
   "page": 11,
   "related": [
-    "05-s057",
     "05-s061",
-    "05-s062",
-    "05-s067",
-    "05-s357",
-    "05-s358",
-    "05-s359"
+    "05-s064",
+    "05-s361",
+    "05-s362"
   ],
   "questions": [
-    {
-      "id": "05-s057",
-      "topic": "05-k01",
-      "page": 2,
-      "stem": "FaSST 的核心通信方式是什么？",
-      "options": [
-        "单边 RDMA Read",
-        "共享文件轮询",
-        "TCP 字节流",
-        "双边不可靠数据报 RPC"
-      ],
-      "answer": "D",
-      "why": "",
-      "evidence": [
-        "FaSST eschews onesided RDMA for fast RPCs using ",
-        "two-sided unreliable",
-        " datagrams, which we show drop packets extremely rarely on modern RDMA networks."
-      ]
-    },
-    {
-      "id": "05-s058",
-      "topic": "05-k01",
-      "page": 2,
-      "stem": "单边 RDMA 的传统吸引力是什么？",
-      "options": [
-        "自动更新索引",
-        "绕过远端 CPU",
-        "提供事务回滚",
-        "保证跨机可串行化"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "Existing RDMA-based transaction processing systems use one-sided RDMA primitives for their ability to ",
-        "bypass the remote CPU",
-        ". This design choice brings several drawbacks."
-      ]
-    },
-    {
-      "id": "05-s059",
-      "topic": "05-k04",
-      "page": 2,
-      "stem": "FaSST 提供哪组事务保证？",
-      "options": [
-        "仅最终一致性",
-        "可串行化和持久性",
-        "只保证单行原子性",
-        "只有读己之写"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "Andersen Carnegie Mellon University †Intel Labs Abstract FaSST is an RDMA-based system that provides distributed in-memory transactions with ",
-        "serializability and durability",
-        "."
-      ]
-    },
-    {
-      "id": "05-s060",
-      "topic": "05-k05",
-      "page": 2,
-      "stem": "采用不可靠数据报的重要实测依据是什么？",
-      "options": [
-        "交换机永久缓存请求",
-        "现代 RDMA 网络极少丢包",
-        "所有消息均为只读",
-        "网卡能恢复事务"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "FaSST eschews onesided RDMA for fast RPCs using two-sided unreliable datagrams, which we show drop packets ",
-        "extremely rarely",
-        " on modern RDMA networks."
-      ]
-    },
     {
       "id": "05-s061",
       "topic": "05-k05",
       "page": 3,
-      "stem": "请求方用什么发现少量丢包？",
+      "stem": "FaSST 使用不可靠 RDMA 数据报，RPC 请求方靠什么发现罕见的丢包？",
       "options": [
-        "周期全局同步",
-        "逐包多数投票",
+        "每包一次共识确认",
+        "检查数据库版本号",
         "粗粒度超时",
-        "校验数据库日志"
+        "检查事务日志是否落盘"
       ],
       "answer": "C",
-      "why": "",
+      "why": "请求方以较粗粒度的超时发现未完成的 RPC。丢包罕见仍需要检测异常，数据报本身没有可靠交付保证。",
       "evidence": [
         "We detect these losses using ",
         "coarse-grained timeouts",
@@ -176,48 +97,10 @@
       ]
     },
     {
-      "id": "05-s062",
-      "topic": "05-k04",
-      "page": 3,
-      "stem": "事务并发控制采用什么方案？",
-      "options": [
-        "严格串行队列",
-        "全局互斥",
-        "静态时间片",
-        "乐观并发控制"
-      ],
-      "answer": "D",
-      "why": "",
-      "evidence": [
-        "It uses ",
-        "optimistic concurrency",
-        " control, two-phase commit, and primary-backup replication. Our current implementation supports transactions on an unordered key-value store based on MICA [18], and maps 8-byte keys to opaque objects."
-      ]
-    },
-    {
-      "id": "05-s063",
-      "topic": "05-k04",
-      "page": 3,
-      "stem": "事务提交采用什么协议？",
-      "options": [
-        "三阶段提交",
-        "两阶段提交",
-        "无协调提交",
-        "链式共识"
-      ],
-      "answer": "B",
-      "why": "乐观并发控制负责检查冲突，两阶段提交协调提交决定，主备复制负责保留副本。",
-      "evidence": [
-        "It uses optimistic concurrency control, ",
-        "two-phase commit",
-        ", and primary-backup replication. Our current implementation supports transactions on an unordered key-value store based on MICA [18], and maps 8-byte keys to opaque objects."
-      ]
-    },
-    {
       "id": "05-s064",
       "topic": "05-k04",
       "page": 3,
-      "stem": "数据复制采用哪种模式？",
+      "stem": "FaSST 的事务系统采用哪种数据复制模式？",
       "options": [
         "主备复制",
         "无主反熵",
@@ -225,7 +108,7 @@
         "多主异步合并"
       ],
       "answer": "A",
-      "why": "",
+      "why": "主副本处理记录操作，备份参与故障恢复。乐观并发控制和两阶段提交分别解决冲突检查和提交决定。",
       "evidence": [
         "It uses optimistic concurrency control, two-phase commit, and ",
         "primary-backup replication",
@@ -233,208 +116,18 @@
       ]
     },
     {
-      "id": "05-s065",
-      "topic": "05-k03",
-      "page": 8,
-      "stem": "协程主要用来隐藏哪种成本？",
-      "options": [
-        "网络等待",
-        "磁盘寻道",
-        "索引空间",
-        "时钟漂移"
-      ],
-      "answer": "A",
-      "why": "",
-      "evidence": [
-        "Key features of FaSST’s RPCs include integration with coroutines for efficient network latency ",
-        "hiding",
-        ", and optimizations such as Doorbell batching and message coalescing."
-      ]
-    },
-    {
-      "id": "05-s066",
-      "topic": "05-k03",
-      "page": 5,
-      "stem": "Doorbell batching 在 RDMA 层对多个包做什么？",
-      "options": [
-        "复制到所有节点",
-        "转换成 TCP 流",
-        "保留独立的数据包",
-        "合并成一个包"
-      ],
-      "answer": "C",
-      "why": "",
-      "evidence": [
-        "Note that Doorbell batching ",
-        "does not coalesce",
-        " packets at the RDMA layer (i.e., it does not put multiple application-level requests in a single RDMA packet); Doorbell batching also does not add latency because we do it opportunistically, i.e., we do not wait for a batch of messages to accumulate."
-      ]
-    },
-    {
-      "id": "05-s067",
-      "topic": "05-k04",
-      "page": 11,
-      "stem": "验证成功后进入哪个阶段以支持持久性？",
-      "options": [
-        "重分片",
-        "记录日志",
-        "重新选主",
-        "撤销所有写入"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "Log: ",
-        "If validation succeeds",
-        ", the transaction can commit. To commit a transaction, the coordinator replicates C P1 B1 P2 B2 L1 Execute phase Commit phase 2."
-      ]
-    },
-    {
-      "id": "05-s068",
-      "topic": "05-k02",
-      "page": 2,
-      "stem": "多个核共享本地 NIC 队列对可能怎样？",
-      "options": [
-        "降低单核吞吐",
-        "自动增加带宽",
-        "消除所有排队",
-        "实现零延迟"
-      ],
-      "answer": "A",
-      "why": "",
-      "evidence": [
-        "Second, the connection-oriented nature of current one-sided RDMA implementations typically requires CPU cores to ",
-        "share local NIC",
-        " queue pairs for scalability [11], reducing local per-core RDMA throughput by several factors, and the net benefit of remote CPU bypass."
-      ]
-    },
-    {
-      "id": "05-s069",
-      "topic": "05-k01",
-      "page": 2,
-      "stem": "TATP 测试中论文对比的主要系统是哪个？",
-      "options": [
-        "Bigtable",
-        "FaRM",
-        "Spanner",
-        "Dynamo"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "In comparison with published numbers, FaSST outperforms ",
-        "FaRM on the TATP",
-        " benchmark by almost 2x while using close to half the hardware resources, and it outperforms DrTM+R on the SmallBank benchmark by around 1.7x without making data locality assumptions."
-      ]
-    },
-    {
-      "id": "05-s070",
-      "topic": "05-k01",
-      "page": 2,
-      "stem": "SmallBank 对比 DrTM+R 的加速约多少？",
-      "options": [
-        "1.7 倍",
-        "10 倍",
-        "4 倍",
-        "20 倍"
-      ],
-      "answer": "A",
-      "why": "",
-      "evidence": [
-        "In comparison with published numbers, FaSST outperforms FaRM on the TATP benchmark by almost 2x while using close to half the hardware resources, and it outperforms ",
-        "DrTM+R on the SmallBank",
-        " benchmark by around 1.7x without making data locality assumptions."
-      ]
-    },
-    {
-      "id": "05-s357",
-      "topic": "05-k01",
-      "page": 11,
-      "stem": "读取并锁住同一记录时，双边 RPC 如何节约往返？",
-      "options": [
-        "取消互斥",
-        "远端一次处理读和锁",
-        "客户端先读后广播",
-        "不读取记录"
-      ],
-      "answer": "B",
-      "why": "把依赖的操作放在服务端，避免客户端在两步间等待。",
-      "evidence": [
-        "The flexibility of RPCs allows us to ",
-        "read and lock keys in a single round trip",
-        ". Achieving this with one-sided RDMA requires 2 round trips: one to lock the key using an ATOMIC operation, and one to read its value [7]."
-      ]
-    },
-    {
-      "id": "05-s358",
-      "topic": "05-k04",
-      "page": 11,
-      "stem": "按论文事务模型，写集合与读集合有什么关系？",
-      "options": [
-        "读集合必须为空",
-        "两者必然相等",
-        "两者不相交",
-        "写集合包含于读集合"
-      ],
-      "answer": "D",
-      "why": "将写入的键先读出，因此写集合是读集合的子集。",
-      "evidence": [
-        "We assume that the transaction first reads the keys it writes, i.e., ",
-        "W ⊆R",
-        ". 1."
-      ]
-    },
-    {
-      "id": "05-s359",
-      "topic": "05-k04",
-      "page": 11,
-      "stem": "验证阶段再次向主副本索取什么？",
-      "options": [
-        "网络拓扑",
-        "记录版本",
-        "整库备份",
-        "锁表总大小"
-      ],
-      "answer": "B",
-      "why": "比较版本能发现此前读取后发生的更新。",
-      "evidence": [
-        "Validate: After locking the write set, the coordinator checks the versions of its ",
-        "read set by requesting",
-        " the versions of R again. If any key is locked or its version has changed since the first phase, the coordinator aborts the transaction."
-      ]
-    },
-    {
-      "id": "05-s360",
-      "topic": "05-k04",
-      "page": 11,
-      "stem": "事务第一次读到版本 7，验证时已为 8，应如何处理？",
-      "options": [
-        "忽略变化",
-        "强制覆盖",
-        "中止事务",
-        "把版本改回 7"
-      ],
-      "answer": "C",
-      "why": "计算依赖的旧值可能失效，不能直接提交。",
-      "evidence": [
-        "If any key is locked or its ",
-        "version has changed",
-        " since the first phase, the coordinator aborts the transaction. 3."
-      ]
-    },
-    {
       "id": "05-s361",
       "topic": "05-k04",
       "page": 11,
-      "stem": "部分键已锁住，后续加锁遇到冲突，如何处理先前的锁？",
+      "stem": "FaSST 事务已取得部分键的锁，随后加锁遇到冲突。协调者应怎样处理先前取得的锁？",
       "options": [
-        "转移给备份",
-        "直接提交这些键",
+        "把锁转交给备份副本",
+        "先提交已加锁的键",
         "发送解锁 RPC",
-        "永久保留"
+        "等下一个事务自行释放"
       ],
       "answer": "C",
-      "why": "中止时释放已获得的锁，避免其他请求持续受阻。",
+      "why": "本次事务需要中止并释放已经取得的锁，否则其他事务仍会被无效占用阻挡。",
       "evidence": [
         "If any key in R or W is already locked, the coordinator aborts the transaction by sending ",
         "unlock RPCs",
@@ -445,171 +138,19 @@
       "id": "05-s362",
       "topic": "05-k03",
       "page": 2,
-      "stem": "Doorbell 批处理直接减少哪种操作？",
+      "stem": "FaSST 一次按门铃提交多个独立数据报，Doorbell batching 直接减少了什么？",
       "options": [
-        "数据库记录总数",
-        "副本数量",
-        "客户端请求数量",
+        "链路上传输的数据报数",
+        "每个数据报的载荷字节数",
+        "事务需要访问的记录数",
         "CPU 发起的 PCIe 事务"
       ],
       "answer": "D",
-      "why": "批量通知网卡减少提交开销，各数据报仍可保持独立。",
+      "why": "CPU 可以合并通知网卡的操作，减少 PCIe 事务。每个数据报仍可保持独立，网络包数未必减少。",
       "evidence": [
         "This is made possible by using RDMA’s datagram transport that provides scalability, and allows “Doorbell batching” which saves CPU cycles by reducing ",
         "CPU-initiated PCIe",
         " bus transactions."
-      ]
-    },
-    {
-      "id": "05-s363",
-      "topic": "05-k01",
-      "page": 3,
-      "stem": "FaSST 文中的无序键值存储基于什么？",
-      "options": [
-        "Redis",
-        "MICA",
-        "HDFS",
-        "SQLite"
-      ],
-      "answer": "B",
-      "why": "论文在 MICA 基础上构建事务层。",
-      "evidence": [
-        "Our current implementation supports transactions on an unordered key-value store ",
-        "based on MICA",
-        " [18], and maps 8-byte keys to opaque objects. We evaluate FaSST using three workloads: a transactional object store, a read-mostly OLTP benchmark called TATP, and a write-intensive OLTP benchmark called Small- Bank."
-      ]
-    },
-    {
-      "id": "05-s364",
-      "topic": "05-k01",
-      "page": 3,
-      "stem": "实现使用的 8 字节键等于多少位？",
-      "options": [
-        "64",
-        "8",
-        "32",
-        "16"
-      ],
-      "answer": "A",
-      "why": "一个字节为 8 位，因此键宽为 64 位。",
-      "evidence": [
-        "Our current implementation supports transactions on an unordered key-value store based on MICA [18], and maps ",
-        "8-byte keys",
-        " to opaque objects. We evaluate FaSST using three workloads: a transactional object store, a read-mostly OLTP benchmark called TATP, and a write-intensive OLTP benchmark called Small- Bank."
-      ]
-    },
-    {
-      "id": "05-s365",
-      "topic": "05-k03",
-      "page": 8,
-      "stem": "协程甲等待远程读时，同一线程可以怎样提升利用率？",
-      "options": [
-        "转去推进协程乙",
-        "关闭网卡",
-        "冻结全部事务",
-        "反复重启甲"
-      ],
-      "answer": "A",
-      "why": "协程切换使等待与其他事务的工作重叠。",
-      "evidence": [
-        "Key features of FaSST’s RPCs include integration with coroutines for efficient network latency ",
-        "hiding",
-        ", and optimizations such as Doorbell batching and message coalescing."
-      ]
-    },
-    {
-      "id": "05-s366",
-      "topic": "05-k03",
-      "page": 5,
-      "stem": "批量按门铃提交四个独立数据报且未启用消息合并，RDMA 层仍有几包？",
-      "options": [
-        "4",
-        "2",
-        "8",
-        "1"
-      ],
-      "answer": "A",
-      "why": "门铃优化减少提交次数，并不把四个数据报变为一包。",
-      "evidence": [
-        "Note that Doorbell batching ",
-        "does not coalesce",
-        " packets at the RDMA layer (i.e., it does not put multiple application-level requests in a single RDMA packet); Doorbell batching also does not add latency because we do it opportunistically, i.e., we do not wait for a batch of messages to accumulate."
-      ]
-    },
-    {
-      "id": "05-s367",
-      "topic": "05-k04",
-      "page": 3,
-      "stem": "一个事务修改多台机器的数据，要避免部分节点独自决定成功，关键在哪？",
-      "options": [
-        "增加协程数量",
-        "缩短键长度",
-        "合并网卡通知",
-        "协调提交决定"
-      ],
-      "answer": "D",
-      "why": "事务协议处理共同决定，通信优化不提供原子性。",
-      "evidence": [
-        "It uses ",
-        "optimistic concurrency",
-        " control, two-phase commit, and primary-backup replication. Our current implementation supports transactions on an unordered key-value store based on MICA [18], and maps 8-byte keys to opaque objects."
-      ]
-    },
-    {
-      "id": "05-s368",
-      "topic": "05-k04",
-      "page": 11,
-      "stem": "验证通过后便立即丢弃所有恢复信息，主要削弱什么？",
-      "options": [
-        "线程数",
-        "持久性",
-        "键的排序",
-        "链路带宽"
-      ],
-      "answer": "B",
-      "why": "日志为已提交修改提供故障恢复依据。",
-      "evidence": [
-        "Log: ",
-        "If validation succeeds",
-        ", the transaction can commit. To commit a transaction, the coordinator replicates C P1 B1 P2 B2 L1 Execute phase Commit phase 2."
-      ]
-    },
-    {
-      "id": "05-s369",
-      "topic": "05-k02",
-      "page": 2,
-      "stem": "大集群里多个核争用本地队列对，哪项表现最可能先变差？",
-      "options": [
-        "事务记录精度",
-        "副本一致性定义",
-        "键的位宽",
-        "每核 RDMA 处理速率"
-      ],
-      "answer": "D",
-      "why": "共享队列会引入争用，单核处理效率可能下降。",
-      "evidence": [
-        "Second, the connection-oriented nature of current one-sided RDMA implementations typically requires CPU cores to ",
-        "share local NIC",
-        " queue pairs for scalability [11], reducing local per-core RDMA throughput by several factors, and the net benefit of remote CPU bypass."
-      ]
-    },
-    {
-      "id": "05-s370",
-      "topic": "05-k01",
-      "page": 2,
-      "stem": "若以论文 TATP 对比中的 FaRM 吞吐为 100，FaSST 大致接近多少？",
-      "options": [
-        "1000",
-        "50",
-        "20",
-        "200"
-      ],
-      "answer": "D",
-      "why": "这里接近两倍指该基准下相对已发表数据的比较。",
-      "evidence": [
-        "In comparison with published numbers, FaSST outperforms FaRM on the TATP benchmark by ",
-        "almost 2x",
-        " while using close to half the hardware resources, and it outperforms DrTM+R on the SmallBank benchmark by around 1.7x without making data locality assumptions."
       ]
     }
   ]

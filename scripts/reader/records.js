@@ -77,11 +77,18 @@ const progressFile=(()=>{
     try{
       const data=JSON.parse((await file.text()).replace(/^\uFEFF/,''));
       if(input!==$('recordInput')||input.files[0]!==file) return;
+      // Skip only IDs from the retired bank. Other unknown IDs still fail validation.
+      let removed=0;
+      if(object(data)&&data.format===format&&fields.every(k=>object(data[k]))){
+        for(const k of fields) for(const id of Object.keys(data[k])){
+          if(retiredPeer(id)){ delete data[k][id]; removed++; }
+        }
+      }
       if(!validate(data)) throw Error('format');
       const {extra,added,skipped}=additions(data);
       incoming=data;
       box.innerHTML=`<h3>将新增 ${added} 条</h3>${tally(extra)}
-        <p class="studyHint">跳过 ${skipped} 条本机已有记录。${added?'确认导入后生效。':'没有需要补充的记录。'}</p>
+        <p class="studyHint">跳过 ${skipped} 条本机已有记录。${removed?'另跳过 '+removed+' 条已下架题目记录，请保留原备份。':''}${added?'确认导入后生效。':'没有需要补充的记录。'}</p>
         ${added?'<button class="studyPrimary" data-import-records>确认导入</button>':''}`;
     }catch{
       if(input.files[0]===file) box.textContent='无法识别本课程的备份文件。请检查文件或课程版本，原有记录未变。';

@@ -19,21 +19,30 @@ def glossary():
 def load(name, topics):
     n = name[:2]
     src = json.loads((BASE / "supplement" / f"{n}.json").read_text("utf8"))
+    # Only the distributed-computing section of the two-course source is used.
+    # Reject unexpected sections before copying any primer fields into the reader.
+    fields = {"file", "overview", "title", "path", "tutorial", "ask", "lead",
+              "points", "check", "page", "related", "questions"}
+    if set(src) != fields:
+        raise ValueError(name + " 补充资料字段异常 " + str(sorted(set(src) ^ fields)))
     if src["file"] != name or len(src["tutorial"]) != 6 or len(src["points"]) != 8:
         raise ValueError(name + " 补充讲解不完整")
     questions = src["questions"]
-    size = 14 if int(n) <= 14 else 13
     ids = {q["id"] for q in questions}
-    if (len(questions) != 2 * size or len(ids) != len(questions)
-            or len(set(src["related"])) != 7 or not set(src["related"]) <= ids):
+    if (len(questions) != 4 or len(ids) != 4 or len(src["related"]) != 4
+            or set(src["related"]) != ids):
         raise ValueError(name + " 补充题缺失或重复")
     for q in questions:
+        if re.search(r"软件安全|零日漏洞|零日攻击|缓冲区溢出攻击|跨站脚本攻击|SQL\s*注入", q["stem"], re.I):
+            raise ValueError(f"{name} {q['id']} 疑似其他课程题目，请复核来源")
         if not (re.fullmatch(n + r"-s\d{3}", q["id"]) and q["topic"] in topics
                 and q["stem"] and len(q["options"]) == len(set(q["options"])) == 4
                 and all(q["options"]) and q["answer"] in list("ABCD")
                 and len(q["evidence"]) == 3 and q["evidence"][1].strip()
-                and (int(q["id"][-3:]) <= 300 or q["why"].strip())):
+                and 1 <= int(q["id"][-3:]) <= 600 and re.search(r"[一-鿿]", q["why"])):
             raise ValueError(q["id"] + " 补充题、选项或依据异常")
+    if sum(int(k[-3:]) <= 300 for k in ids) != 2:
+        raise ValueError(name + " 每篇需两道基础题和两道应用题")
     return src
 
 
@@ -85,7 +94,7 @@ def markdown(name, topics):
     ]
     practice = [
         '<a id="peer"></a>\n\n## 同学补充题',
-        "按知识点分组。补 001–300 为基础题，补 301–600 为应用与细节题。英文摘录标出查证线索，计算题中的假设数据仅用于练习。",
+        "精选 2 道基础题、2 道应用题，按知识点分组。沿用原编号，跳号处为略去的题。先看中文解析，再用英文摘录核对依据。",
     ]
     for topic, block in topics.items():
         group = [q for q in rows.values() if q["topic"] == topic]
@@ -95,8 +104,9 @@ def markdown(name, topics):
         for q in group:
             key = q["id"]
             options = "\n".join(f"- {letter}. {value}" for letter, value in zip("ABCD", q["options"]))
+            kind = "基础" if int(key[-3:]) <= 300 else "应用"
             practice.extend([
-                f'<a id="{key}"></a>\n\n**补{key[-3:]}　{q["stem"]}**', options,
+                f'<a id="{key}"></a>\n\n**补{key[-3:]} · {kind}　{q["stem"]}**', options,
                 "<details>\n<summary>核对答案与原文</summary>",
                 f'**答案 {q["answer"]}**　{q["why"]}'.rstrip(), evidence(q),
                 f'{ref(q["page"])} · [回看原理](#{topic}) · [返回本题](#{key})', "</details>",

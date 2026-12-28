@@ -1,11 +1,13 @@
 """Negative tests use only temporary fixtures, never modify course sources."""
 
+import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import study
+import supplement
 from check import page_body, split_pages
 from study import links, merge, sources
 
@@ -23,6 +25,21 @@ class IntegrityTests(unittest.TestCase):
         header, other = a.split('<a id="10-a01">')
         reordered = header + '<a id="10-a06">' + last + '\n<a id="10-a01">' + other
         self.assertEqual(first, merge(self.name, self.ns, self.q, reordered))
+
+    def test_course_boundary(self):
+        name = "03-Spanner.md"
+        raw = json.loads(study.read(study.ROOT / "supplement/03.json"))
+        topics = study.sections(sources(name)[0], r"03-k\d+", name)
+        # Spanner safe time is in scope. A second course block or a mislabeled
+        # imported stem must fail before either output is written.
+        self.assertTrue(supplement.load(name, topics))
+        with patch.object(Path, "read_text", return_value=json.dumps({**raw, "qs": []})):
+            with self.assertRaisesRegex(ValueError, "字段异常"):
+                supplement.load(name, topics)
+        raw["questions"][0]["stem"] = "什么是零日漏洞？"
+        with patch.object(Path, "read_text", return_value=json.dumps(raw)):
+            with self.assertRaisesRegex(ValueError, "其他课程题目"):
+                supplement.load(name, topics)
 
     def test_duplicate(self):
         with self.assertRaisesRegex(ValueError, "重号"):

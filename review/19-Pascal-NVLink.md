@@ -99,7 +99,7 @@ CPU 和 GPU 共享易于使用的指针表示后，程序员不必为每一次�
 
 </details>
 
-对照练习　[补253](#19-s253) · [补254](#19-s254) · [补257](#19-s257) · [补259](#19-s259) · [补549](#19-s549) · [补550](#19-s550) · [补551](#19-s551)
+对照练习　[补253](#19-s253) · [补255](#19-s255) · [补554](#19-s554) · [补560](#19-s560)
 
 <a id="quiz"></a>
 
@@ -211,83 +211,23 @@ HBM 服务于本地显存访问，NVLink 服务于设备之间，两个带宽不
 
 ## 同学补充题
 
-按知识点分组。补 001–300 为基础题，补 301–600 为应用与细节题。英文摘录标出查证线索，计算题中的假设数据仅用于练习。
+精选 2 道基础题、2 道应用题，按知识点分组。沿用原编号，跳号处为略去的题。先看中文解析，再用英文摘录核对依据。
 
 ### 1. 为什么把存储堆栈放到 GPU 附近？　[回看原理](#19-k01)
 
-<a id="19-s249"></a>
-
-**补249　论文把 GPU 归为哪类优化目标的处理器？**
-
-- A. 事务隔离优先
-- B. 吞吐量优先
-- C. 磁盘容量优先
-- D. 单线程延迟优先
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**
-
-<p lang="en">GPUs can more generally be described as <strong>throughput-optimized</strong> processors.</p>
-
-[原文第 1 页](../markdown/19-Pascal-NVLink.md#p1) · [回看原理](#19-k01) · [返回本题](#19-s249)
-
-</details>
-
-<a id="19-s250"></a>
-
-**补250　GP100 的制造工艺是什么？**
-
-- A. 7 nm
-- B. 28 nm
-- C. 16 nm FinFET
-- D. 65 nm
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**
-
-<p lang="en">The chip is fabricated in TSMC’s <strong>16-nm fin</strong> fieldeffect transistor (FinFET) process. The design features six graphics processing cores, each with 10 streaming microprocessors (SMs), for a total of 60 SMs, four of which are spares for yield, leaving 56 active SMs.</p>
-
-[原文第 1 页](../markdown/19-Pascal-NVLink.md#p1) · [回看原理](#19-k01) · [返回本题](#19-s250)
-
-</details>
-
-<a id="19-s252"></a>
-
-**补252　GP100 的封装内高带宽显存采用哪类技术？**
-
-- A. SRAM 阵列
-- B. GDDR3
-- C. HBM2
-- D. DDR4
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**
-
-<p lang="en">ps/clock/SM 8 64 GPU base clock 948 MHz 1,328 MHz GPU boost clock 1,114 MHz 1,480 MHz Peak FP16 Tflops* — 21.2 Peak FP32 Tflops* 6.8 10.6 Peak FP64 Tflops* 0.2 5.3 Memory interface 384-bit GDDR5 <strong>4,096-bit HBM2</strong> Memory size Up to 24 Gbytes 16 Gbytes L2 cache size 3,072 Kbytes 4,096 Kbytes Register file size/SM 256 Kbytes 256 Kbytes Register file size/GPU 6,144 Kbytes 14,336 Kbytes TDP (board power) 250 W 300 W Transistors 8 bil</p>
-
-[原文第 4 页](../markdown/19-Pascal-NVLink.md#p4) · [回看原理](#19-k01) · [返回本题](#19-s252)
-
-</details>
-
 <a id="19-s253"></a>
 
-**补253　HBM 如何组织多片 DRAM？**
+**补253 · 基础　GP100 的 HBM 怎样组织同一堆栈中的多片 DRAM？**
 
 - A. 三维堆叠
-- B. 跨机拼接
-- C. 单层光互联
-- D. 平面串联
+- B. 沿主板平面并排放置
+- C. 通过 PCIe 串接独立显卡
+- D. 通过 NVLink 连接各显存模块
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 A**
+**答案 A**　多个 DRAM 裸片垂直堆叠，并用硅通孔连接。高带宽来自这种封装支持的宽接口。
 
 <p lang="en">The HBM graphics memory uses a <strong>3D stacking</strong> technique. A stack of four DRAM dies and a single memory controller base are assembled using through-silicon via technology.</p>
 
@@ -295,39 +235,19 @@ HBM 服务于本地显存访问，NVLink 服务于设备之间，两个带宽不
 
 </details>
 
-<a id="19-s254"></a>
-
-**补254　文中 GP100 的峰值显存带宽是多少？**
-
-- A. 32 GB/s
-- B. 40 GB/s
-- C. 160 GB/s
-- D. 720 GB/s
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**
-
-<p lang="en">The 4,096-bitwide interface supports a peak memory bandwidth of <strong>720 Gbytes</strong> per second (GBps), or three times the bandwidth of prior implementations at the same power.</p>
-
-[原文第 2 页](../markdown/19-Pascal-NVLink.md#p2) · [回看原理](#19-k01) · [返回本题](#19-s254)
-
-</details>
-
 <a id="19-s255"></a>
 
-**补255　扩大寄存器文件可带来什么好处？**
+**补255 · 基础　GP100 增大寄存器文件，在每线程寄存器用量不变且原本受寄存器容量限制时，直接收益是什么？**
 
-- A. 取消内存层次
+- A. 增加单条 NVLink 的带宽
 - B. 允许更多线程同时活跃
-- C. 取消所有分支
-- D. 增加主机核心数
+- C. 扩大每个 warp 的线程数
+- D. 降低每次 DRAM 访问的物理延迟
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 B**
+**答案 B**　寄存器预算增加后，更多线程可同时驻留。调度器有更多就绪工作可选，从而更容易隐藏等待。
 
 <p lang="en">A <strong>larger register file</strong> allows either more simultaneously active threads or more registers per thread. More active threads allow for greater latency tolerance.</p>
 
@@ -335,225 +255,21 @@ HBM 服务于本地显存访问，NVLink 服务于设备之间，两个带宽不
 
 </details>
 
-<a id="19-s549"></a>
-
-**补549　文中 GP100 的 L2 容量是多少？**
-
-- A. 16 GB
-- B. 14 GB
-- C. 40 MB
-- D. 4 MB
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**　L2 片上缓存和封装中的 HBM 容量不同。
-
-<p lang="en">GP100 has <strong>4 Mbytes of L2</strong> cache and more than 14 Mbytes of register file. GPUs allocate registers to threads flexibly.</p>
-
-[原文第 1 页](../markdown/19-Pascal-NVLink.md#p1) · [回看原理](#19-k01) · [返回本题](#19-s549)
-
-</details>
-
-<a id="19-s550"></a>
-
-**补550　GP100 的寄存器文件总量超过多少？**
-
-- A. 14 MB
-- B. 14 KB
-- C. 14 GB
-- D. 14 TB
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**　寄存器服务大量并发线程，不能把容量单位看错。
-
-<p lang="en">GP100 has 4 Mbytes of L2 cache and more than <strong>14 Mbytes of register</strong> file. GPUs allocate registers to threads flexibly.</p>
-
-[原文第 1 页](../markdown/19-Pascal-NVLink.md#p1) · [回看原理](#19-k01) · [返回本题](#19-s550)
-
-</details>
-
-<a id="19-s551"></a>
-
-**补551　论文 GP100 的 HBM 容量是多少？**
-
-- A. 80 GB
-- B. 256 GB
-- C. 4 MB
-- D. 16 GB
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**　容量用字节计，带宽才用每秒多少字节。
-
-<p lang="en"><strong>HBM memory capacity is</strong> 16 Gbytes. In addition to standard PCIe form factor GPU PCBs, GP100 introduces a new module form factor called SXM2.</p>
-
-[原文第 2 页](../markdown/19-Pascal-NVLink.md#p2) · [回看原理](#19-k01) · [返回本题](#19-s551)
-
-</details>
-
-<a id="19-s552"></a>
-
-**补552　所述 HBM 单个堆栈由几个 DRAM 裸片加一个控制器底座组成？**
-
-- A. 4
-- B. 16
-- C. 1
-- D. 8
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**　存储裸片和控制器底座作用不同。
-
-<p lang="en">A stack of <strong>four DRAM dies</strong> and a single memory controller base are assembled using through-silicon via technology. Four of these stacks and the GP100 die are placed on a silicon interposer.</p>
-
-[原文第 2 页](../markdown/19-Pascal-NVLink.md#p2) · [回看原理](#19-k01) · [返回本题](#19-s552)
-
-</details>
-
-<a id="19-s553"></a>
-
-**补553　HBM 堆叠的裸片主要用什么技术纵向连接？**
-
-- A. 长距离以太网
-- B. 硅通孔
-- C. 机械触点总线
-- D. 无线链路
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**　硅通孔在堆叠芯片间提供垂直连接。
-
-<p lang="en">A stack of four DRAM dies and a single memory controller base are assembled using <strong>through-silicon via</strong> technology. Four of these stacks and the GP100 die are placed on a silicon interposer.</p>
-
-[原文第 2 页](../markdown/19-Pascal-NVLink.md#p2) · [回看原理](#19-k01) · [返回本题](#19-s553)
-
-</details>
-
-<a id="19-s561"></a>
-
-**补561　按 720 GB/s 理想连续搬运 7.2 GB，至少约需多少时间？**
-
-- A. 1 秒
-- B. 10 毫秒
-- C. 100 毫秒
-- D. 1 毫秒
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**　7.2÷720＝0.01 秒，不含启动开销。
-
-<p lang="en">The 4,096-bitwide interface supports a peak memory bandwidth of <strong>720 Gbytes</strong> per second (GBps), or three times the bandwidth of prior implementations at the same power.</p>
-
-[原文第 2 页](../markdown/19-Pascal-NVLink.md#p2) · [回看原理](#19-k01) · [返回本题](#19-s561)
-
-</details>
-
-### 2. 低精度为什么可能有用？　[回看原理](#19-k02)
-
-<a id="19-s251"></a>
-
-**补251　GP100 支持高效执行哪种半精度运算？**
-
-- A. FP16
-- B. INT8
-- C. TF32
-- D. FP64
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**
-
-<p lang="en">GP100 FEATURES IN-PACKAGE HIGH-BANDWIDTH MEMORY, SUPPORT FOR <strong>EFFICIENT FP16</strong> OPERATIONS, UNIFIED MEMORY, AND INSTRUCTION PREEMPTION, AND INCORPORATES NVIDIA’S NVLINK I/O FOR HIGH-BANDWIDTH CONNECTIONS BETWEEN GPUS AND BETWEEN GPUS AND CPUS.</p>
-
-[原文第 1 页](../markdown/19-Pascal-NVLink.md#p1) · [回看原理](#19-k02) · [返回本题](#19-s251)
-
-</details>
-
-### 3. 长任务如何给其他工作让出机会？　[回看原理](#19-k03)
-
-<a id="19-s256"></a>
-
-**补256　计算任务可以在哪个粒度被抢占？**
-
-- A. 仅进程结束时
-- B. 仅设备重启时
-- C. 仅整轮训练后
-- D. 指令边界
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**
-
-<p lang="en">GP100 adds the capability to preempt and restore computing programs on <strong>instruction boundaries</strong>. Instruction-level preemption allows virtualization with quality-of-service expectations and allows debuggers to interrupt and restart code dynamically.</p>
-
-[原文第 6 页](../markdown/19-Pascal-NVLink.md#p6) · [回看原理](#19-k03) · [返回本题](#19-s256)
-
-</details>
-
-<a id="19-s257"></a>
-
-**补257　指令级抢占有助于哪种使用场景？**
-
-- A. 静态文件压缩
-- B. 有服务质量要求的虚拟化
-- C. 网络域名解析
-- D. 内存永久锁定
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**
-
-<p lang="en">Instruction-level <strong>preemption allows</strong> virtualization with quality-of-service expectations and allows debuggers to interrupt and restart code dynamically.</p>
-
-[原文第 6 页](../markdown/19-Pascal-NVLink.md#p6) · [回看原理](#19-k03) · [返回本题](#19-s257)
-
-</details>
-
-<a id="19-s556"></a>
-
-**补556　哪类开发工具直接受益于指令级抢占？**
-
-- A. 域名解析器
-- B. 调试器
-- C. 文件归档器
-- D. 静态排版器
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**　调试器可以中断并重新启动计算。
-
-<p lang="en">Instruction-level preemption allows virtualization with quality-of-service expectations and allows <strong>debuggers to interrupt</strong> and restart code dynamically.</p>
-
-[原文第 6 页](../markdown/19-Pascal-NVLink.md#p6) · [回看原理](#19-k03) · [返回本题](#19-s556)
-
-</details>
-
 ### 4. 统一地址是不是意味着永远无需搬数据？　[回看原理](#19-k04)
 
 <a id="19-s554"></a>
 
-**补554　早于 GP100 的 GPU 遇到文中所述缺页会怎样？**
+**补554 · 应用　早于 GP100 的 GPU 遇到论文所述运行时缺页时，会发生什么？**
 
-- A. 自动扩大寄存器
+- A. 自动向相邻 GPU 发起远程读取
 - B. 属于不可恢复错误
-- C. 自动透明恢复
-- D. 只影响显示颜色
+- C. 按需调页后继续原指令
+- D. 由 L2 缓存直接分配缺失的虚拟页
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 B**　这是论文介绍统一内存改进时指出的早期限制。
+**答案 B**　旧硬件无法在这种缺页后恢复执行，驱动需事先准备可能访问的页面。GP100 才提供相应的缺页处理能力。
 
 <p lang="en">In addition, for GPUs before GP100, <strong>page faults are nonrecoverable</strong> errors. In CUDA 6, which can run on GPUs earlier than GP100, memory accessed by the GPU is explicitly allocated through CUDA.</p>
 
@@ -561,171 +277,11 @@ HBM 服务于本地显存访问，NVLink 服务于设备之间，两个带宽不
 
 </details>
 
-<a id="19-s555"></a>
-
-**补555　早期驱动为什么要预先准备 GPU 可能访问的页？**
-
-- A. 运行中缺页难以恢复
-- B. 压缩内核代码
-- C. 减少矩阵维度
-- D. 禁用 CPU 内存
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**　预先驻留规避了运行时无法恢复的缺页。
-
-<p lang="en">Programs running on the CPU and GPU can access this memory without explicit data movement when the CPU and GPU processes aren’t running together, but the GPU driver <strong>must guarantee that all pages</strong> that the GPU could access are present in GPU memory while the GPU is running.</p>
-
-[原文第 6 页](../markdown/19-Pascal-NVLink.md#p6) · [回看原理](#19-k04) · [返回本题](#19-s555)
-
-</details>
-
 ### 5. NVLink 与普通内存容量有什么关系？　[回看原理](#19-k05)
-
-<a id="19-s258"></a>
-
-**补258　NVLink 支持哪些处理器间的高速连接？**
-
-- A. 仅 GPU 与网卡之间
-- B. 仅 CPU 之间
-- C. 仅 GPU 与 SSD 之间
-- D. GPU 之间及 GPU 与 CPU 之间
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**
-
-<p lang="en">GP100 FEATURES IN-PACKAGE HIGH-BANDWIDTH MEMORY, SUPPORT FOR EFFICIENT FP16 OPERATIONS, UNIFIED MEMORY, AND INSTRUCTION PREEMPTION, AND INCORPORATES NVIDIA’S NVLINK I/O FOR HIGH-BANDWIDTH CONNECTIONS BETWEEN GPUS AND <strong>BETWEEN GPUS AND CPUS</strong>.</p>
-
-[原文第 1 页](../markdown/19-Pascal-NVLink.md#p1) · [回看原理](#19-k05) · [返回本题](#19-s258)
-
-</details>
-
-<a id="19-s259"></a>
-
-**补259　一条 GP100 上的 NVLink 峰值双向带宽是多少？**
-
-- A. 20 GB/s
-- B. 160 GB/s
-- C. 40 GB/s
-- D. 80 GB/s
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**
-
-<p lang="en">Data is sent at up to 20 Gbits per second, yielding a peak bidirectional bandwidth of <strong>40 GBps for a single</strong> NVLink. GP100 supports four NVLinks for a total of 160 GBps of bidirectional bandwidth (see Figure 6).</p>
-
-[原文第 7 页](../markdown/19-Pascal-NVLink.md#p7) · [回看原理](#19-k05) · [返回本题](#19-s259)
-
-</details>
-
-<a id="19-s260"></a>
-
-**补260　GP100 支持多少条 NVLink？**
-
-- A. 12
-- B. 4
-- C. 8
-- D. 2
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**
-
-<p lang="en"><strong>GP100 supports four</strong> NVLinks for a total of 160 GBps of bidirectional bandwidth (see Figure 6). An embedded clock is used, requiring the use of a clock data recovery circuit at the receiver.</p>
-
-[原文第 7 页](../markdown/19-Pascal-NVLink.md#p7) · [回看原理](#19-k05) · [返回本题](#19-s260)
-
-</details>
-
-<a id="19-s261"></a>
-
-**补261　全部 NVLink 合计双向带宽为多少？**
-
-- A. 160 GB/s
-- B. 600 GB/s
-- C. 720 GB/s
-- D. 40 GB/s
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**
-
-<p lang="en">GP100 supports four NVLinks for a total of <strong>160 GBps</strong> of bidirectional bandwidth (see Figure 6). An embedded clock is used, requiring the use of a clock data recovery circuit at the receiver.</p>
-
-[原文第 7 页](../markdown/19-Pascal-NVLink.md#p7) · [回看原理](#19-k05) · [返回本题](#19-s261)
-
-</details>
-
-<a id="19-s557"></a>
-
-**补557　第一代 NVLink 每个方向包含多少对差分线？**
-
-- A. 16
-- B. 8
-- C. 4
-- D. 32
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**　每个方向 8 对，两个方向共 16 对。
-
-<p lang="en">Each NVLink comprises <strong>eight differential pairs</strong> in each direction for a total of 32 wires. Data is sent at up to 20 Gbits per second, yielding a peak bidirectional bandwidth of 40 GBps for a single NVLink.</p>
-
-[原文第 7 页](../markdown/19-Pascal-NVLink.md#p7) · [回看原理](#19-k05) · [返回本题](#19-s557)
-
-</details>
-
-<a id="19-s558"></a>
-
-**补558　每个方向各有 8 对差分线，一条双向 NVLink 合计有几根信号线？**
-
-- A. 32
-- B. 64
-- C. 16
-- D. 8
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**　两方向乘 8 对再乘每对 2 根。
-
-<p lang="en">Each NVLink comprises eight differential pairs in each direction for a <strong>total of 32 wires</strong>. Data is sent at up to 20 Gbits per second, yielding a peak bidirectional bandwidth of 40 GBps for a single NVLink.</p>
-
-[原文第 7 页](../markdown/19-Pascal-NVLink.md#p7) · [回看原理](#19-k05) · [返回本题](#19-s558)
-
-</details>
-
-<a id="19-s559"></a>
-
-**补559　NVLink 采用嵌入时钟，接收端需要什么？**
-
-- A. 显存压缩表
-- B. 额外文件系统
-- C. 事务协调器
-- D. 时钟数据恢复电路
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**　接收方需要从信号中恢复时钟。
-
-<p lang="en">An <strong>embedded clock</strong> is used, requiring the use of a clock data recovery circuit at the receiver. The interface has 85 ohm differential termination and is DC coupled.</p>
-
-[原文第 7 页](../markdown/19-Pascal-NVLink.md#p7) · [回看原理](#19-k05) · [返回本题](#19-s559)
-
-</details>
 
 <a id="19-s560"></a>
 
-**补560　假定两条同代 NVLink 都满载，双向总峰值为多少？**
+**补560 · 应用　GP100 上有两条 NVLink，每条链路每个方向峰值均为 20 GB/s。两条同时满载，双向总峰值是多少？**
 
 - A. 80 GB/s
 - B. 160 GB/s
@@ -735,7 +291,7 @@ HBM 服务于本地显存访问，NVLink 服务于设备之间，两个带宽不
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 A**　单条双向 40，两条合计 80。
+**答案 A**　先把两个方向相加，再乘两条链路，20 × 2 × 2 = 80 GB/s。160 GB/s 对应四条双向链路。
 
 <p lang="en">Data is sent at up to 20 Gbits per second, yielding a peak bidirectional bandwidth of <strong>40 GBps for a single</strong> NVLink. GP100 supports four NVLinks for a total of 160 GBps of bidirectional bandwidth (see Figure 6).</p>
 

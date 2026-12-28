@@ -99,7 +99,7 @@
 
 </details>
 
-对照练习　[补043](#04-s043) · [补051](#04-s051) · [补052](#04-s052) · [补054](#04-s054) · [补343](#04-s343) · [补344](#04-s344) · [补345](#04-s345)
+对照练习　[补046](#04-s046) · [补052](#04-s052) · [补343](#04-s343) · [补348](#04-s348)
 
 <a id="quiz"></a>
 
@@ -211,245 +211,23 @@
 
 ## 同学补充题
 
-按知识点分组。补 001–300 为基础题，补 301–600 为应用与细节题。英文摘录标出查证线索，计算题中的假设数据仅用于练习。
-
-### 1. 为什么要强调通用？　[回看原理](#04-k01)
-
-<a id="04-s043"></a>
-
-**补043　eRPC 对网络环境的要求是什么？**
-
-- A. 有损以太网和无损网络均可
-- B. 仅 FPGA 网络
-- C. 仅无损网络
-- D. 仅可编程交换机
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**
-
-<p lang="en">eRPC is a new general-purpose remote procedure call (RPC) library that offers performance comparable to specialized systems, while running on commodity CPUs in traditional datacenter networks based on either <strong>lossy Ethernet or lossless</strong> fabrics.</p>
-
-[原文第 2 页](../markdown/04-eRPC.md#p2) · [回看原理](#04-k01) · [返回本题](#04-s043)
-
-</details>
-
-<a id="04-s044"></a>
-
-**补044　小消息性能重点看什么？**
-
-- A. 链路长度
-- B. 消息率
-- C. 压缩率
-- D. 最大文件大小
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**
-
-<p lang="en">eRPC performs well in three key metrics: <strong>message rate for small</strong> messages; bandwidth for large messages; and scalability to a large number of nodes and CPU cores.</p>
-
-[原文第 2 页](../markdown/04-eRPC.md#p2) · [回看原理](#04-k01) · [返回本题](#04-s044)
-
-</details>
-
-<a id="04-s045"></a>
-
-**补045　大消息性能重点看什么？**
-
-- A. 连接建立次数
-- B. 键分布
-- C. 线程总数
-- D. 带宽
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**
-
-<p lang="en">eRPC performs well in three key metrics: message rate for small messages; <strong>bandwidth for large</strong> messages; and scalability to a large number of nodes and CPU cores.</p>
-
-[原文第 2 页](../markdown/04-eRPC.md#p2) · [回看原理](#04-k01) · [返回本题](#04-s045)
-
-</details>
-
-<a id="04-s047"></a>
-
-**补047　eRPC 论文测得的单核大消息发送速率为多少？**
-
-- A. 10 Gbps
-- B. 400 Gbps
-- C. 75 Gbps
-- D. 25 Gbps
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**
-
-<p lang="en">In microbenchmarks, one CPU core can handle up to 10 million small RPCs per second, or send large messages at <strong>75 Gbps</strong>. We port a production-grade implementation of Raft state machine replication to eRPC without modifying the core Raft source code.</p>
-
-[原文第 2 页](../markdown/04-eRPC.md#p2) · [回看原理](#04-k01) · [返回本题](#04-s047)
-
-</details>
-
-<a id="04-s048"></a>
-
-**补048　论文移植了哪种复制协议的生产实现？**
-
-- A. Zab
-- B. Raft
-- C. Paxos
-- D. Viewstamped Replication
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**
-
-<p lang="en">We port a production-grade <strong>implementation of Raft</strong> state machine replication to eRPC without modifying the core Raft source code. We achieve 5.5 μs of replication latency on lossy Ethernet, which is faster than or comparable to specialized replication systems that use programmable switches, FPGAs, or RDMA.</p>
-
-[原文第 2 页](../markdown/04-eRPC.md#p2) · [回看原理](#04-k01) · [返回本题](#04-s048)
-
-</details>
-
-<a id="04-s049"></a>
-
-**补049　有损以太网上测得的复制延迟约为多少？**
-
-- A. 550 纳秒
-- B. 5.5 微秒
-- C. 55 微秒
-- D. 5.5 毫秒
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**
-
-<p lang="en">We achieve <strong>5.5 μs</strong> of replication latency on lossy Ethernet, which is faster than or comparable to specialized replication systems that use programmable switches, FPGAs, or RDMA.</p>
-
-[原文第 2 页](../markdown/04-eRPC.md#p2) · [回看原理](#04-k01) · [返回本题](#04-s049)
-
-</details>
-
-<a id="04-s056"></a>
-
-**补056　eRPC 希望在哪两个维度扩展规模？**
-
-- A. 节点和 CPU 核数
-- B. 页表和缓存行
-- C. 磁盘和文件数
-- D. 租户和表数量
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**
-
-<p lang="en">eRPC performs well in three key metrics: message rate for small messages; bandwidth for large messages; and scalability to a large number of <strong>nodes and CPU cores</strong>.</p>
-
-[原文第 2 页](../markdown/04-eRPC.md#p2) · [回看原理](#04-k01) · [返回本题](#04-s056)
-
-</details>
-
-<a id="04-s349"></a>
-
-**补349　按 75 Gbps 理想连续发送 2 秒，可传多少十进制 GB？**
-
-- A. 18.75
-- B. 600
-- C. 150
-- D. 9.375
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**　每字节 8 比特，75×2÷8＝18.75。忽略协议开销。
-
-<p lang="en">In microbenchmarks, one CPU core can handle up to 10 million small RPCs per second, or send large messages at <strong>75 Gbps</strong>. We port a production-grade implementation of Raft state machine replication to eRPC without modifying the core Raft source code.</p>
-
-[原文第 2 页](../markdown/04-eRPC.md#p2) · [回看原理](#04-k01) · [返回本题](#04-s349)
-
-</details>
-
-<a id="04-s350"></a>
-
-**补350　按每秒一千万次计算，平均完成间隔为多少？**
-
-- A. 1 毫秒
-- B. 10 微秒
-- C. 1 微秒
-- D. 100 纳秒
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**　1 秒除以一千万为 100 纳秒，这是吞吐的倒数，不是单次端到端延迟。
-
-<p lang="en">In microbenchmarks, one CPU core can handle up to <strong>10 million small</strong> RPCs per second, or send large messages at 75 Gbps. We port a production-grade implementation of Raft state machine replication to eRPC without modifying the core Raft source code.</p>
-
-[原文第 2 页](../markdown/04-eRPC.md#p2) · [回看原理](#04-k01) · [返回本题](#04-s350)
-
-</details>
-
-<a id="04-s351"></a>
-
-**补351　移植 Raft 时论文如何对待其核心代码？**
-
-- A. 换成 Paxos
-- B. 保留核心逻辑
-- C. 全部移入网卡
-- D. 删除复制逻辑
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**　替换通信部分也能让已有复制应用使用 eRPC。
-
-<p lang="en">We port a production-grade implementation of Raft state machine replication to eRPC <strong>without modifying the core</strong> Raft source code. We achieve 5.5 μs of replication latency on lossy Ethernet, which is faster than or comparable to specialized replication systems that use programmable switches, FPGAs, or RDMA.</p>
-
-[原文第 2 页](../markdown/04-eRPC.md#p2) · [回看原理](#04-k01) · [返回本题](#04-s351)
-
-</details>
-
-<a id="04-s352"></a>
-
-**补352　比较两套系统处理每次仅几十字节的调用能力，优先选哪项指标？**
-
-- A. 每包最大长度
-- B. 进程代码行数
-- C. 每盘容量
-- D. 每秒完成调用数
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**　小消息主要受每次调用的固定成本影响。
-
-<p lang="en">eRPC performs well in three key metrics: <strong>message rate for small</strong> messages; bandwidth for large messages; and scalability to a large number of nodes and CPU cores.</p>
-
-[原文第 2 页](../markdown/04-eRPC.md#p2) · [回看原理](#04-k01) · [返回本题](#04-s352)
-
-</details>
+精选 2 道基础题、2 道应用题，按知识点分组。沿用原编号，跳号处为略去的题。先看中文解析，再用英文摘录核对依据。
 
 ### 2. 短请求为什么适合直接处理？　[回看原理](#04-k02)
 
 <a id="04-s052"></a>
 
-**补052　在调度线程上执行长处理函数有什么风险？**
+**补052 · 基础　eRPC 把耗时较长的处理函数放在调度线程上执行，直接风险是什么？**
 
-- A. 关闭网卡队列
+- A. 额外产生一次后台线程切换
 - B. 阻塞其他调度工作
-- C. 使会话变为单向
-- D. 降低 MTU
+- C. 改变会话的端点数量
+- D. 使网卡降低每包的最大载荷
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 B**
+**答案 B**　调度线程忙于用户代码时，其他请求的收发、回调与拥塞反馈都要等。耗时任务可交给后台线程。
 
 <p lang="en">This latter approach suffers from two drawbacks when executing <strong>long request handlers</strong>: First, such handlers block other dispatch processing, increasing tail latency.</p>
 
@@ -457,173 +235,11 @@
 
 </details>
 
-<a id="04-s053"></a>
-
-**补053　长耗时请求可采用什么执行方式？**
-
-- A. 阻塞所有端点
-- B. 只在客户端执行
-- C. 后台执行
-- D. 在交换机执行
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**
-
-<p lang="en">It handles packet loss, congestion, and <strong>background request execution</strong>. In microbenchmarks, one CPU core can handle up to 10 million small RPCs per second, or send large messages at 75 Gbps.</p>
-
-[原文第 2 页](../markdown/04-eRPC.md#p2) · [回看原理](#04-k02) · [返回本题](#04-s053)
-
-</details>
-
-<a id="04-s346"></a>
-
-**补346　只需几百纳秒的处理函数通常放在哪？**
-
-- A. 远端客户端
-- B. 独立进程
-- C. 调度线程
-- D. 存储线程
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**　直接执行省去跨线程交接，短任务阻塞时间也较小。
-
-<p lang="en">In typical use cases, handlers that require up to a <strong>few hundred nanoseconds</strong> use dispatch threads, and longer handlers use worker threads. 3.3 Evaluation clusters Table 1 shows the clusters used in this paper.</p>
-
-[原文第 5 页](../markdown/04-eRPC.md#p5) · [回看原理](#04-k02) · [返回本题](#04-s346)
-
-</details>
-
-<a id="04-s347"></a>
-
-**补347　调度线程被长函数占用，客户端还可能迟迟收不到什么？**
-
-- A. 拥塞反馈
-- B. 磁盘快照
-- C. 时钟授时
-- D. 地址租约
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**　收发循环得不到运行机会，反馈也随之延迟。
-
-<p lang="en">Second, they <strong>prevent rapid server-to-client</strong> congestion feedback, since the server might not send packets while running user code. Striking a balance, eRPC allows running request handlers in both dispatch threads and worker threads: When registering a request handler, the programmer specifies whether the handler should run in a dispatch thread.</p>
-
-[原文第 5 页](../markdown/04-eRPC.md#p5) · [回看原理](#04-k02) · [返回本题](#04-s347)
-
-</details>
-
-### 3. 零拷贝发送为什么涉及所有权？　[回看原理](#04-k03)
-
-<a id="04-s055"></a>
-
-**补055　减少发送路径数据复制的技术是什么？**
-
-- A. 逐包序列化
-- B. 零拷贝发送
-- C. 双重缓冲复制
-- D. 磁盘中转
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**
-
-<p lang="en">This includes (1) common-case optimizations that improve eRPC’s performance for our target workloads by up to 66%; (2) techniques that enable <strong>zero-copy transmission</strong> in the presence of retransmissions, node failures, and rate limiting; and (3) a scalable implementation whose NIC memory footprint is independent of the number of nodes in the cluster.</p>
-
-[原文第 3 页](../markdown/04-eRPC.md#p3) · [回看原理](#04-k03) · [返回本题](#04-s055)
-
-</details>
-
-<a id="04-s353"></a>
-
-**补353　发送大块数据时想减少重复搬运，最直接优化哪一步？**
-
-- A. 避免中间缓冲复制
-- B. 拆成逐字节请求
-- C. 增加应用层副本
-- D. 增加线程切换
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**　零拷贝针对额外数据复制，网络本身仍需传输。
-
-<p lang="en">This includes (1) common-case optimizations that improve eRPC’s performance for our target workloads by up to 66%; (2) techniques that enable <strong>zero-copy transmission</strong> in the presence of retransmissions, node failures, and rate limiting; and (3) a scalable implementation whose NIC memory footprint is independent of the number of nodes in the cluster.</p>
-
-[原文第 3 页](../markdown/04-eRPC.md#p3) · [回看原理](#04-k03) · [返回本题](#04-s353)
-
-</details>
-
-<a id="04-s355"></a>
-
-**补355　论文用什么减少页映射相关开销？**
-
-- A. 禁用内存映射
-- B. 重复序列化
-- C. 压缩包头
-- D. 大页
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**　原实现使用 2 MB 大页，同等容量所需页数更少。
-
-<p lang="en">The footprint of on-NIC page table entries required for eRPC is negligible because we use <strong>2 MB hugepages</strong> [25]. As discussed in Section 4.3.1, eRPC’s RQs must have sufficient descriptors for all connected sessions.</p>
-
-[原文第 14 页](../markdown/04-eRPC.md#p14) · [回看原理](#04-k03) · [返回本题](#04-s355)
-
-</details>
-
 ### 4. 一条会话能够发多少包？　[回看原理](#04-k04)
-
-<a id="04-s050"></a>
-
-**补050　一个 session 连接哪些实体？**
-
-- A. 两个存储分区
-- B. 两个 Rpc 端点
-- C. 全部客户端
-- D. 一组交换机
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**
-
-<p lang="en">A session is a <strong>one-to-one connection</strong> between two Rpc endpoints, i.e., two user threads. The client endpoint of a session is used to send requests to the user thread at the other end.</p>
-
-[原文第 5 页](../markdown/04-eRPC.md#p5) · [回看原理](#04-k04) · [返回本题](#04-s050)
-
-</details>
-
-<a id="04-s051"></a>
-
-**补051　一条 eRPC 消息拆成多个包发送，判断会话信用是否耗尽时，应统计哪个量？**
-
-- A. 消息总字节数
-- B. 每秒新建连接数
-- C. 注册线程数
-- D. 未确认的数据包数
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**　一份信用对应一个包。多包消息可能占用多份信用，收到确认后才可复用相应名额。
-
-<p lang="en">4.3.1 Session credits eRPC limits the number of <strong>unacknowledged packets</strong> on a session for two reasons. First, to avoid dropping packets due to an empty RQ with no descriptors, the number of packets that may be sent to an Rpc must not exceed the size of its RQ (|RQ|).</p>
-
-[原文第 8 页](../markdown/04-eRPC.md#p8) · [回看原理](#04-k04) · [返回本题](#04-s051)
-
-</details>
 
 <a id="04-s348"></a>
 
-**补348　某会话信用上限为 8，仍有 6 包未确认，最多可再发几包？**
+**补348 · 应用　eRPC 会话有 8 份包信用，仍有 6 包未确认。仅考虑该窗口，还能再发几包？**
 
 - A. 2
 - B. 6
@@ -633,7 +249,7 @@
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 A**　信用按未确认包计算，剩余额度为 8 减 6。
+**答案 A**　每个未确认包占一份信用。剩余 8 − 6 = 2 份，计数单位是包，一条消息可能占多份。
 
 <p lang="en">4.3.1 Session credits eRPC limits the number of <strong>unacknowledged packets</strong> on a session for two reasons. First, to avoid dropping packets due to an empty RQ with no descriptors, the number of packets that may be sent to an Rpc must not exceed the size of its RQ (|RQ|).</p>
 
@@ -641,31 +257,11 @@
 
 </details>
 
-<a id="04-s354"></a>
-
-**补354　一个客户端端点分别连接三个不同服务端端点，至少建立几个一对一会话？**
-
-- A. 2
-- B. 6
-- C. 1
-- D. 3
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**　每对端点对应一个会话，三个对端需三条关系。
-
-<p lang="en">A session is a <strong>one-to-one connection</strong> between two Rpc endpoints, i.e., two user threads. The client endpoint of a session is used to send requests to the user thread at the other end.</p>
-
-[原文第 5 页](../markdown/04-eRPC.md#p5) · [回看原理](#04-k04) · [返回本题](#04-s354)
-
-</details>
-
 ### 5. 为什么还要拥塞控制和恢复？　[回看原理](#04-k05)
 
 <a id="04-s046"></a>
 
-**补046　客户端驱动协议将限速开销放在哪一端？**
+**补046 · 基础　eRPC 的客户端驱动协议主要把限速开销放在哪一端？**
 
 - A. 服务端
 - B. 交换机
@@ -675,7 +271,7 @@
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 C**
+**答案 C**　服务端按客户端发来的包作出响应，客户端控制发包节奏，减轻了服务端为大量连接限速的负担。
 
 <p lang="en">A client-driven protocol also <strong>shifts the overhead of rate limiting</strong> entirely to clients, freeing server CPU that is often more valuable. 5.1 Protocol messages Figure 3 shows the packets sent with C = 2 for a small single-packet RPC, and for an RPC whose request and response require three packets each.</p>
 
@@ -683,103 +279,23 @@
 
 </details>
 
-<a id="04-s054"></a>
-
-**补054　客户端驱动协议中服务端何时发包？**
-
-- A. 定时广播
-- B. 响应客户端的包
-- C. 等待全局屏障
-- D. 空闲时主动推送
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**
-
-<p lang="en">For simplicity, we chose a simple <strong>client-driven protocol</strong>, meaning that each packet sent by the server is in response to a client packet. A client-driven protocol has fewer “moving parts” than a protocol in which both the server and client can independently send packets.</p>
-
-[原文第 8 页](../markdown/04-eRPC.md#p8) · [回看原理](#04-k05) · [返回本题](#04-s054)
-
-</details>
-
 <a id="04-s343"></a>
 
-**补343　客户端收到多包响应的第一包后，靠什么触发后续包？**
+**补343 · 应用　eRPC 客户端收到多包响应的第一包后，靠什么请求后续响应包？**
 
-- A. 广播请求
-- B. RFR
-- C. 定时心跳
-- D. 重新建连
+- A. 信用归还包 CR
+- B. 后续响应请求包 RFR
+- C. 连接建立消息
+- D. 重新发送首个请求包
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 B**　RFR 表示请求后续响应，保持客户端驱动。
+**答案 B**　RFR 表示 Request-for-Response。它由客户端请求服务端继续发送，区别于服务端归还请求包信用的 CR。
 
 <p lang="en">Only the client maintains Client Server Client Server Single-packet RPC Three-packet RPC Credit return Request data Response data <strong>Request-for-response</strong> Figure 3: Examples of eRPC’s wire protocol, with 2 credits/session.</p>
 
 [原文第 8 页](../markdown/04-eRPC.md#p8) · [回看原理](#04-k05) · [返回本题](#04-s343)
-
-</details>
-
-<a id="04-s344"></a>
-
-**补344　RFR 机制给多包响应最多引入多少额外往返延迟？**
-
-- A. 一个 RTT
-- B. 三个 RTT
-- C. 每字节一个 RTT
-- D. 没有额外延迟
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**　第一包返回后再请求余下部分，多了一轮交互。
-
-<p lang="en">This increases the latency of multi-packet responses by <strong>up to one RTT</strong>. This is a fundamental drawback of clientdriven protocols; in practice, we found that the added latency is less than 20% for responses with four or more packets.</p>
-
-[原文第 8 页](../markdown/04-eRPC.md#p8) · [回看原理](#04-k05) · [返回本题](#04-s344)
-
-</details>
-
-<a id="04-s345"></a>
-
-**补345　论文中 CR 和 RFR 控制包各有多大？**
-
-- A. 1 MB
-- B. 16 字节
-- C. 64 KB
-- D. 16 KB
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**　小控制包只用于多包 RPC，减少额外传输量。
-
-<p lang="en">CRs and RFRs are <strong>tiny 16 B packets</strong>, and are sent only for large multi-packet RPCs. The additional overhead of sending these tiny packets is small with userspace networking that our protocol is designed for, so we do not attempt complex optimizations such as cumulative CRs or RFRs.</p>
-
-[原文第 8 页](../markdown/04-eRPC.md#p8) · [回看原理](#04-k05) · [返回本题](#04-s345)
-
-</details>
-
-<a id="04-s356"></a>
-
-**补356　为何只有基础 DPDK 包接口还不足以直接提供通用 RPC？**
-
-- A. 必须使用专用 FPGA
-- B. 不允许用户态程序
-- C. 只能读取磁盘
-- D. 还需处理不可靠收发
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**　包收发接口并不自动提供请求匹配、丢包恢复等上层功能。
-
-<p lang="en">Low-level interfaces such as DPDK [24] are fast, but lack features required by general applications (e.g., <strong>DPDK provides only</strong> unreliable packet I/O.) On the other hand, full-fledged networking stacks such as mTCP [35] leave significant performance on the table.</p>
-
-[原文第 2 页](../markdown/04-eRPC.md#p2) · [回看原理](#04-k05) · [返回本题](#04-s356)
 
 </details>
 

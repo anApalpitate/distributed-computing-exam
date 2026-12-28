@@ -99,7 +99,7 @@
 
 </details>
 
-对照练习　[补157](#12-s157) · [补159](#12-s159) · [补160](#12-s160) · [补163](#12-s163) · [补455](#12-s455) · [补456](#12-s456) · [补457](#12-s457)
+对照练习　[补159](#12-s159) · [补167](#12-s167) · [补458](#12-s458) · [补461](#12-s461)
 
 <a id="quiz"></a>
 
@@ -211,83 +211,23 @@
 
 ## 同学补充题
 
-按知识点分组。补 001–300 为基础题，补 301–600 为应用与细节题。英文摘录标出查证线索，计算题中的假设数据仅用于练习。
+精选 2 道基础题、2 道应用题，按知识点分组。沿用原编号，跳号处为略去的题。先看中文解析，再用英文摘录核对依据。
 
 ### 1. 去掉循环以后，词与词如何交换信息？　[回看原理](#12-k01)
 
-<a id="12-s155"></a>
-
-**补155　Transformer 用什么作为序列建模的核心机制？**
-
-- A. 循环状态
-- B. 注意力
-- C. 时序卷积
-- D. 决策树
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**
-
-<p lang="en">We propose a new simple network architecture, the Transformer, based <strong>solely on attention</strong> mechanisms, dispensing with recurrence and convolutions entirely.</p>
-
-[原文第 1 页](../markdown/12-Transformer.md#p1) · [回看原理](#12-k01) · [返回本题](#12-s155)
-
-</details>
-
-<a id="12-s156"></a>
-
-**补156　基础编码器堆叠多少层？**
-
-- A. 24
-- B. 2
-- C. 12
-- D. 6
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**
-
-<p lang="en">3.1 Encoder and Decoder Stacks Encoder: The encoder is composed of a stack of <strong>N = 6 identical</strong> layers. Each layer has two sub-layers.</p>
-
-[原文第 3 页](../markdown/12-Transformer.md#p3) · [回看原理](#12-k01) · [返回本题](#12-s156)
-
-</details>
-
-<a id="12-s157"></a>
-
-**补157　编码器每层的两个主要子层是什么？**
-
-- A. 循环和门控
-- B. 检索和生成
-- C. 卷积和池化
-- D. 多头自注意力和逐位置前馈网络
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**
-
-<p lang="en"><strong>Each layer has two</strong> sub-layers. The first is a multi-head self-attention mechanism, and the second is a simple, positionwise fully connected feed-forward network.</p>
-
-[原文第 3 页](../markdown/12-Transformer.md#p3) · [回看原理](#12-k01) · [返回本题](#12-s157)
-
-</details>
-
 <a id="12-s167"></a>
 
-**补167　每个子层外围使用哪种连接？**
+**补167 · 基础　原始 Transformer 在每个子层外围采用什么连接，让输入可以直接与子层输出相加？**
 
 - A. 全局池化
 - B. 循环反馈
-- C. 跨样本拼接
+- C. 跨位置拼接
 - D. 残差连接
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 D**
+**答案 D**　残差连接保留直接的输入通路。多头输出的拼接发生在注意力模块内部，与子层外的相加不同。
 
 <p lang="en">We employ a <strong>residual connection</strong> [11] around each of the two sub-layers, followed by layer normalization [1]. That is, the output of each sub-layer is LayerNorm(x + Sublayer(x)), where Sublayer(x) is the function implemented by the sub-layer itself.</p>
 
@@ -295,99 +235,19 @@
 
 </details>
 
-<a id="12-s168"></a>
-
-**补168　原论文训练用什么优化器？**
-
-- A. Adagrad
-- B. 纯 SGD
-- C. Adam
-- D. RMSProp
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**
-
-<p lang="en">5.3 Optimizer We used the <strong>Adam optimizer</strong> [20] with β1 = 0.9, β2 = 0.98 and ε = 10-9.</p>
-
-[原文第 7 页](../markdown/12-Transformer.md#p7) · [回看原理](#12-k01) · [返回本题](#12-s168)
-
-</details>
-
-<a id="12-s455"></a>
-
-**补455　原论文基础模型的表示维度是多少？**
-
-- A. 2048
-- B. 64
-- C. 128
-- D. 512
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**　子层与嵌入输出维度保持一致，便于残差相加。
-
-<p lang="en">To facilitate these residual connections, all sub-layers in the model, as well as the embedding layers, produce outputs of dimension <strong>dmodel = 512</strong>.</p>
-
-[原文第 3 页](../markdown/12-Transformer.md#p3) · [回看原理](#12-k01) · [返回本题](#12-s455)
-
-</details>
-
-<a id="12-s456"></a>
-
-**补456　基础模型逐位置前馈网络内部维度是多少？**
-
-- A. 2048
-- B. 512
-- C. 64
-- D. 256
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**　中间层扩展到 2048，再投影回模型宽度。
-
-<p lang="en">The dimensionality of input and output is dmodel = 512, and the inner-layer has dimensionality <strong>dff = 2048</strong>. 3.4 Embeddings and Softmax Similarly to other sequence transduction models, we use learned embeddings to convert the input tokens and output tokens to vectors of dimension dmodel.</p>
-
-[原文第 5 页](../markdown/12-Transformer.md#p5) · [回看原理](#12-k01) · [返回本题](#12-s456)
-
-</details>
-
-<a id="12-s457"></a>
-
-**补457　逐位置前馈网络在两次线性变换之间使用什么？**
-
-- A. softmax
-- B. 最大池化
-- C. ReLU
-- D. 余弦距离
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**　ReLU 把负值置零，从而引入非线性。
-
-<p lang="en">This consists of <strong>two linear transformations with</strong> a ReLU activation in between. FFN(x) = max(0, xW1 + b1)W2 + b2 (2) While the linear transformations are the same across different positions, they use different parameters from layer to layer.</p>
-
-[原文第 5 页](../markdown/12-Transformer.md#p5) · [回看原理](#12-k01) · [返回本题](#12-s457)
-
-</details>
-
 <a id="12-s458"></a>
 
-**补458　原论文在残差相加之后紧接什么？**
+**补458 · 应用　按原始 Transformer 的设计，子层输出与残差相加后紧接什么操作？**
 
-- A. 位置打乱
-- B. 跨样本排序
-- C. 卷积池化
+- A. 位置编码
+- B. 缩放点积
+- C. 词表 softmax
 - D. 层归一化
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 D**　这里问原论文的子层顺序，后续模型可能采用别的顺序。
+**答案 D**　原文采用先相加再做层归一化的顺序。不要把后续模型常见的前置归一化顺序套到原论文。
 
 <p lang="en">We employ a residual connection [11] around each of the two sub-layers, <strong>followed by layer normalization</strong> [1]. That is, the output of each sub-layer is LayerNorm(x + Sublayer(x)), where Sublayer(x) is the function implemented by the sub-layer itself.</p>
 
@@ -395,211 +255,11 @@
 
 </details>
 
-<a id="12-s464"></a>
-
-**补464　论文学习率线性预热持续多少步？**
-
-- A. 40
-- B. 4000
-- C. 400
-- D. 40000
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**　预热阶段先增大学习率，结束后按步数的负二分之一次方下降。
-
-<p lang="en">We used <strong>warmup_steps = 4000</strong>.</p>
-
-[原文第 7 页](../markdown/12-Transformer.md#p7) · [回看原理](#12-k01) · [返回本题](#12-s464)
-
-</details>
-
-<a id="12-s465"></a>
-
-**补465　过了预热阶段，步数变为原来四倍，学习率约变成多少？**
-
-- A. 两倍
-- B. 四分之一
-- C. 四倍
-- D. 一半
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**　学习率与步数平方根成反比。
-
-<p lang="en">We varied the learning rate over the course of training, according to the formula: lrate = d-0.5 model · min(step_num-0.5, step_num · warmup_steps-1.5) (3) This corresponds to increasing the learning rate linearly for the first warmup_steps training steps, and decreasing it thereafter proportionally to the <strong>inverse square root</strong> of the step number.</p>
-
-[原文第 7 页](../markdown/12-Transformer.md#p7) · [回看原理](#12-k01) · [返回本题](#12-s465)
-
-</details>
-
-<a id="12-s466"></a>
-
-**补466　文中标签平滑系数取多少？**
-
-- A. 0.01
-- B. 0.9
-- C. 1
-- D. 0.1
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**　标签平滑减弱训练标签对单一正确类别的过度集中。
-
-<p lang="en">Label Smoothing During training, we employed <strong>label smoothing of value</strong> εls = 0.1 [36]. This hurts perplexity, as the model learns to be more unsure, but improves accuracy and BLEU score.</p>
-
-[原文第 8 页](../markdown/12-Transformer.md#p8) · [回看原理](#12-k01) · [返回本题](#12-s466)
-
-</details>
-
-<a id="12-s467"></a>
-
-**补467　原文对子层输出应用 dropout 的时机是什么？**
-
-- A. 更新词表之后
-- B. 与输入做残差相加之前
-- C. 推理完成后
-- D. 分词之前
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**　对子层输出做正则化，再进行残差相加和归一化。
-
-<p lang="en">T + RL Ensemble [38] 26.30 41.16 1.8 · 1020 1.1 · 1021 ConvS2S Ensemble [9] 26.36 41.29 7.7 · 1019 1.2 · 1021 Transformer (base model) 27.3 38.1 3.3 · 1018 Transformer (big) 28.4 41.8 2.3 · 1019 <strong>Residual Dropout</strong> We apply dropout [33] to the output of each sub-layer, before it is added to the sub-layer input and normalized.</p>
-
-[原文第 8 页](../markdown/12-Transformer.md#p8) · [回看原理](#12-k01) · [返回本题](#12-s467)
-
-</details>
-
-<a id="12-s468"></a>
-
-**补468　摘要中 28.4 BLEU 对应哪项任务？**
-
-- A. 英语译德语
-- B. 英语译日语
-- C. 图像分类
-- D. 文档检索
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**　BLEU 在这里用于评价机器翻译输出，需配合语言方向理解。
-
-<p lang="en">Our model achieves <strong>28.4 BLEU</strong> on the WMT 2014 Englishto-German translation task, improving over the existing best results, including ensembles, by over 2 BLEU.</p>
-
-[原文第 1 页](../markdown/12-Transformer.md#p1) · [回看原理](#12-k01) · [返回本题](#12-s468)
-
-</details>
-
 ### 2. Q、K、V 各自做什么？　[回看原理](#12-k02)
-
-<a id="12-s160"></a>
-
-**补160　缩放点积注意力把点积除以什么？**
-
-- A. 词表大小
-- B. 头数平方
-- C. 键维度的平方根
-- D. 序列长度
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**
-
-<p lang="en">We compute the dot products of the query with all keys, <strong>divide each</strong> by √dk, and apply a softmax function to obtain the weights on the values. In practice, we compute the attention function on a set of queries simultaneously, packed together into a matrix Q.</p>
-
-[原文第 4 页](../markdown/12-Transformer.md#p4) · [回看原理](#12-k02) · [返回本题](#12-s160)
-
-</details>
-
-<a id="12-s161"></a>
-
-**补161　过大的点积会让 softmax 出现什么问题？**
-
-- A. 无法归一化
-- B. 输出恒为零
-- C. 产生负概率
-- D. 梯度极小
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**
-
-<p lang="en">We suspect that for large values of dk, the dot products grow large in magnitude, pushing the softmax function into regions where it has extremely <strong>small gradients</strong> 4.</p>
-
-[原文第 4 页](../markdown/12-Transformer.md#p4) · [回看原理](#12-k02) · [返回本题](#12-s161)
-
-</details>
-
-<a id="12-s162"></a>
-
-**补162　对各个 value 的权重如何从缩放分数得到？**
-
-- A. 最大池化
-- B. 直接取符号
-- C. softmax 归一化
-- D. 随机采样
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**
-
-<p lang="en">We compute the dot products of the query with all keys, divide each by √dk, and apply a <strong>softmax function</strong> to obtain the weights on the values. In practice, we compute the attention function on a set of queries simultaneously, packed together into a matrix Q.</p>
-
-[原文第 4 页](../markdown/12-Transformer.md#p4) · [回看原理](#12-k02) · [返回本题](#12-s162)
-
-</details>
-
-<a id="12-s459"></a>
-
-**补459　若键维度为 64，原始点积为 24，送入 softmax 前缩放为多少？**
-
-- A. 0.375
-- B. 3
-- C. 24
-- D. 8
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 B**　64 的平方根为 8，24 除以 8 等于 3。
-
-<p lang="en">We compute the dot products of the query with all keys, <strong>divide each</strong> by √dk, and apply a softmax function to obtain the weights on the values. In practice, we compute the attention function on a set of queries simultaneously, packed together into a matrix Q.</p>
-
-[原文第 4 页](../markdown/12-Transformer.md#p4) · [回看原理](#12-k02) · [返回本题](#12-s459)
-
-</details>
-
-<a id="12-s460"></a>
-
-**补460　两个位置允许被看到且分数相同，只有这两项时各自权重多少？**
-
-- A. 1
-- B. 0
-- C. 2
-- D. 0.5
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**　相同分数的指数相等，归一化后各占一半。
-
-<p lang="en">We compute the dot products of the query with all keys, divide each by √dk, and apply a <strong>softmax function</strong> to obtain the weights on the values. In practice, we compute the attention function on a set of queries simultaneously, packed together into a matrix Q.</p>
-
-[原文第 4 页](../markdown/12-Transformer.md#p4) · [回看原理](#12-k02) · [返回本题](#12-s460)
-
-</details>
 
 <a id="12-s461"></a>
 
-**补461　注意力权重为 0.25 和 0.75，对应标量值 4 和 8，输出为多少？**
+**补461 · 应用　某个注意力头对两个位置的权重为 0.25 和 0.75，对应标量值 4 和 8，输出为多少？**
 
 - A. 12
 - B. 7
@@ -609,7 +269,7 @@
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 B**　对 Value 加权求和，0.25×4＋0.75×8＝7。
+**答案 B**　把每个 Value 乘以自己的权重再相加，得到 0.25 × 4 + 0.75 × 8 = 7。直接取均值会得到 6。
 
 <p lang="en">We compute the dot products of the query with all keys, divide each by √dk, and apply a <strong>softmax function</strong> to obtain the weights on the values. In practice, we compute the attention function on a set of queries simultaneously, packed together into a matrix Q.</p>
 
@@ -617,169 +277,25 @@
 
 </details>
 
-### 3. 多头是在重复同一次计算吗？　[回看原理](#12-k03)
-
-<a id="12-s163"></a>
-
-**补163　多头注意力如何整合多个头的输出？**
-
-- A. 逐头相乘
-- B. 仅保留第一头
-- C. 拼接后线性投影
-- D. 取元素最大值
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**
-
-<p lang="en">These are <strong>concatenated</strong> and once again projected, resulting in the final values, as depicted in Figure 2. Multi-head attention allows the model to jointly attend to information from different representation subspaces at different positions.</p>
-
-[原文第 5 页](../markdown/12-Transformer.md#p5) · [回看原理](#12-k03) · [返回本题](#12-s163)
-
-</details>
-
-<a id="12-s164"></a>
-
-**补164　基础模型有多少个并行注意力头？**
-
-- A. 16
-- B. 2
-- C. 8
-- D. 32
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**
-
-<p lang="en">In this work we employ <strong>h = 8</strong> parallel attention layers, or heads. For each of these we use dk = dv = dmodel/h = 64.</p>
-
-[原文第 5 页](../markdown/12-Transformer.md#p5) · [回看原理](#12-k03) · [返回本题](#12-s164)
-
-</details>
-
-<a id="12-s463"></a>
-
-**补463　若 8 个头各输出 64 维，同一位置拼接后有多少维？**
-
-- A. 512
-- B. 8
-- C. 4096
-- D. 64
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**　拼接使各头的维度相加，8×64＝512。
-
-<p lang="en">These are <strong>concatenated</strong> and once again projected, resulting in the final values, as depicted in Figure 2. Multi-head attention allows the model to jointly attend to information from different representation subspaces at different positions.</p>
-
-[原文第 5 页](../markdown/12-Transformer.md#p5) · [回看原理](#12-k03) · [返回本题](#12-s463)
-
-</details>
-
 ### 4. 解码时哪些位置可以被看到？　[回看原理](#12-k04)
-
-<a id="12-s158"></a>
-
-**补158　解码器增加的注意力子层读取哪里的信息？**
-
-- A. 未来目标标签
-- B. 外部检索索引
-- C. 编码器输出
-- D. 优化器动量
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**
-
-<p lang="en">In addition to the two sub-layers in each encoder layer, the decoder inserts a third sub-layer, which performs multi-head attention over the <strong>output of the encoder</strong> stack.</p>
-
-[原文第 3 页](../markdown/12-Transformer.md#p3) · [回看原理](#12-k04) · [返回本题](#12-s158)
-
-</details>
 
 <a id="12-s159"></a>
 
-**补159　掩码自注意力为何屏蔽后续位置？**
+**补159 · 基础　Transformer 解码器的掩码自注意力为什么要屏蔽后续位置？**
 
-- A. 固定注意力权重
-- B. 删除全部位置编码
+- A. 让各头使用相同的注意力权重
+- B. 去除目标序列的位置编码
 - C. 避免看到未来输出
-- D. 缩短源句
+- D. 限制编码器只读取源句前缀
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 C**
+**答案 C**　训练时目标序列可以并行提供，因果掩码阻止当前位置利用未来的正确输出，使可用信息符合逐步生成的条件。
 
 <p lang="en">We also modify the self-attention sub-layer in the decoder stack to prevent positions from attending to <strong>subsequent positions</strong>. This masking, combined with fact that the output embeddings are offset by one position, ensures that the predictions for position i can depend only on the known outputs at positions less than i.</p>
 
 [原文第 3 页](../markdown/12-Transformer.md#p3) · [回看原理](#12-k04) · [返回本题](#12-s159)
-
-</details>
-
-<a id="12-s462"></a>
-
-**补462　解码器自注意力处理第 3 个位置时，哪个位置必须被因果掩码屏蔽？**
-
-- A. 当前位置
-- B. 第 1 个
-- C. 第 2 个
-- D. 第 4 个
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 D**　后续目标包含预测时还不知道的信息。
-
-<p lang="en">We also modify the self-attention sub-layer in the decoder stack to prevent positions from attending to <strong>subsequent positions</strong>. This masking, combined with fact that the output embeddings are offset by one position, ensures that the predictions for position i can depend only on the known outputs at positions less than i.</p>
-
-[原文第 3 页](../markdown/12-Transformer.md#p3) · [回看原理](#12-k04) · [返回本题](#12-s462)
-
-</details>
-
-### 5. 怎样区分“甲追乙”和“乙追甲”？　[回看原理](#12-k05)
-
-<a id="12-s165"></a>
-
-**补165　没有循环和卷积时如何提供顺序信息？**
-
-- A. 增加批大小
-- B. 共享所有注意力分数
-- C. 加入位置编码
-- D. 打乱词序
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 C**
-
-<p lang="en">To this end, we add &quot;<strong>positional encodings</strong>&quot; to the input embeddings at the bottoms of the encoder and decoder stacks. The positional encodings have the same dimension dmodel as the embeddings, so that the two can be summed.</p>
-
-[原文第 6 页](../markdown/12-Transformer.md#p6) · [回看原理](#12-k05) · [返回本题](#12-s165)
-
-</details>
-
-<a id="12-s166"></a>
-
-**补166　原论文选用哪组位置函数？**
-
-- A. 不同频率的正弦和余弦
-- B. 阶跃函数
-- C. 指数和对数
-- D. 哈希函数
-
-<details>
-<summary>核对答案与原文</summary>
-
-**答案 A**
-
-<p lang="en">In this work, we use <strong>sine and cosine</strong> functions of different frequencies: PE(pos,2i) = sin(pos/100002i/dmodel) PE(pos,2i+1) = cos(pos/100002i/dmodel) where pos is the position and i is the dimension.</p>
-
-[原文第 6 页](../markdown/12-Transformer.md#p6) · [回看原理](#12-k05) · [返回本题](#12-s166)
 
 </details>
 

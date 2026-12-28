@@ -71,104 +71,25 @@
   ],
   "page": 4,
   "related": [
-    "12-s157",
     "12-s159",
-    "12-s160",
-    "12-s163",
-    "12-s455",
-    "12-s456",
-    "12-s457"
+    "12-s167",
+    "12-s458",
+    "12-s461"
   ],
   "questions": [
-    {
-      "id": "12-s155",
-      "topic": "12-k01",
-      "page": 1,
-      "stem": "Transformer 用什么作为序列建模的核心机制？",
-      "options": [
-        "循环状态",
-        "注意力",
-        "时序卷积",
-        "决策树"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "We propose a new simple network architecture, the Transformer, based ",
-        "solely on attention",
-        " mechanisms, dispensing with recurrence and convolutions entirely."
-      ]
-    },
-    {
-      "id": "12-s156",
-      "topic": "12-k01",
-      "page": 3,
-      "stem": "基础编码器堆叠多少层？",
-      "options": [
-        "24",
-        "2",
-        "12",
-        "6"
-      ],
-      "answer": "D",
-      "why": "",
-      "evidence": [
-        "3.1 Encoder and Decoder Stacks Encoder: The encoder is composed of a stack of ",
-        "N = 6 identical",
-        " layers. Each layer has two sub-layers."
-      ]
-    },
-    {
-      "id": "12-s157",
-      "topic": "12-k01",
-      "page": 3,
-      "stem": "编码器每层的两个主要子层是什么？",
-      "options": [
-        "循环和门控",
-        "检索和生成",
-        "卷积和池化",
-        "多头自注意力和逐位置前馈网络"
-      ],
-      "answer": "D",
-      "why": "",
-      "evidence": [
-        "",
-        "Each layer has two",
-        " sub-layers. The first is a multi-head self-attention mechanism, and the second is a simple, positionwise fully connected feed-forward network."
-      ]
-    },
-    {
-      "id": "12-s158",
-      "topic": "12-k04",
-      "page": 3,
-      "stem": "解码器增加的注意力子层读取哪里的信息？",
-      "options": [
-        "未来目标标签",
-        "外部检索索引",
-        "编码器输出",
-        "优化器动量"
-      ],
-      "answer": "C",
-      "why": "",
-      "evidence": [
-        "In addition to the two sub-layers in each encoder layer, the decoder inserts a third sub-layer, which performs multi-head attention over the ",
-        "output of the encoder",
-        " stack."
-      ]
-    },
     {
       "id": "12-s159",
       "topic": "12-k04",
       "page": 3,
-      "stem": "掩码自注意力为何屏蔽后续位置？",
+      "stem": "Transformer 解码器的掩码自注意力为什么要屏蔽后续位置？",
       "options": [
-        "固定注意力权重",
-        "删除全部位置编码",
+        "让各头使用相同的注意力权重",
+        "去除目标序列的位置编码",
         "避免看到未来输出",
-        "缩短源句"
+        "限制编码器只读取源句前缀"
       ],
       "answer": "C",
-      "why": "",
+      "why": "训练时目标序列可以并行提供，因果掩码阻止当前位置利用未来的正确输出，使可用信息符合逐步生成的条件。",
       "evidence": [
         "We also modify the self-attention sub-layer in the decoder stack to prevent positions from attending to ",
         "subsequent positions",
@@ -176,151 +97,18 @@
       ]
     },
     {
-      "id": "12-s160",
-      "topic": "12-k02",
-      "page": 4,
-      "stem": "缩放点积注意力把点积除以什么？",
-      "options": [
-        "词表大小",
-        "头数平方",
-        "键维度的平方根",
-        "序列长度"
-      ],
-      "answer": "C",
-      "why": "",
-      "evidence": [
-        "We compute the dot products of the query with all keys, ",
-        "divide each",
-        " by √dk, and apply a softmax function to obtain the weights on the values. In practice, we compute the attention function on a set of queries simultaneously, packed together into a matrix Q."
-      ]
-    },
-    {
-      "id": "12-s161",
-      "topic": "12-k02",
-      "page": 4,
-      "stem": "过大的点积会让 softmax 出现什么问题？",
-      "options": [
-        "无法归一化",
-        "输出恒为零",
-        "产生负概率",
-        "梯度极小"
-      ],
-      "answer": "D",
-      "why": "",
-      "evidence": [
-        "We suspect that for large values of dk, the dot products grow large in magnitude, pushing the softmax function into regions where it has extremely ",
-        "small gradients",
-        " 4."
-      ]
-    },
-    {
-      "id": "12-s162",
-      "topic": "12-k02",
-      "page": 4,
-      "stem": "对各个 value 的权重如何从缩放分数得到？",
-      "options": [
-        "最大池化",
-        "直接取符号",
-        "softmax 归一化",
-        "随机采样"
-      ],
-      "answer": "C",
-      "why": "",
-      "evidence": [
-        "We compute the dot products of the query with all keys, divide each by √dk, and apply a ",
-        "softmax function",
-        " to obtain the weights on the values. In practice, we compute the attention function on a set of queries simultaneously, packed together into a matrix Q."
-      ]
-    },
-    {
-      "id": "12-s163",
-      "topic": "12-k03",
-      "page": 5,
-      "stem": "多头注意力如何整合多个头的输出？",
-      "options": [
-        "逐头相乘",
-        "仅保留第一头",
-        "拼接后线性投影",
-        "取元素最大值"
-      ],
-      "answer": "C",
-      "why": "",
-      "evidence": [
-        "These are ",
-        "concatenated",
-        " and once again projected, resulting in the final values, as depicted in Figure 2. Multi-head attention allows the model to jointly attend to information from different representation subspaces at different positions."
-      ]
-    },
-    {
-      "id": "12-s164",
-      "topic": "12-k03",
-      "page": 5,
-      "stem": "基础模型有多少个并行注意力头？",
-      "options": [
-        "16",
-        "2",
-        "8",
-        "32"
-      ],
-      "answer": "C",
-      "why": "",
-      "evidence": [
-        "In this work we employ ",
-        "h = 8",
-        " parallel attention layers, or heads. For each of these we use dk = dv = dmodel/h = 64."
-      ]
-    },
-    {
-      "id": "12-s165",
-      "topic": "12-k05",
-      "page": 6,
-      "stem": "没有循环和卷积时如何提供顺序信息？",
-      "options": [
-        "增加批大小",
-        "共享所有注意力分数",
-        "加入位置编码",
-        "打乱词序"
-      ],
-      "answer": "C",
-      "why": "",
-      "evidence": [
-        "To this end, we add \"",
-        "positional encodings",
-        "\" to the input embeddings at the bottoms of the encoder and decoder stacks. The positional encodings have the same dimension dmodel as the embeddings, so that the two can be summed."
-      ]
-    },
-    {
-      "id": "12-s166",
-      "topic": "12-k05",
-      "page": 6,
-      "stem": "原论文选用哪组位置函数？",
-      "options": [
-        "不同频率的正弦和余弦",
-        "阶跃函数",
-        "指数和对数",
-        "哈希函数"
-      ],
-      "answer": "A",
-      "why": "",
-      "evidence": [
-        "In this work, we use ",
-        "sine and cosine",
-        " functions of different frequencies: PE(pos,2i) = sin(pos/100002i/dmodel) PE(pos,2i+1) = cos(pos/100002i/dmodel) where pos is the position and i is the dimension."
-      ]
-    },
-    {
       "id": "12-s167",
       "topic": "12-k01",
       "page": 3,
-      "stem": "每个子层外围使用哪种连接？",
+      "stem": "原始 Transformer 在每个子层外围采用什么连接，让输入可以直接与子层输出相加？",
       "options": [
         "全局池化",
         "循环反馈",
-        "跨样本拼接",
+        "跨位置拼接",
         "残差连接"
       ],
       "answer": "D",
-      "why": "",
+      "why": "残差连接保留直接的输入通路。多头输出的拼接发生在注意力模块内部，与子层外的相加不同。",
       "evidence": [
         "We employ a ",
         "residual connection",
@@ -328,94 +116,18 @@
       ]
     },
     {
-      "id": "12-s168",
-      "topic": "12-k01",
-      "page": 7,
-      "stem": "原论文训练用什么优化器？",
-      "options": [
-        "Adagrad",
-        "纯 SGD",
-        "Adam",
-        "RMSProp"
-      ],
-      "answer": "C",
-      "why": "",
-      "evidence": [
-        "5.3 Optimizer We used the ",
-        "Adam optimizer",
-        " [20] with β1 = 0.9, β2 = 0.98 and ε = 10-9."
-      ]
-    },
-    {
-      "id": "12-s455",
-      "topic": "12-k01",
-      "page": 3,
-      "stem": "原论文基础模型的表示维度是多少？",
-      "options": [
-        "2048",
-        "64",
-        "128",
-        "512"
-      ],
-      "answer": "D",
-      "why": "子层与嵌入输出维度保持一致，便于残差相加。",
-      "evidence": [
-        "To facilitate these residual connections, all sub-layers in the model, as well as the embedding layers, produce outputs of dimension ",
-        "dmodel = 512",
-        "."
-      ]
-    },
-    {
-      "id": "12-s456",
-      "topic": "12-k01",
-      "page": 5,
-      "stem": "基础模型逐位置前馈网络内部维度是多少？",
-      "options": [
-        "2048",
-        "512",
-        "64",
-        "256"
-      ],
-      "answer": "A",
-      "why": "中间层扩展到 2048，再投影回模型宽度。",
-      "evidence": [
-        "The dimensionality of input and output is dmodel = 512, and the inner-layer has dimensionality ",
-        "dff = 2048",
-        ". 3.4 Embeddings and Softmax Similarly to other sequence transduction models, we use learned embeddings to convert the input tokens and output tokens to vectors of dimension dmodel."
-      ]
-    },
-    {
-      "id": "12-s457",
-      "topic": "12-k01",
-      "page": 5,
-      "stem": "逐位置前馈网络在两次线性变换之间使用什么？",
-      "options": [
-        "softmax",
-        "最大池化",
-        "ReLU",
-        "余弦距离"
-      ],
-      "answer": "C",
-      "why": "ReLU 把负值置零，从而引入非线性。",
-      "evidence": [
-        "This consists of ",
-        "two linear transformations with",
-        " a ReLU activation in between. FFN(x) = max(0, xW1 + b1)W2 + b2 (2) While the linear transformations are the same across different positions, they use different parameters from layer to layer."
-      ]
-    },
-    {
       "id": "12-s458",
       "topic": "12-k01",
       "page": 3,
-      "stem": "原论文在残差相加之后紧接什么？",
+      "stem": "按原始 Transformer 的设计，子层输出与残差相加后紧接什么操作？",
       "options": [
-        "位置打乱",
-        "跨样本排序",
-        "卷积池化",
+        "位置编码",
+        "缩放点积",
+        "词表 softmax",
         "层归一化"
       ],
       "answer": "D",
-      "why": "这里问原论文的子层顺序，后续模型可能采用别的顺序。",
+      "why": "原文采用先相加再做层归一化的顺序。不要把后续模型常见的前置归一化顺序套到原论文。",
       "evidence": [
         "We employ a residual connection [11] around each of the two sub-layers, ",
         "followed by layer normalization",
@@ -423,48 +135,10 @@
       ]
     },
     {
-      "id": "12-s459",
-      "topic": "12-k02",
-      "page": 4,
-      "stem": "若键维度为 64，原始点积为 24，送入 softmax 前缩放为多少？",
-      "options": [
-        "0.375",
-        "3",
-        "24",
-        "8"
-      ],
-      "answer": "B",
-      "why": "64 的平方根为 8，24 除以 8 等于 3。",
-      "evidence": [
-        "We compute the dot products of the query with all keys, ",
-        "divide each",
-        " by √dk, and apply a softmax function to obtain the weights on the values. In practice, we compute the attention function on a set of queries simultaneously, packed together into a matrix Q."
-      ]
-    },
-    {
-      "id": "12-s460",
-      "topic": "12-k02",
-      "page": 4,
-      "stem": "两个位置允许被看到且分数相同，只有这两项时各自权重多少？",
-      "options": [
-        "1",
-        "0",
-        "2",
-        "0.5"
-      ],
-      "answer": "D",
-      "why": "相同分数的指数相等，归一化后各占一半。",
-      "evidence": [
-        "We compute the dot products of the query with all keys, divide each by √dk, and apply a ",
-        "softmax function",
-        " to obtain the weights on the values. In practice, we compute the attention function on a set of queries simultaneously, packed together into a matrix Q."
-      ]
-    },
-    {
       "id": "12-s461",
       "topic": "12-k02",
       "page": 4,
-      "stem": "注意力权重为 0.25 和 0.75，对应标量值 4 和 8，输出为多少？",
+      "stem": "某个注意力头对两个位置的权重为 0.25 和 0.75，对应标量值 4 和 8，输出为多少？",
       "options": [
         "12",
         "7",
@@ -472,144 +146,11 @@
         "6"
       ],
       "answer": "B",
-      "why": "对 Value 加权求和，0.25×4＋0.75×8＝7。",
+      "why": "把每个 Value 乘以自己的权重再相加，得到 0.25 × 4 + 0.75 × 8 = 7。直接取均值会得到 6。",
       "evidence": [
         "We compute the dot products of the query with all keys, divide each by √dk, and apply a ",
         "softmax function",
         " to obtain the weights on the values. In practice, we compute the attention function on a set of queries simultaneously, packed together into a matrix Q."
-      ]
-    },
-    {
-      "id": "12-s462",
-      "topic": "12-k04",
-      "page": 3,
-      "stem": "解码器自注意力处理第 3 个位置时，哪个位置必须被因果掩码屏蔽？",
-      "options": [
-        "当前位置",
-        "第 1 个",
-        "第 2 个",
-        "第 4 个"
-      ],
-      "answer": "D",
-      "why": "后续目标包含预测时还不知道的信息。",
-      "evidence": [
-        "We also modify the self-attention sub-layer in the decoder stack to prevent positions from attending to ",
-        "subsequent positions",
-        ". This masking, combined with fact that the output embeddings are offset by one position, ensures that the predictions for position i can depend only on the known outputs at positions less than i."
-      ]
-    },
-    {
-      "id": "12-s463",
-      "topic": "12-k03",
-      "page": 5,
-      "stem": "若 8 个头各输出 64 维，同一位置拼接后有多少维？",
-      "options": [
-        "512",
-        "8",
-        "4096",
-        "64"
-      ],
-      "answer": "A",
-      "why": "拼接使各头的维度相加，8×64＝512。",
-      "evidence": [
-        "These are ",
-        "concatenated",
-        " and once again projected, resulting in the final values, as depicted in Figure 2. Multi-head attention allows the model to jointly attend to information from different representation subspaces at different positions."
-      ]
-    },
-    {
-      "id": "12-s464",
-      "topic": "12-k01",
-      "page": 7,
-      "stem": "论文学习率线性预热持续多少步？",
-      "options": [
-        "40",
-        "4000",
-        "400",
-        "40000"
-      ],
-      "answer": "B",
-      "why": "预热阶段先增大学习率，结束后按步数的负二分之一次方下降。",
-      "evidence": [
-        "We used ",
-        "warmup_steps = 4000",
-        "."
-      ]
-    },
-    {
-      "id": "12-s465",
-      "topic": "12-k01",
-      "page": 7,
-      "stem": "过了预热阶段，步数变为原来四倍，学习率约变成多少？",
-      "options": [
-        "两倍",
-        "四分之一",
-        "四倍",
-        "一半"
-      ],
-      "answer": "D",
-      "why": "学习率与步数平方根成反比。",
-      "evidence": [
-        "We varied the learning rate over the course of training, according to the formula: lrate = d-0.5 model · min(step_num-0.5, step_num · warmup_steps-1.5) (3) This corresponds to increasing the learning rate linearly for the first warmup_steps training steps, and decreasing it thereafter proportionally to the ",
-        "inverse square root",
-        " of the step number."
-      ]
-    },
-    {
-      "id": "12-s466",
-      "topic": "12-k01",
-      "page": 8,
-      "stem": "文中标签平滑系数取多少？",
-      "options": [
-        "0.01",
-        "0.9",
-        "1",
-        "0.1"
-      ],
-      "answer": "D",
-      "why": "标签平滑减弱训练标签对单一正确类别的过度集中。",
-      "evidence": [
-        "Label Smoothing During training, we employed ",
-        "label smoothing of value",
-        " εls = 0.1 [36]. This hurts perplexity, as the model learns to be more unsure, but improves accuracy and BLEU score."
-      ]
-    },
-    {
-      "id": "12-s467",
-      "topic": "12-k01",
-      "page": 8,
-      "stem": "原文对子层输出应用 dropout 的时机是什么？",
-      "options": [
-        "更新词表之后",
-        "与输入做残差相加之前",
-        "推理完成后",
-        "分词之前"
-      ],
-      "answer": "B",
-      "why": "对子层输出做正则化，再进行残差相加和归一化。",
-      "evidence": [
-        "T + RL Ensemble [38] 26.30 41.16 1.8 · 1020 1.1 · 1021 ConvS2S Ensemble [9] 26.36 41.29 7.7 · 1019 1.2 · 1021 Transformer (base model) 27.3 38.1 3.3 · 1018 Transformer (big) 28.4 41.8 2.3 · 1019 ",
-        "Residual Dropout",
-        " We apply dropout [33] to the output of each sub-layer, before it is added to the sub-layer input and normalized."
-      ]
-    },
-    {
-      "id": "12-s468",
-      "topic": "12-k01",
-      "page": 1,
-      "stem": "摘要中 28.4 BLEU 对应哪项任务？",
-      "options": [
-        "英语译德语",
-        "英语译日语",
-        "图像分类",
-        "文档检索"
-      ],
-      "answer": "A",
-      "why": "BLEU 在这里用于评价机器翻译输出，需配合语言方向理解。",
-      "evidence": [
-        "Our model achieves ",
-        "28.4 BLEU",
-        " on the WMT 2014 Englishto-German translation task, improving over the existing best results, including ensembles, by over 2 BLEU."
       ]
     }
   ]

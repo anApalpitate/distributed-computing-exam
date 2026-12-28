@@ -71,142 +71,25 @@
   ],
   "page": 7,
   "related": [
-    "20-s266",
-    "20-s267",
     "20-s268",
-    "20-s270",
-    "20-s562",
+    "20-s269",
     "20-s563",
-    "20-s564"
+    "20-s565"
   ],
   "questions": [
-    {
-      "id": "20-s262",
-      "topic": "20-k01",
-      "page": 1,
-      "stem": "论文区分训练和推理的依据是什么？",
-      "options": [
-        "两者都只更新梯度",
-        "训练只读取权重，推理更新权重",
-        "训练构建模型，推理提供模型服务",
-        "训练只做索引，推理只做排序"
-      ],
-      "answer": "C",
-      "why": "",
-      "evidence": [
-        "n domain specific architectures (DSAs) to run them, partially as a result of the deceleration of microprocessor performance improvement due to the slowing of Moore’s Law.17 DNNs have two phases: ",
-        "training, which constructs",
-        " accurate models, and inference, which serves those models."
-      ]
-    },
-    {
-      "id": "20-s263",
-      "topic": "20-k01",
-      "page": 1,
-      "stem": "TPUv1 的主要目标是什么？",
-      "options": [
-        "图形渲染",
-        "数据归档",
-        "推理",
-        "分布式训练"
-      ],
-      "answer": "C",
-      "why": "",
-      "evidence": [
-        "For example, here are features of the ",
-        "inference TPU",
-        " (TPUv1) and the training TPU (TPUv2) share but are uncommon in CPUs: ˲ 1-2 large cores versus 32-64 small cores in server CPUs."
-      ]
-    },
-    {
-      "id": "20-s264",
-      "topic": "20-k01",
-      "page": 1,
-      "stem": "哪一代是文中介绍的首代训练 TPU？",
-      "options": [
-        "TPUv1",
-        "TPUv4",
-        "TPUv2",
-        "TPUv3"
-      ],
-      "answer": "C",
-      "why": "",
-      "evidence": [
-        "For example, here are features of the inference TPU (TPUv1) and the ",
-        "training TPU (TPUv2)",
-        " share but are uncommon in CPUs: ˲ 1-2 large cores versus 32-64 small cores in server CPUs."
-      ]
-    },
-    {
-      "id": "20-s265",
-      "topic": "20-k02",
-      "page": 2,
-      "stem": "TPU 的大规模乘法器以什么结构组织？",
-      "options": [
-        "二叉搜索树",
-        "哈希桶",
-        "脉动阵列",
-        "环形日志"
-      ],
-      "answer": "C",
-      "why": "",
-      "evidence": [
-        "128x128- or 256x256-element ",
-        "systolic arrays",
-        " of multipliers per core, versus either a few scalar multipliers or SIMD (one-dimensional, 16-32-element) multipliers per core in CPUs."
-      ]
-    },
-    {
-      "id": "20-s266",
-      "topic": "20-k02",
-      "page": 4,
-      "stem": "MXU 执行什么计算？",
-      "options": [
-        "网络转发",
-        "矩阵乘法",
-        "字符串匹配",
-        "文件压缩"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "Host Queues (over PCIe) HBM Memory (8/16 GiB) Vector Unit (VPU) ",
-        "Matrix Multiply (MXU)",
-        " Matrix Multiply (MXU) TPUv3 only Transpose Permute Unit TensorCore Core Sequencer Interconnect Router (ICI) peer- to-peer among workers, using the all-reduce to ensure workers begin and end each parallel step with consistent copies of weights."
-      ]
-    },
-    {
-      "id": "20-s267",
-      "topic": "20-k04",
-      "page": 3,
-      "stem": "TPUv2 超级计算机采用什么拓扑？",
-      "options": [
-        "星形网络",
-        "16×16 二维环面",
-        "三级树",
-        "单向链"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "TPUv2 uses a ",
-        "16x16 2D torus",
-        ". TPUv2 TPUv2 TPUv2 TPUv2 TPUv2 TPUv2 TPUv2 TPUv2 TPUv2 TPUv2 TPUv2 TPUv2 TPUv2 TPUv2 TPUv2 TPUv2 Table 1."
-      ]
-    },
     {
       "id": "20-s268",
       "topic": "20-k04",
       "page": 3,
-      "stem": "训练中来自各节点的权重更新主要使用什么通信？",
+      "stem": "TPUv2 训练中，各节点需要汇总更新并让每个参与者拿到同一结果。采用哪种集合通信？",
       "options": [
-        "点对点随机读",
-        "单向广播",
-        "仅主机轮询",
+        "Reduce",
+        "Broadcast",
+        "All-gather",
         "All-reduce"
       ],
       "answer": "D",
-      "why": "",
+      "why": "All-reduce 既归约各节点的贡献，又把结果提供给所有参与者。普通 Reduce 只把结果送到指定根节点。",
       "evidence": [
         "For training, most traffic is an ",
         "all-reduce over weight",
@@ -217,7 +100,7 @@
       "id": "20-s269",
       "topic": "20-k05",
       "page": 3,
-      "stem": "与 TensorFlow 配套的编译器是什么？",
+      "stem": "TPUv2 的软件栈中，哪个编译器把 TensorFlow 的计算映射到设备执行？",
       "options": [
         "JVM",
         "NVRTC",
@@ -225,7 +108,7 @@
         "XLA"
       ],
       "answer": "D",
-      "why": "",
+      "why": "TensorFlow 表达模型计算，XLA 负责面向目标硬件编译并进行算子融合等优化。",
       "evidence": [
         "After explaining the TPUv2 architecture, we describe the domain specific language (TensorFlow) and ",
         "compiler (XLA)",
@@ -233,132 +116,18 @@
       ]
     },
     {
-      "id": "20-s270",
-      "topic": "20-k03",
-      "page": 7,
-      "stem": "BF16 的指数与显式尾数字段各有多少位？",
-      "options": [
-        "5 和 10",
-        "8 和 7",
-        "7 和 8",
-        "10 和 5"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "sign(1) IEEE fp32 exponent (8) mantissa (23) sign(1) IEEE fp16 exponent (5) mantissa (10) sign(1) ",
-        "bf16 exponent",
-        " (8) mantissa (7) of computations that go outside its narrow range, which the 8-bit exponent of fp32 avoids."
-      ]
-    },
-    {
-      "id": "20-s271",
-      "topic": "20-k02",
-      "page": 6,
-      "stem": "相对 TPUv2，TPUv3 的 MXU 数量如何变化？",
-      "options": [
-        "保持不变",
-        "增加到两倍",
-        "减半",
-        "增加到八倍"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "TPUv3 has ≈1.35x the clock rate, ICI bandwidth, and memory bandwidth plus ",
-        "twice the number of MXUs",
-        ", so peak performance rises 2.7x. Liquid cools the chip to allow 1.6x more power."
-      ]
-    },
-    {
-      "id": "20-s272",
-      "topic": "20-k02",
-      "page": 6,
-      "stem": "TPUv3 相对 v2 峰值性能提高到多少倍？",
-      "options": [
-        "16 倍",
-        "2.7 倍",
-        "8 倍",
-        "1.35 倍"
-      ],
-      "answer": "B",
-      "why": "",
-      "evidence": [
-        "TPUv3 has ≈1.35x the clock rate, ICI bandwidth, and memory bandwidth plus twice the number of MXUs, so ",
-        "peak performance rises",
-        " 2.7x. Liquid cools the chip to allow 1.6x more power."
-      ]
-    },
-    {
-      "id": "20-s273",
-      "topic": "20-k04",
-      "page": 6,
-      "stem": "TPUv3 如何应对更高的功率？",
-      "options": [
-        "取消互联",
-        "禁用矩阵单元",
-        "液冷",
-        "仅自然风冷"
-      ],
-      "answer": "C",
-      "why": "",
-      "evidence": [
-        "",
-        "Liquid cools",
-        " the chip to allow 1.6x more power. We also expanded the TPUv3 supercomputer to 1024 chips (see Figure 4)."
-      ]
-    },
-    {
-      "id": "20-s274",
-      "topic": "20-k04",
-      "page": 6,
-      "stem": "论文中的 TPUv3 超级计算机扩展到多少芯片？",
-      "options": [
-        "1024",
-        "256",
-        "128",
-        "4096"
-      ],
-      "answer": "A",
-      "why": "",
-      "evidence": [
-        "We also expanded the TPUv3 supercomputer to ",
-        "1024 chips",
-        " (see Figure 4). Table 3 lists key features of the three TPU generations along with a contemporary GPU (NVIDIA Volta) that we’ll compare to below."
-      ]
-    },
-    {
-      "id": "20-s562",
-      "topic": "20-k04",
-      "page": 4,
-      "stem": "TPUv2 的 16×16 拓扑一共包含多少芯片？",
-      "options": [
-        "32",
-        "512",
-        "16",
-        "256"
-      ],
-      "answer": "D",
-      "why": "两个方向各 16，乘积为 256。",
-      "evidence": [
-        "The TPUv2 supercomputer uses a 16x16 2D torus (",
-        "256 chips",
-        "), which is 32 links x 496Gbits/s = 15.9Terabits/s of bisection bandwidth. As a comparison, a separate Infiniband switch (used in CPU clusters) that connected 64 hosts (each with, say, four DSA chips) has 64 ports using “only” 100Gbit/s links and a bisection bandwidth of at most 6.4Terabits/s."
-      ]
-    },
-    {
       "id": "20-s563",
       "topic": "20-k04",
       "page": 4,
-      "stem": "二分切面穿过 32 条 496 Gbit/s 链路，总计约多少？",
+      "stem": "TPUv2 集群的二分切面穿过 32 条链路，每条带宽 496 Gbit/s。按文中口径合计约多少？",
       "options": [
         "15.9 Tbit/s",
-        "1.59 Tbit/s",
-        "496 Tbit/s",
-        "32 Tbit/s"
+        "1.98 Tbit/s",
+        "0.496 Tbit/s",
+        "31.7 Tbit/s"
       ],
       "answer": "A",
-      "why": "32×496＝15872 Gbit/s，换算后约 15.9 Tbit/s。",
+      "why": "32 × 496 = 15,872 Gbit/s，按十进制约为 15.9 Tbit/s。这里单位为比特，无需除以 8。",
       "evidence": [
         "The TPUv2 supercomputer uses a 16x16 2D torus (256 chips), which is ",
         "32 links x 496",
@@ -366,29 +135,10 @@
       ]
     },
     {
-      "id": "20-s564",
-      "topic": "20-k04",
-      "page": 3,
-      "stem": "四个节点各贡献 1、2、3、4，求和型 All-reduce 后每个节点得到多少？",
-      "options": [
-        "2.5",
-        "只有根节点得到 10",
-        "10",
-        "只保留本地值"
-      ],
-      "answer": "C",
-      "why": "All 表示参与者都得到汇总值，求平均还要除以节点数。",
-      "evidence": [
-        "For training, most traffic is an ",
-        "all-reduce over weight",
-        " updates from all nodes of the machine."
-      ]
-    },
-    {
       "id": "20-s565",
       "topic": "20-k03",
       "page": 6,
-      "stem": "论文保留哪种格式做内部累加？",
+      "stem": "TPU 使用 BF16 乘法时，论文中用于内部累加的数值格式是什么？",
       "options": [
         "INT8",
         "FP16",
@@ -396,182 +146,11 @@
         "FP32"
       ],
       "answer": "D",
-      "why": "较高精度的累加可降低多项相加的舍入损失。",
+      "why": "连加大量乘积容易积累舍入误差。使用 FP32 累加可以保留更多有效数字，同时让乘法使用较低精度。",
       "evidence": [
         "We found that: ˲ Matrix multiplication outputs and ",
         "internal sums must remain",
         " in fp32. ˲ The 5-bit exponent of fp16 matrix multiplication inputs leads to failure wires on its perimeter for the inputs, outputs, and control."
-      ]
-    },
-    {
-      "id": "20-s566",
-      "topic": "20-k03",
-      "page": 7,
-      "stem": "BF16 与 FP32 哪个字段宽度相同并影响动态范围？",
-      "options": [
-        "总长度",
-        "指数",
-        "显式尾数",
-        "存储字节数"
-      ],
-      "answer": "B",
-      "why": "二者都用 8 位指数，BF16 减少了尾数位。",
-      "evidence": [
-        "The resulting brain floating format (bf16) in Figure 5 keeps ",
-        "the same 8-bit exponent",
-        " as fp32. Given the same exponent size, there is no danger in losing the small update values due to FP underflow of a smaller exponent, so all programs in this article used bf16 on TPUs without much difficulty."
-      ]
-    },
-    {
-      "id": "20-s567",
-      "topic": "20-k03",
-      "page": 7,
-      "stem": "IEEE FP16 比 BF16 多几位显式尾数？",
-      "options": [
-        "8",
-        "3",
-        "7",
-        "5"
-      ],
-      "answer": "B",
-      "why": "FP16 有 10 位，BF16 有 7 位，差 3 位。",
-      "evidence": [
-        "sign(1) IEEE fp32 exponent (8) mantissa (23) sign(1) IEEE ",
-        "fp16 exponent (5)",
-        " mantissa (10) sign(1) bf16 exponent (8) mantissa (7) of computations that go outside its narrow range, which the 8-bit exponent of fp32 avoids."
-      ]
-    },
-    {
-      "id": "20-s568",
-      "topic": "20-k03",
-      "page": 7,
-      "stem": "包含 1 位符号、8 位指数和 7 位尾数的数占多少字节？",
-      "options": [
-        "2",
-        "8",
-        "4",
-        "1"
-      ],
-      "answer": "A",
-      "why": "共 16 位，等于两字节。",
-      "evidence": [
-        "sign(1) IEEE fp32 exponent (8) mantissa (23) sign(1) IEEE fp16 exponent (5) mantissa (10) sign(1) ",
-        "bf16 exponent",
-        " (8) mantissa (7) of computations that go outside its narrow range, which the 8-bit exponent of fp32 avoids."
-      ]
-    },
-    {
-      "id": "20-s569",
-      "topic": "20-k05",
-      "page": 3,
-      "stem": "论文中与 XLA 配合表达机器学习计算的框架是什么？",
-      "options": [
-        "Spark",
-        "MPI",
-        "TensorFlow",
-        "OpenGL"
-      ],
-      "answer": "C",
-      "why": "TensorFlow 表达计算，XLA 负责编译。",
-      "evidence": [
-        "After explaining the TPUv2 architecture, we describe the ",
-        "domain specific language (TensorFlow)",
-        " and compiler (XLA) for TPUv2 and compare the architecture and technology choices for the TPUv2 versus a GPU, the most popular computer for DNN training."
-      ]
-    },
-    {
-      "id": "20-s570",
-      "topic": "20-k02",
-      "page": 6,
-      "stem": "TPUv3 的时钟速率相对 TPUv2 约是多少倍？",
-      "options": [
-        "2.7",
-        "1.35",
-        "0.5",
-        "4"
-      ],
-      "answer": "B",
-      "why": "时钟倍率有别于同时增加矩阵单元后的总算力倍率。",
-      "evidence": [
-        "TPUv3 has ≈",
-        "1.35x the clock",
-        " rate, ICI bandwidth, and memory bandwidth plus twice the number of MXUs, so peak performance rises 2.7x. Liquid cools the chip to allow 1.6x more power."
-      ]
-    },
-    {
-      "id": "20-s571",
-      "topic": "20-k02",
-      "page": 6,
-      "stem": "忽略其他限制，频率增为 1.35 倍且矩阵单元翻倍，峰值倍率怎样算？",
-      "options": [
-        "2÷1.35",
-        "1.35×2",
-        "1.35÷2",
-        "1.35＋2"
-      ],
-      "answer": "B",
-      "why": "并行单元数与单位时间周期数对峰值的影响相乘。",
-      "evidence": [
-        "TPUv3 has ≈1.35x the clock rate, ICI bandwidth, and memory bandwidth plus ",
-        "twice the number of MXUs",
-        ", so peak performance rises 2.7x. Liquid cools the chip to allow 1.6x more power."
-      ]
-    },
-    {
-      "id": "20-s572",
-      "topic": "20-k04",
-      "page": 6,
-      "stem": "论文将液冷与哪种能力提升联系在一起？",
-      "options": [
-        "允许更高芯片功率",
-        "消除全部通信",
-        "自动增加浮点精度",
-        "缩小模型词表"
-      ],
-      "answer": "A",
-      "why": "液冷改善散热条件，让芯片能在更高功率下运行。",
-      "evidence": [
-        "Liquid cools the chip to allow ",
-        "1.6x more power",
-        ". We also expanded the TPUv3 supercomputer to 1024 chips (see Figure 4)."
-      ]
-    },
-    {
-      "id": "20-s573",
-      "topic": "20-k04",
-      "page": 6,
-      "stem": "以 256 颗芯片为参照，论文 v3 超级计算机的芯片数是其几倍？",
-      "options": [
-        "2",
-        "4",
-        "8",
-        "16"
-      ],
-      "answer": "B",
-      "why": "1024 除以 256 得 4，芯片数倍率不同于单芯片算力倍率。",
-      "evidence": [
-        "We also expanded the TPUv3 supercomputer to ",
-        "1024 chips",
-        " (see Figure 4). Table 3 lists key features of the three TPU generations along with a contemporary GPU (NVIDIA Volta) that we’ll compare to below."
-      ]
-    },
-    {
-      "id": "20-s574",
-      "topic": "20-k02",
-      "page": 2,
-      "stem": "若一个脉动阵列有 128 行和 128 列，共有多少个位置？",
-      "options": [
-        "32768",
-        "256",
-        "16384",
-        "128"
-      ],
-      "answer": "C",
-      "why": "行数乘列数得到阵列位置总数。",
-      "evidence": [
-        "",
-        "128x128- or 256x256",
-        "-element systolic arrays of multipliers per core, versus either a few scalar multipliers or SIMD (one-dimensional, 16-32-element) multipliers per core in CPUs."
       ]
     }
   ]

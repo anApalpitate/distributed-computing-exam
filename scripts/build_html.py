@@ -250,7 +250,7 @@ def library(only=None):
     fail(len(set(ids)) == len(ids), "阅读器编号重复")
     if not only:
         counts = {s: sum(q["source"] == s for q in questions) for s in ("mock", "class", "extra", "rpc", "peer")}
-        fail(counts == {"mock": 113, "class": 4, "extra": 2, "rpc": 1, "peer": 600}, str(counts))
+        fail(counts == {"mock": 113, "class": 4, "extra": 2, "rpc": 1, "peer": 88}, str(counts))
     return dict(chapters=chapters, images=images, glossary=supplement.glossary())
 
 
