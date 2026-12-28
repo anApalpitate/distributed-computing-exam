@@ -10,7 +10,7 @@ const studyDesk=(()=>{
   const number=n=>String(n).padStart(2,'0');
   const launcher=$('studyBar');
   const optionsBox=$('options');
-  const searchKinds={all:'全部',paper:'论文',topic:'知识点',quiz:'习题',compare:'辨析',notes:'笔记'};
+  const searchKinds={all:'全部',paper:'论文',topic:'知识点',quiz:'习题',compare:'辨析',primer:'讲解',gloss:'术语',notes:'笔记'};
   let searchData, matches=[], term='', kind='all', maxResults=40;
   let group='all', compareAt=0;
   const foldText=s=>s.normalize('NFKC').toLowerCase();
@@ -38,12 +38,53 @@ const studyDesk=(()=>{
       }
     }
   }
+  const vocab=new RegExp(Object.keys(glossary).sort((a,b)=>b.length-a.length)
+    .map(key=>/^[A-Za-z]/.test(key)?'(?<![a-zA-Z])'+key+'(?![a-zA-Z])':key).join('|'),'g');
+  function primer(c){
+    const p=c.primer;
+    function paragraphs(rows){
+      const seen=new Set();
+      function annotated(text){
+        return esc(text).replace(vocab,word=>{
+          if(seen.has(word)) return word;
+          seen.add(word);
+          return `<button data-gloss="${esc(word)}">${esc(word)}</button>`;
+        });
+      }
+      return rows.map(([title,body])=>`<p><strong>${esc(title)}</strong>　${annotated(body)}</p>`).join('');
+    }
+    const refs=p.related.filter(id=>c.topics.some(t=>t.questions.some(q=>q.id===id)));
+    return `<section class="primer">
+      <div class="primerBar"><small>同学补充</small>
+        <button data-gloss="">查术语</button>
+        <button data-peer="${c.id}">练本篇补充题 ${icon('arrow')}</button></div>
+      <details id="${c.id}-intro"><summary>${icon('book')}从例子开始 · ${esc(p.title)}${icon('down')}</summary>
+        <div class="copy"><p class="primerPath">${esc(p.path)}</p>${paragraphs(p.tutorial)}</div>
+      </details>
+      <details id="${c.id}-points"><summary>${icon('bulb')}概念与易混点 · ${esc(p.ask)}${icon('down')}</summary>
+        <div class="copy"><p>${esc(p.lead)}</p>${paragraphs(p.points)}
+        <details class="selfCheck"><summary>自测 · ${esc(p.check[0])}${icon('down')}</summary><p>${esc(p.check[1])}</p></details>
+        <p>${esc(p.overview)} <span data-page="${p.page}">〔原文第 ${p.page} 页〕</span></p>
+        ${refs.length?`<div class="studyRow">对照练习 ${refs.map(id=>`<button data-jump="${id}" title="${esc(byId.get(id).name)}">${byId.get(id).num}</button>`).join('')}</div>`:''}
+        </div>
+      </details>
+    </section>`;
+  }
   function buildIndex(){
-    const entries=[];
+    const entries=Object.entries(glossary).map(([title,body],i)=>({
+      id:'term-'+i,type:'gloss',label:'基础术语',title,body
+    }));
     for(const c of chapters){
       const label=chapterName(c);
       if(c.file) entries.push({id:c.id,type:'paper',label:c.group,title:label,
         body:[c.title,c.recall,c.caseTitle,c.case,plain(c.intro),plain(c.citation)].join(' ')});
+      if(c.primer){
+        const p=c.primer;
+        entries.push({id:c.id+'-intro',chapter:c.id,type:'primer',label,title:p.title,
+          body:[p.path,...p.tutorial.flat()].join(' ')},
+          {id:c.id+'-points',chapter:c.id,type:'primer',label,title:p.ask,
+          body:[p.lead,p.overview,...p.points.flat(),p.check[0]].join(' ')});
+      }
       for(const t of c.topics){
         const details=t.blocks.map(([,html])=>plain(html));
         const events=c.diagrams?.events.filter(e=>e.key===t.id).map(e=>e.action+' '+e.detail)||[];
@@ -108,6 +149,7 @@ const studyDesk=(()=>{
     }
     matches.sort((a,b)=>b.rank-a.rank);
     const rows=matches.slice(0,maxResults).map((x,i)=>{
+      if(x.type==='gloss') return `<details class="termEntry"><summary data-hit="${i}">${highlighted(x.title,words,80)}${icon('down')}</summary><p>${highlighted(x.body,words,500)}</p></details>`;
       const preview=words.some(w=>foldText(x.body).includes(w))||x.type==='notes';
       return `<button class="hit" data-hit="${i}">
         <small>${esc(searchKinds[x.type])}　${esc(x.label)}${x.type==='topic'?' · '+x.id:''}</small>
@@ -147,6 +189,12 @@ const studyDesk=(()=>{
     input.focus(); input.select();
   }
   function openHit(x){
+    if(x.type==='gloss'){
+      const el=panel.querySelector('[data-hit="'+matches.indexOf(x)+'"]');
+      if(el){ el.parentElement.open=true; el.focus(); }
+      return;
+    }
+    if(x.type==='primer'){ locate(x.chapter); jump(x.id); return; }
     if(x.type==='compare') return compare(contrasts.findIndex(g=>g.id===x.id));
     if(x.type==='notes'){ goToItem(x.id); toggleNote(x.id,true); return; }
     if(x.type==='quiz'){ locate(x.id,true); return; }
@@ -253,10 +301,17 @@ const studyDesk=(()=>{
     $('contrastSelect').onchange=e=>{ compare(Number(e.target.value)); $('contrastSelect').focus(); };
     linkPages(panel);
   }
-  const handles=k=>['recap','compare','exam','mistakes','search','backup'].includes(k);
+  const handles=k=>['recap','compare','exam','mistakes','search','glossary','backup'].includes(k);
   function open(key,chapter=''){
     if(key==='backup') progressFile.open();
-    else if(key==='search') search();
+    else if(key==='glossary'){
+      kind='gloss'; term=chapter; search();
+      if(term&&matches.length) openHit(matches[0]);
+    }
+    else if(key==='search'){
+      if(kind==='gloss'){ kind='all'; term=''; }
+      search();
+    }
     else if(key==='recap') recap();
     else if(key==='compare'){
       const g=chapter&&related(chapter)[0];
@@ -290,7 +345,7 @@ const studyDesk=(()=>{
     }else if(d.pair!==undefined) compare(Number(d.pair));
     else if('pairQuiz' in d){
       const ids=contrasts[compareAt].items.map(([id])=>id);
-      const qs=ids.flatMap(id=>topicById.get(id).questions).filter(q=>q.choices);
+      const qs=ids.flatMap(id=>topicById.get(id).questions).filter(q=>q.choices&&q.source!=='peer');
       examRoom.fromGroup(qs,'辨析练习');
     }
   });
@@ -302,5 +357,5 @@ const studyDesk=(()=>{
     if(panel.open&&!panel.classList.contains('searchPanel')) return;
     e.preventDefault(); search();
   });
-  return {open,handles,compareButton,supplement};
+  return {open,handles,compareButton,supplement,primer};
 })();

@@ -1,0 +1,616 @@
+{
+  "file": "14-CoT.md",
+  "overview": "在少样本示例中写出中间推理步骤。关注模型规模、任务类型和消融实验，区分推理过程与单纯增加输出长度。",
+  "title": "一个提示怎样改变模型的解题表现",
+  "path": "放入已解例题 → 新题沿用步骤格式 → 利用中间结果生成答案 → 用对照实验检查收益",
+  "tutorial": [
+    [
+      "先知道示例放在哪里",
+      "假设你想让模型按某种格式做题。你可以直接问，也可以在问题之前排几道已经做好的例题，再跟上待解的题。后者就是少样本提示。例题与新题在同一段输入上下文里，模型读完后继续生成。它不必把这些例题拿去做一轮参数训练；换一次提示也不等于永久改变了模型。"
+    ],
+    [
+      "把两种示例并排读",
+      "题目是“小林原有 7 本书，借出 2 本，又买 3 本，现在有几本”。普通示例给出“8 本”。带过程的示例还写明“借出后剩 7−2＝5 本，再买入 3 本，5＋3＝8 本”。两者的最终标签完全相同，差别是后者演示了怎样拆分情节、保存中间数量、决定下一步运算。"
+    ],
+    [
+      "为什么输出的顺序重要",
+      "自回归语言模型一次接着一个词元生成，已经写出的内容会成为后续可见的输入。若先生成“借出后剩 5 本”，下一步预测就可以直接利用这个数字。若先写最终答案再写解释，后面写出的内容无法影响前面那个已给出的答案。研究者用这个顺序变化来检验仅仅让提示里出现解释是否足够。"
+    ],
+    [
+      "如何读消融实验",
+      "消融指有目的地删掉或替换方案的一部分，再观察结果。只留方程，检查自然语言描述是否有帮助；用一串没有推理意义的符号占据相近长度，检查提升是否仅仅因为多生成了一些 token；把推理移到答案之后，检查先后依赖。比较时还要看模型规模和数据集，不能把一个实验得出的幅度搬给所有情形。"
+    ],
+    [
+      "三类题各在测什么",
+      "算术应用题要从叙事挑出数量和运算。常识题要结合现实知识判断事件是否合理。符号题可以逐步检查规则，例如拿 apple 和 cake 的最后一个字母，分别得到 e、e，拼成 ee。翻硬币则要维护一个不断变化的状态。示例只含两步而测试用四步，能检查规则是否能延伸到更长的情况。"
+    ],
+    [
+      "怎样评价一段解释",
+      "模型可能一开始就读错条件，也可能列对方程却算错数，还可能中间全对，最后选错选项。复查时逐个标记条件、运算和最终结论。论文发现较大模型上收益更明显，但它报告的是特定模型和任务的实验趋势。写得长、格式像标准解答，都不能单独证明每一步正确。"
+    ]
+  ],
+  "ask": "给出完整解题示范，为什么有时比只给答案有效？",
+  "lead": "普通少样本提示向模型展示“问题、答案”对。思维链提示增加中间步骤，让模型在输出最终结果之前，先把原问题拆成更容易处理的子问题。论文考察算术、常识和符号推理。",
+  "points": [
+    [
+      "少样本提示",
+      "把少量完整示例放在输入上下文中，让模型沿用示例格式。论文的这一操作无需为每道新题更新参数。"
+    ],
+    [
+      "中间步骤",
+      "可以是自然语言说明、算式或状态更新。后续 token 能读取先前生成的内容，因此可在前一步结果上继续计算。"
+    ],
+    [
+      "规模效应",
+      "论文观察到明显提升主要出现在较大的模型上。小模型即使能模仿流畅解释，也可能在关键计算上出错。"
+    ],
+    [
+      "构造示范",
+      "选择若干包含问题、可检查的过程和最终答案的例子，让模型看到如何从已知量得到结论。"
+    ],
+    [
+      "控制变量",
+      "只保留算式可检验自然语言说明的作用；用无实际推理含义的符号占据输出长度，可检验单纯增加生成步数的作用。"
+    ],
+    [
+      "交换先后顺序",
+      "先写答案再写理由的对照接近基线。对于自回归模型，答案之后才出现的内容无法参与之前的预测。这支持了中间过程顺序的重要性。"
+    ],
+    [
+      "硬币状态跟踪",
+      "初始正面朝上。甲翻一次，乙不翻，丙再翻一次。按状态更新就是“正→反→反→正”。测试中增加人物数量，就能检查模型能否把同一规则用于比示例更长的序列。"
+    ],
+    [
+      "如何读实验结果",
+      "PaLM 540B 用 8 个示例在 GSM8K 上取得了论文当时报告的突出成绩。示例数和模型规模是实验配置，不能推广成所有任务的最优条件。解释看起来通顺也不能证明结论正确。"
+    ]
+  ],
+  "check": [
+    "把推理文字放到答案之后，能够帮助生成已经写出的答案吗？",
+    "不能。这个对照保留了提示中的推理形式，却切断了新问题上先生成中间结果再利用它的路径。"
+  ],
+  "page": 6,
+  "related": [
+    "14-s183",
+    "14-s186",
+    "14-s192",
+    "14-s195",
+    "14-s483",
+    "14-s484",
+    "14-s485"
+  ],
+  "questions": [
+    {
+      "id": "14-s183",
+      "topic": "14-k01",
+      "page": 1,
+      "stem": "思维链提示在示例中增加什么？",
+      "options": [
+        "模型参数列表",
+        "额外类别标签",
+        "检索文档编号",
+        "通向答案的中间推理步骤"
+      ],
+      "answer": "D",
+      "why": "",
+      "evidence": [
+        "Le Denny Zhou Google Research, Brain Team {jasonwei,dennyzhou}@google.com Abstract We explore how generating a chain of thought—a series of ",
+        "intermediate reasoning",
+        " steps—significantly improves the ability of large language models to perform complex reasoning."
+      ]
+    },
+    {
+      "id": "14-s184",
+      "topic": "14-k01",
+      "page": 1,
+      "stem": "论文核心实验通过什么引出思维链？",
+      "options": [
+        "增加编码器层数",
+        "修改注意力掩码",
+        "重新训练词向量",
+        "少量带推理过程的提示示例"
+      ],
+      "answer": "D",
+      "why": "",
+      "evidence": [
+        "In particular, we show how such reasoning abilities emerge naturally in sufficiently large language models via a simple method called chain-ofthought prompting, where a few chain of thought demonstrations are provided as ",
+        "exemplars",
+        " in prompting."
+      ]
+    },
+    {
+      "id": "14-s185",
+      "topic": "14-k04",
+      "page": 1,
+      "stem": "论文考察哪三类推理？",
+      "options": [
+        "聚类、降维和检索",
+        "算术、常识和符号",
+        "视觉、听觉和触觉",
+        "编译、调度和路由"
+      ],
+      "answer": "B",
+      "why": "",
+      "evidence": [
+        "Experiments on three large language models show that chain-of-thought prompting improves performance on a range of ",
+        "arithmetic, commonsense",
+        ", and symbolic reasoning tasks."
+      ]
+    },
+    {
+      "id": "14-s186",
+      "topic": "14-k02",
+      "page": 4,
+      "stem": "思维链收益与模型规模有什么关系？",
+      "options": [
+        "完全无关",
+        "大模型上更明显",
+        "随规模严格递减",
+        "小模型始终最大"
+      ],
+      "answer": "B",
+      "why": "",
+      "evidence": [
+        "First, Figure 4 shows that chain-of-thought prompting is an ",
+        "emergent ability",
+        " of model scale (Wei et al., 2022b). That is, chain-of-thought prompting does not positively impact performance for small models, and only yields performance gains when used with models of ∼100B parameters."
+      ]
+    },
+    {
+      "id": "14-s187",
+      "topic": "14-k02",
+      "page": 4,
+      "stem": "论文观察到明显收益大致在什么规模？",
+      "options": [
+        "千万参数量级",
+        "千亿参数量级",
+        "十万参数量级",
+        "百万参数量级"
+      ],
+      "answer": "B",
+      "why": "",
+      "evidence": [
+        "That is, chain-of-thought prompting does not positively impact performance for small models, and only yields performance gains when used with models of ∼",
+        "100B parameters",
+        "."
+      ]
+    },
+    {
+      "id": "14-s188",
+      "topic": "14-k02",
+      "page": 1,
+      "stem": "摘要中取得 GSM8K 突出表现的是哪个模型？",
+      "options": [
+        "T5 Small",
+        "BERT Base",
+        "GPT-2 Small",
+        "PaLM 540B"
+      ],
+      "answer": "D",
+      "why": "",
+      "evidence": [
+        "For instance, prompting a ",
+        "PaLM 540B",
+        " with just eight chain-of-thought exemplars achieves state-of-the-art accuracy on the GSM8K benchmark of math word problems, surpassing even finetuned GPT-3 with a verifier."
+      ]
+    },
+    {
+      "id": "14-s189",
+      "topic": "14-k01",
+      "page": 1,
+      "stem": "论文摘要中 PaLM 540B 在 GSM8K 上的思维链提示用了多少个示例？",
+      "options": [
+        "8",
+        "128",
+        "1",
+        "32"
+      ],
+      "answer": "A",
+      "why": "",
+      "evidence": [
+        "For instance, prompting a PaLM 540B with just ",
+        "eight chain-of-thought",
+        " exemplars achieves state-of-the-art accuracy on the GSM8K benchmark of math word problems, surpassing even finetuned GPT-3 with a verifier."
+      ]
+    },
+    {
+      "id": "14-s190",
+      "topic": "14-k04",
+      "page": 1,
+      "stem": "GSM8K 主要考什么？",
+      "options": [
+        "代码补全",
+        "数学应用题",
+        "机器翻译",
+        "体育事实判断"
+      ],
+      "answer": "B",
+      "why": "",
+      "evidence": [
+        "For instance, prompting a PaLM 540B with just eight chain-of-thought exemplars achieves state-of-the-art accuracy on the GSM8K benchmark of ",
+        "math word problems",
+        ", surpassing even finetuned GPT-3 with a verifier."
+      ]
+    },
+    {
+      "id": "14-s191",
+      "topic": "14-k03",
+      "page": 5,
+      "stem": "Equation only 消融保留什么？",
+      "options": [
+        "数学算式",
+        "无意义随机符号",
+        "完整自然语言推理",
+        "仅题目编号"
+      ],
+      "answer": "A",
+      "why": "",
+      "evidence": [
+        "",
+        "Equation only",
+        "."
+      ]
+    },
+    {
+      "id": "14-s192",
+      "topic": "14-k03",
+      "page": 6,
+      "stem": "Reasoning after answer 如何改变示例？",
+      "options": [
+        "只保留算式",
+        "将问题放在最后",
+        "先答案后推理",
+        "删除最终答案"
+      ],
+      "answer": "C",
+      "why": "",
+      "evidence": [
+        "Therefore, we test an alternative configuration where the chain of thought prompt is only given ",
+        "after the answer",
+        ", isolating whether the model actually depends on the produced chain of thought to give the final answer."
+      ]
+    },
+    {
+      "id": "14-s193",
+      "topic": "14-k04",
+      "page": 4,
+      "stem": "末字母拼接任务需要怎样处理多个单词？",
+      "options": [
+        "依次拼接各词末字母",
+        "统计元音数",
+        "输出最长单词",
+        "逆序排列首字母"
+      ],
+      "answer": "A",
+      "why": "",
+      "evidence": [
+        "Q: Take the ",
+        "last letters of the words",
+        " in “Lady Gaga” and concatenate them. A: The last letter of “Lady” is “y”."
+      ]
+    },
+    {
+      "id": "14-s194",
+      "topic": "14-k04",
+      "page": 4,
+      "stem": "Coin Flip 主要考查什么能力？",
+      "options": [
+        "实体检索",
+        "词性标注",
+        "状态跟踪",
+        "文本摘要"
+      ],
+      "answer": "C",
+      "why": "",
+      "evidence": [
+        "Math Word Problems (free response) Math Word Problems (multiple choice) CSQA (commonsense) StrategyQA Date Understanding Sports Understanding Last Letter Concatenation ",
+        "Coin Flip (state tracking)",
+        " Q: How many keystrokes are needed to type the numbers from 1 to 500? Answer Choices: (a) 1156 (b) 1392 (c) 1480 (d) 1562 (e) 1788 A: There are 9 one-digit numbers from 1 to 9."
+      ]
+    },
+    {
+      "id": "14-s195",
+      "topic": "14-k04",
+      "page": 8,
+      "stem": "符号推理域外测试如何增加难度？",
+      "options": [
+        "改为翻译任务",
+        "只换字体",
+        "减少所有操作",
+        "测试步骤多于示例"
+      ],
+      "answer": "D",
+      "why": "",
+      "evidence": [
+        "As the construction of these symbolic reasoning tasks is well-defined, for each task we consider an in-domain test set for which examples had the same number of steps as the training/few-shot exemplars, as well as an out-of-domain (OOD) test set, for which evaluation examples had ",
+        "more steps than",
+        " those in the exemplars."
+      ]
+    },
+    {
+      "id": "14-s196",
+      "topic": "14-k01",
+      "page": 17,
+      "stem": "使用三位标注者编写的提示主要检验什么？",
+      "options": [
+        "对不同示例写法的稳健性",
+        "硬件吞吐",
+        "数据加载速度",
+        "参数压缩率"
+      ],
+      "answer": "A",
+      "why": "",
+      "evidence": [
+        "Although there is notable variance in performance (which we will discuss later), chain of thought performed better than the baseline by a large margin for all ",
+        "three annotators",
+        " on eight datasets in arithmetic, commonsense, and symbolic reasoning (Table 6 and Table 7)."
+      ]
+    },
+    {
+      "id": "14-s483",
+      "topic": "14-k01",
+      "page": 3,
+      "stem": "论文选择什么作为普通提示基线？",
+      "options": [
+        "标准少样本提示",
+        "重新训练整个模型",
+        "只有随机噪声",
+        "加入全部正确测试答案"
+      ],
+      "answer": "A",
+      "why": "使用问答示范作为参照，才能观察加上推理示范后的变化。",
+      "evidence": [
+        "",
+        "Standard prompting. For",
+        " the baseline, we consider standard few-shot prompting, popularized by Brown et al. (2020), in which a language model is given in-context exemplars of input-output pairs before outputting a prediction for a test-time example."
+      ]
+    },
+    {
+      "id": "14-s484",
+      "topic": "14-k04",
+      "page": 3,
+      "stem": "AQuA 主要是什么任务？",
+      "options": [
+        "机器翻译",
+        "体育事件分类",
+        "代数应用题",
+        "实体检索"
+      ],
+      "answer": "C",
+      "why": "它属于算术推理评测的数据集。",
+      "evidence": [
+        "We consider the following five math word problem benchmarks: (1) the GSM8K benchmark of math word problems (Cobbe et al., 2021), (2) the SVAMP dataset of math word problems with varying structures (Patel et al., 2021), (3) the ASDiv dataset of diverse math word problems (Miao et al., 2020), (4) the ",
+        "AQuA dataset",
+        " of algebraic word problems, and (5) the MAWPS benchmark (Koncel-Kedziorski et al., 2016)."
+      ]
+    },
+    {
+      "id": "14-s485",
+      "topic": "14-k04",
+      "page": 3,
+      "stem": "SVAMP 强调数学应用题的哪种变化？",
+      "options": [
+        "词表语言变化",
+        "问题结构变化",
+        "网络拓扑变化",
+        "输出图片尺寸"
+      ],
+      "answer": "B",
+      "why": "结构变化有助于检验模型能否处理不同题型。",
+      "evidence": [
+        "We consider the following five math word problem benchmarks: (1) the GSM8K benchmark of math word problems (Cobbe et al., 2021), (2) the ",
+        "SVAMP dataset",
+        " of math word problems with varying structures (Patel et al., 2021), (3) the ASDiv dataset of diverse math word problems (Miao et al., 2020), (4) the AQuA dataset of algebraic word problems, and (5) the MAWPS benchmark (Koncel-Kedziorski et al., 2016)."
+      ]
+    },
+    {
+      "id": "14-s486",
+      "topic": "14-k03",
+      "page": 6,
+      "stem": "只增加无实际推理内容的中间 token，主要检验什么假说？",
+      "options": [
+        "参数是否变少",
+        "模型是否能检索网页",
+        "收益仅来自额外计算",
+        "题目是否有唯一解"
+      ],
+      "answer": "C",
+      "why": "控制输出长度可帮助区分额外计算量与推理内容的贡献。",
+      "evidence": [
+        "",
+        "Variable compute only. Another",
+        " intuition is that chain of thought allows the model to spend more computation (i.e., intermediate tokens) on harder problems."
+      ]
+    },
+    {
+      "id": "14-s487",
+      "topic": "14-k03",
+      "page": 6,
+      "stem": "在先答案后理由的消融中，结果大致怎样？",
+      "options": [
+        "始终满分",
+        "所有题都失败",
+        "接近普通提示基线",
+        "比正常思维链高十倍"
+      ],
+      "answer": "C",
+      "why": "答案已生成后，后面的解释不能再为它提供前置计算。",
+      "evidence": [
+        "This variant ",
+        "performs about the same as the baseline",
+        ", which suggests that variable computation by itself is not the reason for the success of chainof-thought prompting, and that there appears to be utility from expressing intermediate steps via natural language."
+      ]
+    },
+    {
+      "id": "14-s488",
+      "topic": "14-k01",
+      "page": 6,
+      "stem": "刻意改用简洁示范主要检查什么？",
+      "options": [
+        "提示写法的稳健性",
+        "索引查询速度",
+        "训练轮数",
+        "GPU 频率"
+      ],
+      "answer": "A",
+      "why": "变换表达方式可检查效果是否依赖某一种措辞。",
+      "evidence": [
+        "3.4 Robustness of Chain of Thought GSM8K 0 5 10 15 20 Solve rate (%) Standard prompting Chain-of-thought prompting · different annotator (B) · different annotator (C) · ",
+        "intentionally concise style",
+        " · exemplars from GSM8K (α) · exemplars from GSM8K (β) · exemplars from GSM8K (γ) MAWPS 0 20 40 60 Figure 6: Chain-of-thought prompting has variance for different prompt examples (as expected) but outperforms standard prompting for various annotators as well as for different exemplars."
+      ]
+    },
+    {
+      "id": "14-s489",
+      "topic": "14-k04",
+      "page": 4,
+      "stem": "按末字母拼接规则，red blue star 得到什么？",
+      "options": [
+        "der",
+        "red",
+        "redbluestar",
+        "rbs"
+      ],
+      "answer": "A",
+      "why": "依次取 d、e、r，再按原顺序拼接。",
+      "evidence": [
+        "Q: Take the ",
+        "last letters of the words",
+        " in “Lady Gaga” and concatenate them. A: The last letter of “Lady” is “y”."
+      ]
+    },
+    {
+      "id": "14-s490",
+      "topic": "14-k04",
+      "page": 4,
+      "stem": "硬币初始正面，甲翻、乙不翻、丙翻，最终怎样？",
+      "options": [
+        "反面",
+        "立起",
+        "无法判断",
+        "正面"
+      ],
+      "answer": "D",
+      "why": "实际翻转两次，状态恢复。",
+      "evidence": [
+        "Math Word Problems (free response) Math Word Problems (multiple choice) CSQA (commonsense) StrategyQA Date Understanding Sports Understanding Last Letter Concatenation ",
+        "Coin Flip (state tracking)",
+        " Q: How many keystrokes are needed to type the numbers from 1 to 500? Answer Choices: (a) 1156 (b) 1392 (c) 1480 (d) 1562 (e) 1788 A: There are 9 one-digit numbers from 1 to 9."
+      ]
+    },
+    {
+      "id": "14-s491",
+      "topic": "14-k04",
+      "page": 8,
+      "stem": "若示例只有两步，哪种测试最符合文中的域外长度评测？",
+      "options": [
+        "要求完成四步",
+        "改用另一种字体",
+        "仍做两步只改名字",
+        "删掉全部操作"
+      ],
+      "answer": "A",
+      "why": "这里的域外特指推理步骤超出示范长度。",
+      "evidence": [
+        "As the construction of these symbolic reasoning tasks is well-defined, for each task we consider an in-domain test set for which examples had the same number of steps as the training/few-shot exemplars, as well as an out-of-domain (OOD) test set, for which evaluation examples had ",
+        "more steps than",
+        " those in the exemplars."
+      ]
+    },
+    {
+      "id": "14-s492",
+      "topic": "14-k05",
+      "page": 4,
+      "stem": "小模型写出流畅解释却算错，哪种判断更合理？",
+      "options": [
+        "算式一定不可用",
+        "能模仿格式不代表推理正确",
+        "解释越长越准确",
+        "示例一定无效"
+      ],
+      "answer": "B",
+      "why": "论文观察到较小模型可能产生流畅但不合逻辑的过程。",
+      "evidence": [
+        "First, Figure 4 shows that chain-of-thought prompting is an ",
+        "emergent ability",
+        " of model scale (Wei et al., 2022b). That is, chain-of-thought prompting does not positively impact performance for small models, and only yields performance gains when used with models of ∼100B parameters."
+      ]
+    },
+    {
+      "id": "14-s493",
+      "topic": "14-k03",
+      "page": 5,
+      "stem": "想排除自然语言解释，仅保留必要数学表达式，应选哪种对照？",
+      "options": [
+        "Equation only",
+        "标准问答",
+        "Reasoning after answer",
+        "只输出问题"
+      ],
+      "answer": "A",
+      "why": "该组以算式代替完整自然语言过程。",
+      "evidence": [
+        "",
+        "Equation only",
+        "."
+      ]
+    },
+    {
+      "id": "14-s494",
+      "topic": "14-k01",
+      "page": 6,
+      "stem": "如果目标是让中间结果影响当前答案，顺序应怎样安排？",
+      "options": [
+        "问题、推理、答案",
+        "答案、推理、问题",
+        "问题、答案、推理",
+        "答案、问题、结束"
+      ],
+      "answer": "A",
+      "why": "自回归生成只能读取已经出现的内容。",
+      "evidence": [
+        "Therefore, we test an alternative configuration where the chain of thought prompt is only given ",
+        "after the answer",
+        ", isolating whether the model actually depends on the produced chain of thought to give the final answer."
+      ]
+    },
+    {
+      "id": "14-s495",
+      "topic": "14-k01",
+      "page": 17,
+      "stem": "比较三位标注者分别写的示例时，主要变化的因素是什么？",
+      "options": [
+        "示范的撰写者",
+        "模型参数总数",
+        "测试集标签数量",
+        "输出语言种类"
+      ],
+      "answer": "A",
+      "why": "用不同作者示范可检查是否只对某位作者的风格有效。",
+      "evidence": [
+        "Although there is notable variance in performance (which we will discuss later), chain of thought performed better than the baseline by a large margin for all ",
+        "three annotators",
+        " on eight datasets in arithmetic, commonsense, and symbolic reasoning (Table 6 and Table 7)."
+      ]
+    },
+    {
+      "id": "14-s496",
+      "topic": "14-k02",
+      "page": 1,
+      "stem": "“PaLM 540B”中的 540B 指什么规模？",
+      "options": [
+        "540 亿样本",
+        "540 万词",
+        "540 个示例",
+        "约 5400 亿参数"
+      ],
+      "answer": "D",
+      "why": "B 表示十亿，540×十亿等于 5400 亿。",
+      "evidence": [
+        "For instance, prompting a ",
+        "PaLM 540B",
+        " with just eight chain-of-thought exemplars achieves state-of-the-art accuracy on the GSM8K benchmark of math word problems, surpassing even finetuned GPT-3 with a verifier."
+      ]
+    }
+  ]
+}

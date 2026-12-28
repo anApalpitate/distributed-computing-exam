@@ -1,0 +1,616 @@
+{
+  "file": "03-Spanner.md",
+  "overview": "跨地域复制由 Paxos 组支撑，跨组事务需要协调提交。TrueTime 用区间表示时间不确定性，提交等待把时间戳顺序与现实顺序联系起来。",
+  "title": "先把转账、复制和时间分开",
+  "path": "各组读写并锁定 → 各组准备并记录 → 协调者决定提交时间 → 等待现实时间越过提交点",
+  "tutorial": [
+    [
+      "什么叫事务",
+      "从甲账户扣 100 元，同时给乙账户加 100 元。要么两步都发生，要么两步都不发生，这叫原子性。若两个人同时花同一笔余额，还需要控制他们读写的先后，使结果像按某个顺序逐笔处理，这叫可串行化。若第一笔已向用户确认成功，第二笔才开始，第二笔还要尊重这个现实顺序，这正是外部一致性增加的要求。"
+    ],
+    [
+      "为什么有两层协调",
+      "甲账户在北京的一组机器，乙账户在上海的另一组机器。为防止单台机器故障，每组内部保存多份数据。第一层问题是同一组的副本如何认同一条更新；第二层问题是甲组扣钱与乙组收钱能否一起成功。前者用 Paxos 复制日志，后者用两阶段提交协调。两个组各自记录得很可靠，也可能一个愿意转、另一个拒绝，所以不能省掉第二层。"
+    ],
+    [
+      "怎样理解 Paxos 和多数派",
+      "先把日志理解为有顺序的记事本，每一页记录一项决定。领导者提出要记录的内容，协议让足够多的副本参与确认。三副本中的任意两个多数派必有重叠，配合协议对提案编号和已接受值的规则，使已经确定的记录不会被另一个决定随意顶替。仅有多数投票这个直觉，还不足以完整描述 Paxos。"
+    ],
+    [
+      "两个“两阶段”怎么记",
+      "两阶段锁讲的是持锁方式，先获得所需的锁，进入释放阶段后不再申请新锁。锁让其他事务不能随意覆盖正在使用的数据。两阶段提交讲的是集体决定，协调者先问各组能否准备好，再把共同的提交或中止决定通知各组。它们分别回答“能否并发修改”和“能否一起成功”。"
+    ],
+    [
+      "为什么钟表误差会影响读写",
+      "假设甲机器的时钟快了 3 毫秒，乙慢了 3 毫秒。用户先在甲完成写入，再到乙查询，乙显示的时间却可能更早。TrueTime 给出保守区间，让系统知道自己最多可能错多少。选定提交时间后，需要等到区间中最早的可能时刻也超过它，才能让外部观察到这次完成。这样后来的事务才有可靠的时间顺序可用。"
+    ],
+    [
+      "已提交为什么还要等副本",
+      "数据有多个历史版本。读时间 90 的快照，要找到不晚于 90 的最新可见版本。副本即使本地时钟显示 100，也可能只收到时间 80 之前的更新。安全时间描述副本已经能完整回答到哪里。一个是现实时间的置信范围，一个是数据复制和事务决议的进度，不能互相替代。"
+    ]
+  ],
+  "ask": "跨越多个数据中心，如何让事务顺序符合现实时间？",
+  "lead": "若甲转账完成后乙才发起查询，乙不应读到转账之前的旧状态。Spanner 要在跨地域复制、网络延迟和时钟误差同时存在的情况下维护这种可观察的先后关系。",
+  "points": [
+    [
+      "外部一致性",
+      "事务可按某个串行顺序解释。如果一笔事务在另一笔开始前已完成，串行顺序必须尊重这个先后关系。"
+    ],
+    [
+      "TrueTime",
+      "TT.now() 给出包含真实时间的区间 [earliest, latest]。TT.after(s) 为真，表示此刻最早可能的时间也已超过 s。"
+    ],
+    [
+      "Paxos 组",
+      "副本组通过共识决定本组日志。跨多个组的事务还需要协调各组是否一起提交。"
+    ],
+    [
+      "准备",
+      "读写事务通过两阶段锁控制冲突。跨组提交时，各参与组锁住相关数据并记录准备状态，向协调者报告准备时间戳。"
+    ],
+    [
+      "选择提交时间",
+      "协调者根据各参与者的准备时间戳、TrueTime 上界等约束选择提交时间戳 s，并记录提交决定。跨组原子性由两阶段提交协调。"
+    ],
+    [
+      "等待与读取",
+      "协调者等待 TT.after(s) 成立，再让提交结果对外可见。只读事务选择一致的快照时间，副本的安全时间达到该时间后才能提供相应版本。"
+    ],
+    [
+      "时钟区间推演",
+      "假设提交时间戳为 105 毫秒。当前区间为 [103,109]，真实时间可能还在 103，因此要等。区间变为 [106,112] 时，真实时间已确定超过 105。时钟不确定性越大，等待成本通常越高。"
+    ],
+    [
+      "三种机制各管一件事",
+      "Paxos 解决组内副本一致，两阶段提交协调跨组决定，两阶段锁负责并发冲突。TrueTime 帮助建立现实时间顺序，无法单独替代前三者。"
+    ]
+  ],
+  "check": [
+    "只读事务无需加锁，是否意味着任意副本都能立即返回？",
+    "不一定。落后的副本可能还无法证明自己拥有该快照所需的全部版本，需要等待安全时间推进。"
+  ],
+  "page": 8,
+  "related": [
+    "03-s030",
+    "03-s033",
+    "03-s037",
+    "03-s038",
+    "03-s329",
+    "03-s330",
+    "03-s331"
+  ],
+  "questions": [
+    {
+      "id": "03-s029",
+      "topic": "03-k01",
+      "page": 2,
+      "stem": "Spanner 对分布式事务提供什么关键保证？",
+      "options": [
+        "外部一致性",
+        "仅会话一致性",
+        "只有最终一致性",
+        "只保证因果顺序"
+      ],
+      "answer": "A",
+      "why": "",
+      "evidence": [
+        "provides ",
+        "externally consistent",
+        " [16] reads and writes, and globally-consistent reads across the database at a timestamp. These features enable Spanner to support consistent backups, consistent MapReduce executions [12], and atomic schema updates, all at global scale, and even in the presence of ongoing transactions."
+      ]
+    },
+    {
+      "id": "03-s030",
+      "topic": "03-k02",
+      "page": 5,
+      "stem": "TrueTime 的 now 调用返回什么？",
+      "options": [
+        "全局递增整数",
+        "包含绝对时间的区间",
+        "向量时钟",
+        "单个精确时间点"
+      ],
+      "answer": "B",
+      "why": "",
+      "evidence": [
+        "3 TrueTime Method Returns TT.now() ",
+        "TTinterval",
+        ": [earliest, latest] TT.after(t) true if t has definitely passed TT.before(t) true if t has definitely not arrived Table 1: TrueTime API."
+      ]
+    },
+    {
+      "id": "03-s031",
+      "topic": "03-k02",
+      "page": 2,
+      "stem": "TrueTime 依赖哪两类时源？",
+      "options": [
+        "CPU 周期和日志序号",
+        "Lamport 钟和向量钟",
+        "GPS 和原子钟",
+        "网络跳数和 RTT"
+      ],
+      "answer": "C",
+      "why": "",
+      "evidence": [
+        "This implementation keeps uncertainty small (generally less than 10ms) by using multiple modern clock references (GPS and ",
+        "atomic clocks",
+        "). Section 2 describes the structure of Spanner’s implementation, its feature set, and the engineering decisions that went into their design."
+      ]
+    },
+    {
+      "id": "03-s032",
+      "topic": "03-k04",
+      "page": 3,
+      "stem": "每个 tablet 的副本如何保持一致？",
+      "options": [
+        "Paxos",
+        "Gossip",
+        "一致性哈希",
+        "异步双写"
+      ],
+      "answer": "A",
+      "why": "",
+      "evidence": [
+        "To support replication, each spanserver implements a single ",
+        "Paxos state machine",
+        " on top of each tablet. (An early Spanner incarnation supported multiple Paxos state machines per tablet, which allowed for more flexible replication configurations."
+      ]
+    },
+    {
+      "id": "03-s033",
+      "topic": "03-k04",
+      "page": 4,
+      "stem": "跨多个 Paxos 组的读写事务用什么协调提交？",
+      "options": [
+        "两阶段提交",
+        "单机日志回放",
+        "链式转发",
+        "读修复"
+      ],
+      "answer": "A",
+      "why": "",
+      "evidence": [
+        "Some authors have claimed that general ",
+        "two-phase commit",
+        " is too expensive to support, because of the performance or availability problems that it brings [9, 10, 19]."
+      ]
+    },
+    {
+      "id": "03-s034",
+      "topic": "03-k04",
+      "page": 3,
+      "stem": "读写事务采用哪种加锁策略？",
+      "options": [
+        "仅锁全局目录",
+        "完全无锁",
+        "两阶段锁",
+        "只在读取后立即释放"
+      ],
+      "answer": "C",
+      "why": "",
+      "evidence": [
+        "The lock table contains the state for ",
+        "two-phase locking",
+        ": it maps ranges of keys to lock states."
+      ]
+    },
+    {
+      "id": "03-s035",
+      "topic": "03-k05",
+      "page": 1,
+      "stem": "只读事务的读操作有什么特点？",
+      "options": [
+        "在选定时间戳无锁读取",
+        "每次读都写日志",
+        "锁住所有副本",
+        "必须修改版本"
+      ],
+      "answer": "A",
+      "why": "",
+      "evidence": [
+        "This API and its implementation are critical to supporting external consistency and a variety of powerful features: nonblocking reads in the past, ",
+        "lock-free",
+        " read-only transactions, and atomic schema changes, across all of Spanner."
+      ]
+    },
+    {
+      "id": "03-s036",
+      "topic": "03-k01",
+      "page": 2,
+      "stem": "Spanner 为事务分配什么来体现串行化顺序？",
+      "options": [
+        "全局有意义的提交时间戳",
+        "事务字节数",
+        "副本序号",
+        "客户端 IP"
+      ],
+      "answer": "A",
+      "why": "",
+      "evidence": [
+        "These features are enabled by the fact that Spanner assigns ",
+        "globally-meaningful commit",
+        " timestamps to transactions, even though transactions may be distributed."
+      ]
+    },
+    {
+      "id": "03-s037",
+      "topic": "03-k03",
+      "page": 8,
+      "stem": "提交等待结束需要满足什么条件？",
+      "options": [
+        "所有副本已读数据",
+        "全部时钟误差为零",
+        "提交时间戳已确定过去",
+        "下一次选举完成"
+      ],
+      "answer": "C",
+      "why": "",
+      "evidence": [
+        "Before allowing any coordinator replica to apply the commit record, the coordinator leader ",
+        "waits until TT.after",
+        "(s), so as to obey the commit-wait rule described in Section 4.1.2."
+      ]
+    },
+    {
+      "id": "03-s038",
+      "topic": "03-k05",
+      "page": 7,
+      "stem": "副本判断能否服务某时间戳的读依靠什么？",
+      "options": [
+        "安全时间",
+        "目录大小",
+        "缓存命中率",
+        "客户端序号"
+      ],
+      "answer": "A",
+      "why": "",
+      "evidence": [
+        "Every replica tracks a value called ",
+        "safe time",
+        " tsafe which is the maximum timestamp at which a replica is up-to-date. A replica can satisfy a read at a timestamp t if t <= tsafe."
+      ]
+    },
+    {
+      "id": "03-s039",
+      "topic": "03-k04",
+      "page": 3,
+      "stem": "directory 所包含的键有什么共同点？",
+      "options": [
+        "版本数量相同",
+        "哈希相同",
+        "值长度相同",
+        "共享前缀"
+      ],
+      "answer": "D",
+      "why": "",
+      "evidence": [
+        "2.2 Directories and Placement On top of the bag of key-value mappings, the Spanner implementation supports a bucketing abstraction called a directory, which is a set of contiguous keys that share a ",
+        "common prefix",
+        "."
+      ]
+    },
+    {
+      "id": "03-s040",
+      "topic": "03-k04",
+      "page": 4,
+      "stem": "哪个后台任务负责跨组移动数据？",
+      "options": [
+        "sequencer",
+        "lockstep",
+        "movedir",
+        "compactor"
+      ],
+      "answer": "C",
+      "why": "",
+      "evidence": [
+        "",
+        "Movedir",
+        " is the background task used to move directories between Paxos groups [14]. Movedir is also used to add or remove replicas to Paxos groups [25], because Spanner does not yet support in-Paxos configuration changes."
+      ]
+    },
+    {
+      "id": "03-s041",
+      "topic": "03-k04",
+      "page": 2,
+      "stem": "zonemaster 主要做什么？",
+      "options": [
+        "生成 GPS 信号",
+        "执行客户端缓存淘汰",
+        "解析 SQL",
+        "给 spanserver 分配数据"
+      ],
+      "answer": "D",
+      "why": "",
+      "evidence": [
+        "A zone has one ",
+        "zonemaster",
+        " and between one hundred and several thousand spanservers. The former assigns data to spanservers; the latter serve data to clients."
+      ]
+    },
+    {
+      "id": "03-s042",
+      "topic": "03-k02",
+      "page": 5,
+      "stem": "时间同步之间的不确定性如何变化？",
+      "options": [
+        "随时间逐渐增长",
+        "指数衰减",
+        "每次读后减半",
+        "固定为零"
+      ],
+      "answer": "A",
+      "why": "",
+      "evidence": [
+        "In our production environment, ε is typically a ",
+        "sawtooth",
+        " function of time, varying from about 1 to 7 ms over each poll interval. ε is therefore 4 ms most of the time."
+      ]
+    },
+    {
+      "id": "03-s329",
+      "topic": "03-k01",
+      "page": 2,
+      "stem": "事务甲已返回成功，事务乙随后才开始，两者的串行次序应如何？",
+      "options": [
+        "乙先甲后",
+        "甲先乙后",
+        "仅按客户端编号",
+        "必须同时"
+      ],
+      "answer": "B",
+      "why": "外部一致性尊重已经观察到的现实先后关系。",
+      "evidence": [
+        "provides ",
+        "externally consistent",
+        " [16] reads and writes, and globally-consistent reads across the database at a timestamp. These features enable Spanner to support consistent backups, consistent MapReduce executions [12], and atomic schema updates, all at global scale, and even in the presence of ongoing transactions."
+      ]
+    },
+    {
+      "id": "03-s330",
+      "topic": "03-k02",
+      "page": 5,
+      "stem": "TT.now 返回 [100,106]，哪种解读正确？",
+      "options": [
+        "一定为 103",
+        "两个端点都是事务号",
+        "真实时间在区间内",
+        "一定为 106"
+      ],
+      "answer": "C",
+      "why": "中点只是估计，算法要考虑整个误差范围。",
+      "evidence": [
+        "3 TrueTime Method Returns TT.now() ",
+        "TTinterval",
+        ": [earliest, latest] TT.after(t) true if t has definitely passed TT.before(t) true if t has definitely not arrived Table 1: TrueTime API."
+      ]
+    },
+    {
+      "id": "03-s331",
+      "topic": "03-k03",
+      "page": 8,
+      "stem": "提交时间戳为 50，哪个当前区间可证明它已经过去？",
+      "options": [
+        "[51,55]",
+        "[45,49]",
+        "[49,50]",
+        "[48,52]"
+      ],
+      "answer": "A",
+      "why": "只有区间下界严格大于 50 才能保证当前时间已超过它。",
+      "evidence": [
+        "Before allowing any coordinator replica to apply the commit record, the coordinator leader ",
+        "waits until TT.after",
+        "(s), so as to obey the commit-wait rule described in Section 4.1.2."
+      ]
+    },
+    {
+      "id": "03-s332",
+      "topic": "03-k05",
+      "page": 7,
+      "stem": "副本安全时间为 80，想读时间戳 85 的快照，应怎么办？",
+      "options": [
+        "等安全时间推进或换合适副本",
+        "只看本地墙钟",
+        "把 85 改为 0",
+        "直接返回 80 的值"
+      ],
+      "answer": "A",
+      "why": "安全时间未覆盖目标时，不能保证所需提交都已可见。",
+      "evidence": [
+        "Every replica tracks a value called ",
+        "safe time",
+        " tsafe which is the maximum timestamp at which a replica is up-to-date. A replica can satisfy a read at a timestamp t if t <= tsafe."
+      ]
+    },
+    {
+      "id": "03-s333",
+      "topic": "03-k04",
+      "page": 3,
+      "stem": "键 user7/a 和 user7/b 适合按什么规则组织为一个 directory？",
+      "options": [
+        "读取频率相同",
+        "写入时间相同",
+        "值大小相同",
+        "共享 user7/ 前缀"
+      ],
+      "answer": "D",
+      "why": "directory 把有共同前缀的连续键放在一起，利于局部访问。",
+      "evidence": [
+        "2.2 Directories and Placement On top of the bag of key-value mappings, the Spanner implementation supports a bucketing abstraction called a directory, which is a set of contiguous keys that share a ",
+        "common prefix",
+        "."
+      ]
+    },
+    {
+      "id": "03-s334",
+      "topic": "03-k04",
+      "page": 4,
+      "stem": "想把常一起访问的目录移到同一个组，应使用什么操作？",
+      "options": [
+        "movedir",
+        "时钟轮询",
+        "TT.before",
+        "锁升级"
+      ],
+      "answer": "A",
+      "why": "movedir 改变目录的数据放置，时间服务不搬数据。",
+      "evidence": [
+        "",
+        "Movedir",
+        " is the background task used to move directories between Paxos groups [14]. Movedir is also used to add or remove replicas to Paxos groups [25], because Spanner does not yet support in-Paxos configuration changes."
+      ]
+    },
+    {
+      "id": "03-s335",
+      "topic": "03-k04",
+      "page": 3,
+      "stem": "跟踪哪些键范围已经被事务加锁，依靠什么结构？",
+      "options": [
+        "客户端位置缓存",
+        "锁表",
+        "网络路由表",
+        "时间区间表"
+      ],
+      "answer": "B",
+      "why": "锁表把键范围映射到锁状态，用来检查并发冲突。",
+      "evidence": [
+        "At every replica that is a leader, each spanserver implements a ",
+        "lock table",
+        " to implement concurrency control. The lock table contains the state for two-phase locking: it maps ranges of keys to lock states."
+      ]
+    },
+    {
+      "id": "03-s336",
+      "topic": "03-k04",
+      "page": 3,
+      "stem": "论文当时长期领导者的默认租约长度为多久？",
+      "options": [
+        "1 毫秒",
+        "1 小时",
+        "10 秒",
+        "1 分钟"
+      ],
+      "answer": "C",
+      "why": "租约是有时间范围的领导权，数值属于论文实现参数。",
+      "evidence": [
+        "Our Paxos implementation supports long-lived leaders with time-based ",
+        "leader leases",
+        ", whose length defaults to 10 seconds. The current Spanner implementation logs every Paxos write twice: once in the tablet’s log, and once in the Paxos log."
+      ]
+    },
+    {
+      "id": "03-s337",
+      "topic": "03-k03",
+      "page": 8,
+      "stem": "若参与者准备时间戳为 17、23，仅考虑准备时间戳下界，提交时间戳最早可取多少？",
+      "options": [
+        "17",
+        "20",
+        "23",
+        "6"
+      ],
+      "answer": "C",
+      "why": "必须不小于所有准备时间戳，实际选择还需满足其他时钟约束。",
+      "evidence": [
+        "The commit timestamp s ",
+        "must be greater or equal to all prepare",
+        " timestamps (to satisfy the constraints discussed in Section 4.1.3), greater than TT.now().latest at the time the coordinator received its commit message, and greater than any timestamps the leader has assigned to previous transactions (again, to preserve monotonicity)."
+      ]
+    },
+    {
+      "id": "03-s338",
+      "topic": "03-k02",
+      "page": 5,
+      "stem": "需要判断时刻 t 确定还没到，调用什么？",
+      "options": [
+        "movedir(t)",
+        "commit(t)",
+        "TT.after(t)",
+        "TT.before(t)"
+      ],
+      "answer": "D",
+      "why": "before 判断确定尚未来到，after 判断确定已过去。",
+      "evidence": [
+        "3 TrueTime Method Returns TT.now() TTinterval: [earliest, latest] TT.after(t) true if t has definitely passed ",
+        "TT.before(t)",
+        " true if t has definitely not arrived Table 1: TrueTime API."
+      ]
+    },
+    {
+      "id": "03-s339",
+      "topic": "03-k04",
+      "page": 4,
+      "stem": "两个组内部都已复制成功，谁来协调跨组提交或回滚？",
+      "options": [
+        "两阶段提交协议",
+        "单机行锁",
+        "定期压实",
+        "向量时钟"
+      ],
+      "answer": "A",
+      "why": "组内副本达成共识并不自动保证两个组作出相同事务决定。",
+      "evidence": [
+        "Some authors have claimed that general ",
+        "two-phase commit",
+        " is too expensive to support, because of the performance or availability problems that it brings [9, 10, 19]."
+      ]
+    },
+    {
+      "id": "03-s340",
+      "topic": "03-k05",
+      "page": 1,
+      "stem": "读取同一历史时刻的多个分片，最关键的是统一什么？",
+      "options": [
+        "磁盘文件名",
+        "快照时间戳",
+        "各机器 CPU 频率",
+        "客户端端口"
+      ],
+      "answer": "B",
+      "why": "统一时间戳才能让不同分片返回同一逻辑时刻的版本。",
+      "evidence": [
+        "This API and its implementation are critical to supporting external consistency and a variety of powerful features: nonblocking reads in the past, ",
+        "lock-free",
+        " read-only transactions, and atomic schema changes, across all of Spanner."
+      ]
+    },
+    {
+      "id": "03-s341",
+      "topic": "03-k03",
+      "page": 8,
+      "stem": "固定提交时间戳时，误差区间下界迟迟无法越过它，直接影响什么？",
+      "options": [
+        "键的排序",
+        "列族数量",
+        "提交等待时间",
+        "副本总数"
+      ],
+      "answer": "C",
+      "why": "即使区间上界很大，也不能排除真实时间仍然过早。",
+      "evidence": [
+        "Before allowing any coordinator replica to apply the commit record, the coordinator leader ",
+        "waits until TT.after",
+        "(s), so as to obey the commit-wait rule described in Section 4.1.2."
+      ]
+    },
+    {
+      "id": "03-s342",
+      "topic": "03-k04",
+      "page": 2,
+      "stem": "某个 zone 需要重新安排本区 spanserver 的数据职责，由谁负责？",
+      "options": [
+        "原子钟",
+        "查询客户端",
+        "zonemaster",
+        "单个锁表"
+      ],
+      "answer": "C",
+      "why": "zone 内管理职责由 zonemaster 承担，spanserver 实际提供数据服务。",
+      "evidence": [
+        "A zone has one ",
+        "zonemaster",
+        " and between one hundred and several thousand spanservers. The former assigns data to spanservers; the latter serve data to clients."
+      ]
+    }
+  ]
+}

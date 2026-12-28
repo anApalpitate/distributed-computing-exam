@@ -24,6 +24,8 @@
 
 默认可用键的哈希值对 R 取模。不同键可以落在同一分区，同一键却必须始终归到同一分区。分区内有序也不保证拼接所有输出后全局有序。〔第 3–4、6 页〕
 
+**同学补充 · 例解**　热门键能靠增加分区解决吗？如果九成记录都用同一个词作键，扩大 R 仍会把这九成记录送到同一个分区。计数时可用 Combiner 先把每台机器的重复记录合成局部计数，减少传输量。〔第 4、6 页〕
+
 <a id="01-k03"></a>
 
 ### 3. 为什么已完成的 Map 还可能重做？
@@ -50,4 +52,4 @@ Combiner 则在 Map 端提前汇总重复键，缩小发往 Reduce 的中间数�
 
 <!-- navigation -->
 
-[复习目录](../README.md) · [完整笔记](../review/01-MapReduce.md) · [原文阅读](../markdown/01-MapReduce.md) · [开始自测](../questions/01-MapReduce.md)
+[复习目录](../README.md) · [完整笔记](../review/01-MapReduce.md) · [原文阅读](../markdown/01-MapReduce.md) · [开始自测](../questions/01-MapReduce.md) · [入门与例题](../review/01-MapReduce.md#primer) · [同学补充题](../review/01-MapReduce.md#peer) · [术语表](./术语表.md)

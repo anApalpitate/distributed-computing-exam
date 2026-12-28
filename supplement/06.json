@@ -1,0 +1,616 @@
+{
+  "file": "06-Breakwater.md",
+  "overview": "服务端依据排队延迟分发信用。需求推测提高利用率，捎带控制信息降低成本，主动队列管理应对瞬时过载。",
+  "title": "服务端为什么会越忙反而做得越少",
+  "path": "客户端报告需求 → 服务器测量排队 → 调整并回送信用 → 突发时保护队列",
+  "tutorial": [
+    [
+      "画一条等待队伍",
+      "服务器每秒最多认真做完 100 个请求，突然每秒来了 140 个。若来者不拒，每秒就多积压 40 个，后来的人即使只需很短的服务，也会先排很长的队。把响应时间拆开，可以看到网络来回、排队、真正执行这三部分。Breakwater 关注的是其中能够反映服务器拥堵的那部分等待。"
+    ],
+    [
+      "平均数为什么会骗人",
+      "设 100 个请求里 98 个用 1 毫秒，另外两个要 100 毫秒。均值不到 3 毫秒，但最慢的一批体验很差。第 99 百分位常写作 P99，把时间从小到大排，第 99 个已经是 100 毫秒。若打开一个首页需要几十个子服务全都返回，任何一项拖延都会阻挡整页显示，这就是扇出放大尾延迟。"
+    ],
+    [
+      "拒绝请求也有成本",
+      "工作人员即使拒绝办理，仍要拆信、看清内容、回复拒绝。普通长任务中这点时间可以忽略；任务本身只要几微秒时，光拒绝就可能耗掉大部分精力。于是要在发出前控制数量。有效吞吐只关心真正完成的有用请求，收到的包越多不代表有效吞吐越高。"
+    ],
+    [
+      "把信用理解成入场券",
+      "客户端有工作想做称为需求，服务端同意它发出多少称为信用。十个客户端都能看到自己的队伍，只有服务端能看到大家汇到一起后的压力。它掌管总额度，再分给客户端。携带新需求的请求和携带新额度的响应都利用原本就要发送的消息，这叫捎带。"
+    ],
+    [
+      "控制回路怎样运转",
+      "先给队伍等待时间设一个目标。每隔一个网络往返周期测量实际等待，低于目标就试着多放固定数量的人；过高就按比例收紧，而且一轮不会直接砍到零。加得谨慎可以探索余量，减得迅速有助于停止堆积。新命令传到客户端以前，旧请求仍在路上，所以效果不会立刻出现。"
+    ],
+    [
+      "为什么还需要最后一道保护",
+      "如果服务端只按已经报告的需求发票，一个刚变忙的客户端要先报告、再等一轮才能拿到额度。服务器空闲时可以预先多给一点，但大家同时使用备用额度就会导致短期突发。主动队列管理检查等待是否超过丢弃阈值，必要时丢弃部分请求，让服务端先恢复。这与平时根据排队目标调整额度的控制环节相互配合。"
+    ]
+  ],
+  "ask": "当拒绝请求也很贵，如何阻止服务端过载？",
+  "lead": "微秒级服务可能刚花完解析和丢弃请求的成本，就已接近真正完成一次请求所需的时间。Breakwater 把准入控制提前到客户端发送之前，尽量减少到达服务器的无效工作。",
+  "points": [
+    [
+      "信用",
+      "客户端拿到服务端授予的发送额度后再发请求。信用池总量 Ctotal 控制整体并发，Cissued 表示已经发出去的额度。"
+    ],
+    [
+      "排队延迟",
+      "从请求到达服务器到开始处理的等待时间。它更直接地反映服务端积压，端到端延迟还会混入网络往返时间。"
+    ],
+    [
+      "需求推测",
+      "负载较轻时，先假设部分客户端仍可能有新工作，额外授予一些额度，让下一次突发少等一次控制消息。"
+    ],
+    [
+      "测量并调节",
+      "每个网络 RTT 比较实测延迟与目标。低于目标时给信用总量加一个固定增量；超过目标时按过载程度乘以缩减系数。"
+    ],
+    [
+      "捎带反馈",
+      "客户端把未满足的需求放入 RPC 请求，服务器尽量把新信用放入响应。没有合适响应可捎带时，也可单独发送信用消息。"
+    ],
+    [
+      "处理突发",
+      "额外信用可能同时被多个客户端用掉。若队列等待时间过长，主动队列管理会丢弃部分请求，避免积压继续扩大。"
+    ],
+    [
+      "信用池算例",
+      "假设当前有 100 份信用，每轮加 5 份。连续两轮低于目标就增至 110。若随后按 0.8 的系数缩减，就剩 88。数字用于演示加性增加和乘性减少的区别。"
+    ],
+    [
+      "和 eRPC 区分",
+      "eRPC 的会话信用约束未确认包数。Breakwater 依据服务端排队情况管理请求准入。前者关心传输，后者关心服务器能否及时处理。"
+    ]
+  ],
+  "check": [
+    "只靠服务端在队尾丢包，为什么吞吐可能越来越差？",
+    "接收、解析和拒绝本身占用 CPU。过载时无效工作会挤占真正处理请求的时间。"
+  ],
+  "page": 7,
+  "related": [
+    "06-s072",
+    "06-s077",
+    "06-s078",
+    "06-s082",
+    "06-s371",
+    "06-s372",
+    "06-s373"
+  ],
+  "questions": [
+    {
+      "id": "06-s071",
+      "topic": "06-k01",
+      "page": 2,
+      "stem": "Breakwater 主要处理什么问题？",
+      "options": [
+        "模型量化",
+        "数据分区倾斜",
+        "事务死锁",
+        "微秒级 RPC 过载"
+      ],
+      "answer": "D",
+      "why": "",
+      "evidence": [
+        "We present Breakwater, an ",
+        "overload control scheme",
+        " that can prevent overload in microsecond-scale services through a new, server-driven admission control scheme that issues credits based on server-side queueing delay."
+      ]
+    },
+    {
+      "id": "06-s072",
+      "topic": "06-k03",
+      "page": 7,
+      "stem": "服务端多久根据信号更新一次信用总量？",
+      "options": [
+        "每个网络 RTT",
+        "每天",
+        "每秒",
+        "每次连接结束"
+      ],
+      "answer": "A",
+      "why": "",
+      "evidence": [
+        "",
+        "Every network RTT",
+        ", Breakwater updates Ctotal based on the measured queuing delay (dm). If dm is less than dt, Breakwater increases Ctotal additively."
+      ]
+    },
+    {
+      "id": "06-s073",
+      "topic": "06-k01",
+      "page": 2,
+      "stem": "短 RPC 下频繁拒绝请求为何代价高？",
+      "options": [
+        "必须同步全部副本",
+        "需要写磁盘日志",
+        "必须重新编译服务",
+        "丢弃成本接近处理成本"
+      ],
+      "answer": "D",
+      "why": "",
+      "evidence": [
+        "In this paper, we consider the challenging case of microsecond-scale RPCs, where the ",
+        "cost of communicating",
+        " information and dropping a request is similar to the cost of processing a request."
+      ]
+    },
+    {
+      "id": "06-s074",
+      "topic": "06-k03",
+      "page": 2,
+      "stem": "谁主导准入控制？",
+      "options": [
+        "服务端",
+        "DNS 节点",
+        "交换机",
+        "客户端"
+      ],
+      "answer": "A",
+      "why": "",
+      "evidence": [
+        "We present Breakwater, an overload control scheme that can prevent overload in microsecond-scale services through a new, ",
+        "server-driven admission",
+        " control scheme that issues credits based on server-side queueing delay."
+      ]
+    },
+    {
+      "id": "06-s075",
+      "topic": "06-k02",
+      "page": 2,
+      "stem": "决定信用发放的主要信号是什么？",
+      "options": [
+        "历史文件大小",
+        "客户端缓存命中率",
+        "服务端排队延迟",
+        "链路跳数"
+      ],
+      "answer": "C",
+      "why": "",
+      "evidence": [
+        "We present Breakwater, an overload control scheme that can prevent overload in microsecond-scale services through a new, server-driven admission control scheme that issues credits based on ",
+        "server-side queueing delay",
+        "."
+      ]
+    },
+    {
+      "id": "06-s076",
+      "topic": "06-k04",
+      "page": 2,
+      "stem": "服务端未过载时如何利用空闲容量？",
+      "options": [
+        "推测需求并多发信用",
+        "关闭空闲连接",
+        "主动丢弃新请求",
+        "停止发放信用"
+      ],
+      "answer": "A",
+      "why": "",
+      "evidence": [
+        "It engages in ",
+        "demand speculation",
+        ", where it assumes clients have unmet demand and issues additional credits when the server is not overloaded. Moreover, it piggybacks client-side demand information in RPC requests and credits in RPC responses."
+      ]
+    },
+    {
+      "id": "06-s077",
+      "topic": "06-k03",
+      "page": 7,
+      "stem": "实测排队延迟低于目标时，信用总量如何调整？",
+      "options": [
+        "保持不变",
+        "清零",
+        "加性增加",
+        "乘性减少"
+      ],
+      "answer": "C",
+      "why": "",
+      "evidence": [
+        "If dm is less than dt, Breakwater ",
+        "increases Ctotal additively",
+        ". Ctotal ←Ctotal +A (1) Otherwise, it decreases Ctotal multiplicatively, proportional to the level of overload."
+      ]
+    },
+    {
+      "id": "06-s078",
+      "topic": "06-k03",
+      "page": 2,
+      "stem": "客户端需求信息通过什么传递？",
+      "options": [
+        "定期广播",
+        "独立控制连接",
+        "写入共享文件",
+        "捎带在请求中"
+      ],
+      "answer": "D",
+      "why": "",
+      "evidence": [
+        "Moreover, it ",
+        "piggybacks",
+        " client-side demand information in RPC requests and credits in RPC responses. To cope with the occasional bursts in load caused by demand speculation, Breakwater drops requests when overloaded using active queue management."
+      ]
+    },
+    {
+      "id": "06-s079",
+      "topic": "06-k03",
+      "page": 2,
+      "stem": "服务端信用如何低成本返回？",
+      "options": [
+        "写入分布式锁",
+        "捎带在响应中",
+        "独立 UDP 广播",
+        "发送心跳包"
+      ],
+      "answer": "B",
+      "why": "",
+      "evidence": [
+        "Moreover, it piggybacks client-side demand information in RPC requests and ",
+        "credits in RPC responses",
+        ". To cope with the occasional bursts in load caused by demand speculation, Breakwater drops requests when overloaded using active queue management."
+      ]
+    },
+    {
+      "id": "06-s080",
+      "topic": "06-k04",
+      "page": 2,
+      "stem": "需求推测可能引发什么副作用？",
+      "options": [
+        "持久化丢失",
+        "数据副本冲突",
+        "短时负载突发",
+        "时钟不同步"
+      ],
+      "answer": "C",
+      "why": "",
+      "evidence": [
+        "To cope with the occasional ",
+        "bursts in load",
+        " caused by demand speculation, Breakwater drops requests when overloaded using active queue management."
+      ]
+    },
+    {
+      "id": "06-s081",
+      "topic": "06-k05",
+      "page": 2,
+      "stem": "发生过载时用什么机制丢请求？",
+      "options": [
+        "一致性哈希",
+        "批量压缩",
+        "两阶段提交",
+        "主动队列管理"
+      ],
+      "answer": "D",
+      "why": "",
+      "evidence": [
+        "To cope with the occasional bursts in load caused by demand speculation, Breakwater drops requests when overloaded using ",
+        "active queue management",
+        "."
+      ]
+    },
+    {
+      "id": "06-s082",
+      "topic": "06-k03",
+      "page": 7,
+      "stem": "排队延迟超过目标时，信用总量如何调整？",
+      "options": [
+        "固定翻倍",
+        "直接清零",
+        "乘性减少",
+        "加性增加"
+      ],
+      "answer": "C",
+      "why": "",
+      "evidence": [
+        "Ctotal ←Ctotal +A (1) Otherwise, it ",
+        "decreases Ctotal multiplicatively",
+        ", proportional to the level of overload. Ctotal ←Ctotal ·max(1.0-β· dm -dt dt ,0.5) (2) Note that A controls the overcommitment and aggressiveness of the generation of credits."
+      ]
+    },
+    {
+      "id": "06-s083",
+      "topic": "06-k05",
+      "page": 2,
+      "stem": "需求骤增到容量 1.4 倍时，论文报告的收敛时间如何？",
+      "options": [
+        "不到 20 毫秒",
+        "超过 20 秒",
+        "约 200 毫秒",
+        "约 2 秒"
+      ],
+      "answer": "A",
+      "why": "",
+      "evidence": [
+        "When clients’ demand spikes unexpectedly to 1.4× capacity, Breakwater converges to stable performance in ",
+        "less than 20 ms",
+        " with no congestion collapse while DAGOR and SEDA take 500 ms and 1.58 s to recover from congestion collapse, respectively."
+      ]
+    },
+    {
+      "id": "06-s084",
+      "topic": "06-k03",
+      "page": 7,
+      "stem": "信用池中的 Cissued 表示什么？",
+      "options": [
+        "累计丢包数",
+        "当前已发给客户端的信用数",
+        "等待处理的字节数",
+        "客户端总数"
+      ],
+      "answer": "B",
+      "why": "",
+      "evidence": [
+        "The number of overcommitted credits per client (Coc) is based on the number of clients (nc), the total number of credits in the credit pool (Ctotal), and the total number of credits presently issued to clients (",
+        "Cissued",
+        ")."
+      ]
+    },
+    {
+      "id": "06-s371",
+      "topic": "06-k01",
+      "page": 2,
+      "stem": "一次前端请求等十个微服务全返回，哪项最可能决定完成时刻？",
+      "options": [
+        "第一个发出的请求",
+        "最慢响应",
+        "平均包长",
+        "最快响应"
+      ],
+      "answer": "B",
+      "why": "高扇出把慢请求的影响放大，最后完成的分支决定汇合时间。",
+      "evidence": [
+        " RPCs with Breakwater Inho Cho Ahmed Saeed Joshua Fried Seo Jin Park Mohammad Alizadeh Adam Belay MIT CSAIL Abstract Modern datacenter applications are composed of hundreds of microservices with ",
+        "high degrees of fanout",
+        "."
+      ]
+    },
+    {
+      "id": "06-s372",
+      "topic": "06-k03",
+      "page": 7,
+      "stem": "信用总量 80，每轮固定增量 4，连续三轮低于目标后为多少？",
+      "options": [
+        "92",
+        "96",
+        "84",
+        "320"
+      ],
+      "answer": "A",
+      "why": "加性增长每轮加 4，共加 12。",
+      "evidence": [
+        "If dm is less than dt, Breakwater ",
+        "increases Ctotal additively",
+        ". Ctotal ←Ctotal +A (1) Otherwise, it decreases Ctotal multiplicatively, proportional to the level of overload."
+      ]
+    },
+    {
+      "id": "06-s373",
+      "topic": "06-k03",
+      "page": 7,
+      "stem": "总信用为 100，按论文公式算出的保留比例为 0.2，应用下限保护后还剩多少信用？",
+      "options": [
+        "50",
+        "80",
+        "0",
+        "20"
+      ],
+      "answer": "A",
+      "why": "保留比例取 max(0.2, 0.5)＝0.5，故 100 × 0.5＝50。",
+      "evidence": [
+        "Ctotal ←Ctotal +A (1) Otherwise, it ",
+        "decreases Ctotal multiplicatively",
+        ", proportional to the level of overload. Ctotal ←Ctotal ·max(1.0-β· dm -dt dt ,0.5) (2) Note that A controls the overcommitment and aggressiveness of the generation of credits."
+      ]
+    },
+    {
+      "id": "06-s374",
+      "topic": "06-k03",
+      "page": 7,
+      "stem": "控制系统对队列积压敏感程度的参数是哪一个？",
+      "options": [
+        "包序号",
+        "Cissued",
+        "客户端数",
+        "β"
+      ],
+      "answer": "D",
+      "why": "β 影响过载时乘性减少的幅度。",
+      "evidence": [
+        "On the other hand, ",
+        "β controls",
+        " the sensitivity of Breakwater to queue build-up. We explain how we select A and β in the next section."
+      ]
+    },
+    {
+      "id": "06-s375",
+      "topic": "06-k03",
+      "page": 7,
+      "stem": "希望低延迟时更积极地增加信用，直接调大哪个参数？",
+      "options": [
+        "当前队列长度",
+        "平均包长",
+        "重传次数",
+        "A"
+      ],
+      "answer": "D",
+      "why": "A 是低于目标时每轮增加的额度。",
+      "evidence": [
+        "Ctotal ←Ctotal ·max(1.0-β· dm -dt dt ,0.5) (2) Note that ",
+        "A controls the overcommitment",
+        " and aggressiveness of the generation of credits. On the other hand, β controls the sensitivity of Breakwater to queue build-up."
+      ]
+    },
+    {
+      "id": "06-s376",
+      "topic": "06-k03",
+      "page": 7,
+      "stem": "Ctotal 最准确代表什么？",
+      "options": [
+        "已丢弃请求数",
+        "响应包大小",
+        "当前客户端数",
+        "全局信用池规模"
+      ],
+      "answer": "D",
+      "why": "它描述服务器愿意承担的总负载，与已发额度不同。",
+      "evidence": [
+        "A Breakwater server manages a ",
+        "global pool of credits",
+        " (Ctotal) that is then distributed to individual clients. Ctotal represents the load the server can handle while maintaining its SLO."
+      ]
+    },
+    {
+      "id": "06-s377",
+      "topic": "06-k03",
+      "page": 7,
+      "stem": "总量 120，已发 95，二者差额是多少？",
+      "options": [
+        "120",
+        "215",
+        "95",
+        "25"
+      ],
+      "answer": "D",
+      "why": "差额是总量减去已发量，不等于单个客户端必得额度。",
+      "evidence": [
+        "The number of overcommitted credits per client (Coc) is based on the number of clients (nc), the total number of credits in the credit pool (Ctotal), and the total number of credits presently issued to clients (",
+        "Cissued",
+        ")."
+      ]
+    },
+    {
+      "id": "06-s378",
+      "topic": "06-k04",
+      "page": 7,
+      "stem": "某客户端需求骤降且积攒过多未用信用，服务端可怎样做？",
+      "options": [
+        "永久保留原额度",
+        "关闭全局队列",
+        "撤回多余信用",
+        "复制旧响应"
+      ],
+      "answer": "C",
+      "why": "已发额度也能调整，防止空闲客户端长期占用。",
+      "evidence": [
+        "Coc = max(Ctotal -Cissued nc ,1) (4) The server makes sure that each client does not have unused credits more than its (latest) demand plus Coc by ",
+        "revoking already issued",
+        " credits if necessary."
+      ]
+    },
+    {
+      "id": "06-s379",
+      "topic": "06-k03",
+      "page": 7,
+      "stem": "没有适合捎带信用的响应时，论文仍允许什么？",
+      "options": [
+        "永久停止通信",
+        "单独发送信用消息",
+        "客户端无限自授信用",
+        "删除所有会话"
+      ],
+      "answer": "B",
+      "why": "捎带是减少开销的优先方式，不是唯一途径。",
+      "evidence": [
+        "",
+        "Explicit credit messages are",
+        " only generated when piggybacking is not possible (i.e., server has no messages bound for the client). When Ctotal decreases, the server does not issue additional credits to the clients, or if the clients have unused credits, the server sends negative credits to revoke the credits issued earlier."
+      ]
+    },
+    {
+      "id": "06-s380",
+      "topic": "06-k05",
+      "page": 8,
+      "stem": "接收线程发现排队延迟已超过 AQM 丢弃阈值，可能采取什么动作？",
+      "options": [
+        "增加报文副本",
+        "重做已完成请求",
+        "追加无限额度",
+        "在处理前丢弃请求"
+      ],
+      "answer": "D",
+      "why": "主动丢弃给推测引起的突发提供保护。",
+      "evidence": [
+        "After parsing a request, AQM is performed, dropping requests if the current queueing delay is greater than the ",
+        "AQM drop threshold",
+        ". If a request is not dropped, the receiver thread spawns a new thread for the request."
+      ]
+    },
+    {
+      "id": "06-s381",
+      "topic": "06-k03",
+      "page": 2,
+      "stem": "服务器想知道客户端还有多少待发工作，应重点读取什么？",
+      "options": [
+        "响应里的信用字段",
+        "网卡型号",
+        "请求携带的需求字段",
+        "副本版本号"
+      ],
+      "answer": "C",
+      "why": "需求从客户端流向服务器，信用方向相反。",
+      "evidence": [
+        "Moreover, it ",
+        "piggybacks",
+        " client-side demand information in RPC requests and credits in RPC responses. To cope with the occasional bursts in load caused by demand speculation, Breakwater drops requests when overloaded using active queue management."
+      ]
+    },
+    {
+      "id": "06-s382",
+      "topic": "06-k05",
+      "page": 2,
+      "stem": "服务容量每秒 50 万次，若突发需求达到容量的 1.4 倍，峰值每秒有多少次请求？",
+      "options": [
+        "20 万次",
+        "50 万次",
+        "140 万次",
+        "70 万次"
+      ],
+      "answer": "D",
+      "why": "1.4×50 万＝70 万，表示到达需求而非已完成吞吐。",
+      "evidence": [
+        "When clients’ demand spikes unexpectedly to ",
+        "1.4× capacity",
+        ", Breakwater converges to stable performance in less than 20 ms with no congestion collapse while DAGOR and SEDA take 500 ms and 1.58 s to recover from congestion collapse, respectively."
+      ]
+    },
+    {
+      "id": "06-s383",
+      "topic": "06-k02",
+      "page": 2,
+      "stem": "网络路径变长但服务器队列仍短，哪项信号最能区分网络慢与服务端积压？",
+      "options": [
+        "完整往返时间",
+        "总连接数",
+        "客户端地域",
+        "服务器本地等待时间"
+      ],
+      "answer": "D",
+      "why": "本地排队延迟聚焦服务端等待，不直接把传输耗时算进去。",
+      "evidence": [
+        "We present Breakwater, an overload control scheme that can prevent overload in microsecond-scale services through a new, server-driven admission control scheme that issues credits based on ",
+        "server-side queueing delay",
+        "."
+      ]
+    },
+    {
+      "id": "06-s384",
+      "topic": "06-k01",
+      "page": 2,
+      "stem": "为什么只在服务器收到请求后大量拒绝仍可能拖垮微秒级服务？",
+      "options": [
+        "拒绝会复制模型",
+        "拒绝必定触发选主",
+        "拒绝一定写磁盘",
+        "拒绝占用宝贵处理周期"
+      ],
+      "answer": "D",
+      "why": "短请求的正常服务成本很低，丢弃开销也可能与之相当。",
+      "evidence": [
+        "In this paper, we consider the challenging case of microsecond-scale RPCs, where the ",
+        "cost of communicating",
+        " information and dropping a request is similar to the cost of processing a request."
+      ]
+    }
+  ]
+}

@@ -48,6 +48,8 @@
 
 多版本使旧值仍可读取。若副本进度落后，读取仍可能等待，所以无读锁不等于任一副本都能立刻返回最新值。〔第 7–8 页〕
 
+**同学补充 · 例解**　安全时间也有边界。假设副本的安全时间是 80，读时间戳 80 已满足条件，读 85 则须等待或换副本。对比提交等待，TT.after(80) 要求当前时间区间的下界严格大于 80，等于 80 仍不够。〔第 7–8 页〕
+
 <!-- navigation -->
 
-[复习目录](../README.md) · [完整笔记](../review/03-Spanner.md) · [原文阅读](../markdown/03-Spanner.md) · [开始自测](../questions/03-Spanner.md)
+[复习目录](../README.md) · [完整笔记](../review/03-Spanner.md) · [原文阅读](../markdown/03-Spanner.md) · [开始自测](../questions/03-Spanner.md) · [入门与例题](../review/03-Spanner.md#primer) · [同学补充题](../review/03-Spanner.md#peer) · [术语表](./术语表.md)

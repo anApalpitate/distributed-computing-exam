@@ -1,0 +1,80 @@
+// Run in a clean, offline context. Never use a persistent browser profile.
+const assert = require('node:assert/strict');
+const {chromium} = require('playwright-core');
+const {pathToFileURL} = require('node:url');
+const path = require('node:path');
+const url = pathToFileURL(path.resolve(__dirname, '../index.html')).href;
+async function check(browser,phone){
+  const ctx=await browser.newContext({offline:true,hasTouch:phone,isMobile:phone,
+    viewport:phone?{width:320,height:720}:{width:1360,height:860}});
+  const p=await ctx.newPage(), errors=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  p.on('requestfailed',r=>errors.push(r.url()));
+  p.setDefaultTimeout(6500);
+  const go=key=>p.goto(url+'#'+key);
+  const click=s=>phone?p.locator(s).first().tap():p.locator(s).first().click();
+  const count=s=>p.locator(s).count();
+  const snap=name=>p.screenshot({path:path.resolve(__dirname,'../tmp/reader-qa/',name+(phone?'-mobile':'')+'.png')});
+  const fit=async()=>assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll(
+    '#paper,.primer,.primerBar,.primer .copy,.termEntry,.studyTabs,.searchBox,#options,.question,.actions,.examMenu'
+  )].filter(x=>x.clientWidth&&x.scrollWidth>x.clientWidth+1).map(x=>x.className||x.id)),[]);
+  await go('01');
+  await snap('first');
+  await click('[id="01-intro"] summary');
+  await fit();
+  await click('.primer [data-gloss="内存"]');
+  assert.match(await p.innerText('.termEntry[open]'),/工作存储区/);
+  await fit();
+  await snap('definition');
+  await click('#close');
+  await go('glossary');
+  await click('[data-show-more]');
+  await click('[data-show-more]');
+  assert.equal(await count('.termEntry'),100);
+  await click('[data-kind-search=primer]');
+  await p.fill('#searchTerms','平均各组均值');
+  await click('[data-hit="0"]');
+  assert.ok(await count('.primer details[open]'));
+  await go('01');
+  await click('[id="01-points"] summary');
+  await click('.selfCheck summary');
+  await fit();
+  await click('.primer [data-jump="01-s007"]');
+  assert.ok(await p.isVisible('[id="01-s007"] .choices'));
+  await click('[data-peer="01"]');
+  assert.equal(await count('.question'),28);
+  await click('[data-pick="01-s001"][value=C]');
+  await click('[data-check="01-s001"]');
+  assert.equal(await count('.right'),1);
+  await click('[data-favorite="01-s001"]');
+  await click('[data-note="01-s001"]');
+  await p.fill('textarea','补充题测试');
+  await p.keyboard.press('Control+Enter');
+  await go('favorites');
+  assert.equal(await count('.question'),1);
+  assert.ok(await p.isChecked('[data-pick="01-s001"][value=C]'));
+  await p.reload();
+  assert.equal(await count('[id="01-s001"] .noteDot:not([hidden])'),1);
+  for(const [key,n] of [['basic',300],['applied',300],['peer',600]]){
+    await go(key);
+    assert.equal(await count('.question'),n);
+    await fit();
+  }
+  await go('exam');
+  await fit();
+  await click('[data-start=peer]');
+  const ids=await p.evaluate(()=>JSON.parse(localStorage.getItem('distributed-computing.exam.reader.v1.sheet.v1')).ids);
+  assert.equal(new Set(ids).size,44);
+  for(let i=1;i<=22;i++) assert.equal(ids.filter(x=>x.startsWith(String(i).padStart(2,'0')+'-s')).length,2);
+  assert.ok(await p.isVisible('.sourceContext'));
+  await fit();
+  await snap('peer-sheet');
+  assert.deepEqual(errors,[]);
+  await ctx.close();
+  console.log(phone?'Touch':'Desktop','glossary, lessons, topic links, filters, progress and peer set passed');
+}
+(async()=>{
+  const browser=await chromium.launch({channel:'chrome'});
+  try{ for(const phone of [false,true]) await check(browser,phone); }
+  finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

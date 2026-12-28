@@ -48,6 +48,8 @@ Bigtable 按行键的字典序存放数据。把 `news.example.com` 和 `shop.ex
 
 回到网页例子，若新版还在 memtable 中，只查旧 SSTable 就会漏读。日志主要用于恢复，正常读取靠合并视图。〔第 3–4 页，§4；第 6 页，图 5、§5.3–5.4〕
 
+**同学补充 · 例解**　Bloom 过滤器能帮你跳过哪些文件？查某个行列组合时，若过滤器判定它不在某个 SSTable 中，就能跳过该文件。若只说“可能存在”，还要继续查记录。它减少了无效读盘，无法替代版本查找。〔第 7 页〕
+
 <!-- navigation -->
 
-[复习目录](../README.md) · [完整笔记](../review/02-Bigtable.md) · [原文阅读](../markdown/02-Bigtable.md) · [开始自测](../questions/02-Bigtable.md)
+[复习目录](../README.md) · [完整笔记](../review/02-Bigtable.md) · [原文阅读](../markdown/02-Bigtable.md) · [开始自测](../questions/02-Bigtable.md) · [入门与例题](../review/02-Bigtable.md#primer) · [同学补充题](../review/02-Bigtable.md#peer) · [术语表](./术语表.md)

@@ -1,5 +1,5 @@
 'use strict';
-const {chapters, images} = JSON.parse(document.getElementById('library').textContent);
+const {chapters, images, glossary} = JSON.parse(document.getElementById('library').textContent);
 const $ = id => document.getElementById(id);
 const all = (selector, root=document) => [...root.querySelectorAll(selector)];
 const icon = name => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
@@ -26,7 +26,7 @@ const defaults = Object.fromEntries(Object.keys(types).map(k => [k,
   ['recap','core','explain','map','prompt'].includes(k) ? 'open' : 'fold']));
 const states = {all:'全部', todo:'未掌握', done:'已掌握'};
 const outcomes = {all:'不限',wrong:'上次答错',right:'上次答对',unseen:'未核对'};
-const sources = {all:'全部题目', mock:'模拟单选', class:'课堂单选', rpc:'RPC 简答', extra:'补充辨析'};
+const sources = {all:'全部题目', mock:'模拟单选', peer:'同学补充', basic:'补充 · 基础', applied:'补充 · 应用', class:'课堂单选', rpc:'RPC 简答', extra:'补充辨析'};
 const groups = [...new Set(chapters.map(c=>c.group))];
 const inGroup = group=>chapters.filter(c=>c.group===group).map(c=>c.id);
 const owner=new Map(chapters.flatMap(c=>noteItems(c).map(item=>[item.id,c.id])));
@@ -37,7 +37,7 @@ const routes = new Map([
   ['practice',{ids:keys,drill:true}],
   ['favorites',{ids:keys,drill:true,collection:'saved'}],
   ...groups.map((name,i)=>['group-'+(i+1),{ids:inGroup(name)}]),
-  ...['all','mock','class','extra'].map(source=>[source,{ids:keys,source,drill:source!=='all'}])
+  ...['all','mock','peer','basic','applied','class','extra'].map(source=>[source,{ids:keys,source,drill:source!=='all'}])
 ]);
 // Persist only the selected letters. Verification and individual folds last for this view.
 const checked=new Set();
@@ -69,7 +69,9 @@ function options(){ return {...defaults, ...state.prefs[preferenceKey()],
 function filtered(){ return state.source !== 'all' || state.status !== 'all' || state.collection==='saved' || state.outcome!=='all'; }
 function clearFilters(){ state.status=state.source=state.collection=state.outcome='all'; }
 function inPool(q){
-  return (state.collection!=='saved' || favorites.has(q.id)) && (state.source==='all' || state.source===q.source)
+  const part=q.source==='peer'?(Number(q.id.slice(-3))<=300?'basic':'applied'):'';
+  return (state.collection!=='saved' || favorites.has(q.id))
+    && (state.source==='all' || state.source===q.source || state.source===part)
     && (state.outcome==='all' || examRoom.outcome(q)===state.outcome);
 }
 function matches(q){
@@ -163,6 +165,7 @@ function lessonStart(c){
     <button data-recite="${c.id}">${icon('bulb')}闭卷复述</button>
     <button data-drill="${c.id}">${icon('file')}只看练习</button>
     </div>
+    ${studyDesk.primer(c)}
     <div class="scenario"><small>贯穿案例 · 示例数据用于演示</small><h2>${esc(c.caseTitle)}</h2><p>${esc(c.case)}</p></div>
     ${fragment(c.id+'-flow',icon('map')+'图解 · 跟踪数据流','map',
       walkthrough(c)+`<details class="quickFlow"><summary>按知识点速览 ${icon('down')}</summary><div class="flow">${c.topics.map(flowRow).join('')}</div></details>`)}`;
@@ -797,6 +800,16 @@ paper.addEventListener('click',e=>{
   if(btn.closest('.walk')) return;
   if(btn.hasAttribute('data-quiz-range')) examRoom.practiceVisible();
   else if(btn.hasAttribute('data-rpc-practice')) examRoom.rpc();
+  else if(btn.hasAttribute('data-gloss')) studyDesk.open('glossary',btn.dataset.gloss);
+  else if(btn.dataset.peer){
+    remember();
+    state.ids=[btn.dataset.peer];
+    state.drill=true;
+    clearFilters();
+    state.source='peer';
+    draw();
+    remember();
+  }
   else if(btn.dataset.cross) studyDesk.open('compare',btn.dataset.cross);
   else if(btn.dataset.trace) traceTopic(btn.dataset.trace);
   else if(btn.dataset.recite) recite(btn.dataset.recite);

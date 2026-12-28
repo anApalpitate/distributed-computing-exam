@@ -122,6 +122,7 @@ const examRoom=(()=>{
         <b>开始模拟 ${icon('arrow')}</b></button>`:''}
       <div class="examMenu">
       ${entry('quick','随机 10 题','跨专题，优先练未核对的题',mocks.length,'flash')}
+      ${rpcQ?entry('peer','同学补充卷 · 44 题','每篇随机抽 2 题，覆盖全部 22 篇',1,'book'):''}
       ${entry('range','当前范围',`沿用当前篇目和筛选 · ${list.length} 道单选`,list.length,'layers')}
       ${entry('wrong','错题重练',`上次答错 · ${mistakes.length} 道单选`,mistakes.length,'repeat')}
       ${entry('saved','收藏重练',`全课收藏 · ${fav.length} 道单选`,fav.length,'bookmark')}
@@ -151,6 +152,11 @@ const examRoom=(()=>{
   function choose(type){
     if(type==='full') askStart([...sample(22),rpcQ],'期末模拟卷');
     else if(type==='quick') askStart(sample(10),'随机练习');
+    else if(type==='peer'){
+      const pairs=chapters.filter(c=>c.file).flatMap(c=>
+        shuffled(questions(c).filter(q=>q.source==='peer')).slice(0,2));
+      fromGroup(pairs,'同学补充卷');
+    }
     else if(type==='range') practiceVisible();
     else if(type==='wrong') fromGroup(wrong(),'错题重练');
     else if(type==='saved') fromGroup(bookmarked(),'收藏重练');
@@ -231,7 +237,7 @@ const examRoom=(()=>{
     if(!draft) return home();
     pending=null;
     const {ids,index}=draft, id=ids[index], q=byId.get(id);
-    const needContext=q.source==='mock'&&/论文|原文|文中|图 \d|两款设备|该超节点|提交等待|排队持续|总信用|同一任务的|TF32/.test(q.name);
+    const needContext=q.source==='peer'||q.source==='mock'&&/论文|原文|文中|图 \d|两款设备|该超节点|提交等待|排队持续|总信用|同一任务的|TF32/.test(q.name);
     const subject=needContext?`<span class="sourceContext">题设来自 ${esc(chapterOf(q).name)}</span>`:'';
     const choiceHtml=q.choices?`<div class="choices examChoices" role="radiogroup" aria-label="第 ${index+1} 题">
       ${Object.entries(q.choices).map(([key,text])=>`<label><input type="radio" name="sheetPick" value="${key}" ${draft.picks[id]===key?'checked':''}>

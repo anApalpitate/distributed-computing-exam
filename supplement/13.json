@@ -1,0 +1,616 @@
+{
+  "file": "13-RAG.md",
+  "overview": "检索器从外部索引找到相关段落，生成器结合输入和段落生成输出。重点比较按序列和按 token 边缘化的区别。",
+  "title": "把生成模型放进一场开卷考试",
+  "path": "预先给段落建索引 → 给问题编码并检索 → 分别参考候选生成 → 按证据权重综合答案",
+  "tutorial": [
+    [
+      "为什么参数里有知识仍会答错",
+      "生成模型通过训练学会“这段话后面容易接什么”。它并没有天然保存一张可逐条查找并自动更新的事实表。若人物职位发生变化，模型可能仍流畅地给出旧答案。RAG 给模型配一份随时可查的资料库，让它回答前先找材料。文章把写在模型权重中的记忆称为参数化记忆，把外部存储的材料称为非参数化记忆。"
+    ],
+    [
+      "先把图书馆建好",
+      "将维基百科文章切成约一百个词一段，用文档编码器把每段变成固定长度的一排数字。编码器是一个读文本、输出数字特征的模型。把所有段落和对应向量存起来，再建一个方便快速查找的结构，叫索引。这是预先准备的工作，一般不用每次提问都把整座图书馆重读一遍。"
+    ],
+    [
+      "查询时会发生什么",
+      "输入“写《神曲》的人是谁”，问题编码器生成另一个向量。用它和文档向量做内积，分数越高，系统认为材料越相关。top-K 是取分数靠前的 K 段。DPR 负责把问题和文档放到可以比较的表示空间里，FAISS 帮忙快速找近邻，BART 负责看问题与材料后组织回答。三个名字对应不同工作。"
+    ],
+    [
+      "候选为什么叫隐变量",
+      "训练时也许只给了问题和标准答案，没有标明必须引用哪一段。哪份文档最有帮助就成了未知因素，论文用 z 表示它。模型可以先保留几种可能，再把每种可能的贡献按权重相加。这个计算叫边缘化。检索器给的是材料的相关程度，生成器给的是参考这段材料后输出某个答案的可能性，两者作用不同。"
+    ],
+    [
+      "两种算法差在先乘还是先加",
+      "写一个两词答案。按序列的方法先固定文档甲，将两个位置的条件概率相乘得到整句概率；文档乙也这样算，最后再把两份结果按检索权重相加。按词元的方法则先在第一个位置综合甲乙的预测，再在第二个位置综合甲乙的预测，最后把两个位置的结果连乘。后者允许不同位置更多地依赖不同材料。"
+    ],
+    [
+      "遇到错误怎样定位",
+      "第一步看候选里有没有正确证据；没有时要查资料库是否过旧、切段是否破坏上下文、问题与文档是否匹配。第二步看材料虽然存在，生成器有没有忽略它或张冠李戴。第三步检查材料本身是否可信。更新索引能换掉外部知识，不能自动消除所有生成错误。论文用不同年份的维基快照检验这一点。"
+    ]
+  ],
+  "ask": "模型记不住或记错事实时，怎样引入外部知识？",
+  "lead": "只依靠生成模型参数，更新一条事实往往很麻烦。RAG 让模型先找相关段落，再结合问题生成答案。论文真正值得掌握的是怎样把多份候选证据的不确定性传给生成器。",
+  "points": [
+    [
+      "参数化记忆",
+      "预训练生成模型 BART 的参数保存语言模式和一部分知识。它根据输入、候选文档以及之前生成的词，预测下一个 token。"
+    ],
+    [
+      "非参数化记忆",
+      "维基百科被切成互不重叠的百词段落，经文档编码器转为稠密向量，构成可替换的外部索引。"
+    ],
+    [
+      "隐变量 z",
+      "系统事先不一定知道哪个段落支持答案。检索器给候选段落分配权重，生成器分别预测，最后对不同证据下的结果加权求和。"
+    ],
+    [
+      "检索候选",
+      "DPR 把问题编码成向量，通过最大内积搜索选出 top-K 文档。论文微调查询编码器和 BART，固定文档编码器与索引，避免每次更新都重建索引。"
+    ],
+    [
+      "RAG-Sequence",
+      "对每个候选文档分别计算整串答案的概率，再按检索权重求和。每条概率路径假设一份文档负责整段输出。"
+    ],
+    [
+      "RAG-Token",
+      "每生成一个位置就对候选文档下的预测做加权求和，再把各位置概率连乘。不同位置可依赖不同证据，原论文不要求每个 token 都重新搜索整个索引。"
+    ],
+    [
+      "看求和放在哪里",
+      "假设两文档权重各一半，对连续两个目标词的条件概率分别是 [0.9,0.1] 和 [0.1,0.9]。按序列算得 0.5×0.09＋0.5×0.09＝0.09。按词算得 0.5×0.5＝0.25，因为两个位置能分别利用各自较强的证据。"
+    ],
+    [
+      "检索不保证正确",
+      "可能没有召回关键段落，也可能生成器没有忠实使用它。排查错误时先检查候选证据，再看生成答案是否符合证据。"
+    ]
+  ],
+  "check": [
+    "RAG-Sequence 是否只检索一篇文章？",
+    "它同样可以取回多篇候选。区别在于每个候选对整条输出序列计算一次联合概率，然后再合并。"
+  ],
+  "page": 3,
+  "related": [
+    "13-s171",
+    "13-s174",
+    "13-s176",
+    "13-s177",
+    "13-s469",
+    "13-s470",
+    "13-s471"
+  ],
+  "questions": [
+    {
+      "id": "13-s169",
+      "topic": "13-k01",
+      "page": 1,
+      "stem": "RAG 结合了哪两种记忆？",
+      "options": [
+        "行存与列存",
+        "参数化与非参数化",
+        "短期寄存器与指令缓存",
+        "训练梯度与动量"
+      ],
+      "answer": "B",
+      "why": "",
+      "evidence": [
+        "We explore a general-purpose fine-tuning recipe for retrieval-augmented generation (RAG) — models which combine pre-trained ",
+        "parametric and non-parametric",
+        " memory for language generation."
+      ]
+    },
+    {
+      "id": "13-s170",
+      "topic": "13-k01",
+      "page": 1,
+      "stem": "论文的参数化记忆是什么？",
+      "options": [
+        "文档向量索引",
+        "倒排表",
+        "预训练序列到序列模型",
+        "知识图谱"
+      ],
+      "answer": "C",
+      "why": "",
+      "evidence": [
+        "We introduce RAG models where the ",
+        "parametric memory is a pre-trained",
+        " seq2seq model and the non-parametric memory is a dense vector index of Wikipedia, accessed with a pre-trained neural retriever."
+      ]
+    },
+    {
+      "id": "13-s171",
+      "topic": "13-k01",
+      "page": 1,
+      "stem": "非参数化记忆是什么？",
+      "options": [
+        "位置向量",
+        "维基百科稠密向量索引",
+        "生成器权重",
+        "查询编码器权重"
+      ],
+      "answer": "B",
+      "why": "",
+      "evidence": [
+        "We introduce RAG models where the parametric memory is a pre-trained seq2seq model and the non-parametric memory is a ",
+        "dense vector index",
+        " of Wikipedia, accessed with a pre-trained neural retriever."
+      ]
+    },
+    {
+      "id": "13-s172",
+      "topic": "13-k02",
+      "page": 2,
+      "stem": "RAG 使用哪种检索器？",
+      "options": [
+        "朴素贝叶斯",
+        "PageRank",
+        "K-means",
+        "DPR"
+      ],
+      "answer": "D",
+      "why": "",
+      "evidence": [
+        "The retriever (",
+        "Dense Passage Retriever",
+        " [26], henceforth DPR) provides latent documents conditioned on the input, and the seq2seq model (BART [32]) then conditions on these latent documents together with the input to generate the output."
+      ]
+    },
+    {
+      "id": "13-s173",
+      "topic": "13-k01",
+      "page": 2,
+      "stem": "论文的生成器基于哪个模型？",
+      "options": [
+        "Word2Vec",
+        "BERT 分类头",
+        "BART",
+        "ResNet"
+      ],
+      "answer": "C",
+      "why": "",
+      "evidence": [
+        "The retriever (Dense Passage Retriever [26], henceforth DPR) provides latent documents conditioned on the input, and the ",
+        "seq2seq model (BART",
+        " [32]) then conditions on these latent documents together with the input to generate the output."
+      ]
+    },
+    {
+      "id": "13-s174",
+      "topic": "13-k02",
+      "page": 2,
+      "stem": "选择 top-K 文档用什么搜索？",
+      "options": [
+        "精确字符串搜索",
+        "最大内积搜索",
+        "编辑距离排序",
+        "最短路径搜索"
+      ],
+      "answer": "B",
+      "why": "",
+      "evidence": [
+        "For query x, we use ",
+        "Maximum Inner Product",
+        " Search (MIPS) to find the top-K documents zi. For final prediction y, we treat z as a latent variable and marginalize over seq2seq predictions given different documents."
+      ]
+    },
+    {
+      "id": "13-s175",
+      "topic": "13-k04",
+      "page": 2,
+      "stem": "预测时将检索文档 z 当作什么？",
+      "options": [
+        "需要边缘化的隐变量",
+        "训练步数",
+        "固定输出标签",
+        "损失函数系数"
+      ],
+      "answer": "A",
+      "why": "",
+      "evidence": [
+        "For final prediction y, we treat z as a ",
+        "latent variable",
+        " and marginalize over seq2seq predictions given different documents. but have only explored open-domain extractive question answering."
+      ]
+    },
+    {
+      "id": "13-s176",
+      "topic": "13-k03",
+      "page": 2,
+      "stem": "RAG-Sequence 对一条候选序列采用什么文档假设？",
+      "options": [
+        "每层只能用不同文档",
+        "同一文档解释全部 token",
+        "只检索最后一个词",
+        "完全忽略文档"
+      ],
+      "answer": "B",
+      "why": "",
+      "evidence": [
+        "We marginalize the latent documents with a top-K approximation, either on a per-output basis (assuming the ",
+        "same document is responsible",
+        " for all tokens) or a per-token basis (where different documents are responsible for different tokens)."
+      ]
+    },
+    {
+      "id": "13-s177",
+      "topic": "13-k03",
+      "page": 1,
+      "stem": "RAG-Token 的特点是什么？",
+      "options": [
+        "每条文档只生成一个词",
+        "禁止对文档边缘化",
+        "不同 token 可依据不同段落",
+        "全部输出强制共享一篇文档"
+      ],
+      "answer": "C",
+      "why": "",
+      "evidence": [
+        "We compare two RAG formulations, one which conditions on the same retrieved passages across the whole generated sequence, and another which can use ",
+        "different passages per token",
+        "."
+      ]
+    },
+    {
+      "id": "13-s178",
+      "topic": "13-k02",
+      "page": 4,
+      "stem": "维基百科语料如何切分？",
+      "options": [
+        "固定十句重叠块",
+        "每篇文章一个块",
+        "按单个字符",
+        "互不重叠的百词块"
+      ],
+      "answer": "D",
+      "why": "",
+      "evidence": [
+        "Each Wikipedia article is split into ",
+        "disjoint 100-word",
+        " chunks, to make a total of 21M documents. We use the document encoder to compute an embedding for each document, and build a single MIPS index using FAISS [23] with a Hierarchical Navigable Small World approximation for fast retrieval [37]."
+      ]
+    },
+    {
+      "id": "13-s179",
+      "topic": "13-k02",
+      "page": 4,
+      "stem": "切分后文档数约多少？",
+      "options": [
+        "2.1 亿",
+        "210 万",
+        "21 万",
+        "2100 万"
+      ],
+      "answer": "D",
+      "why": "",
+      "evidence": [
+        "Each Wikipedia article is split into disjoint 100-word chunks, to make a total of ",
+        "21M documents",
+        ". We use the document encoder to compute an embedding for each document, and build a single MIPS index using FAISS [23] with a Hierarchical Navigable Small World approximation for fast retrieval [37]."
+      ]
+    },
+    {
+      "id": "13-s180",
+      "topic": "13-k02",
+      "page": 4,
+      "stem": "论文使用哪个时间的维基百科快照？",
+      "options": [
+        "2022 年 12 月",
+        "2016 年 1 月",
+        "2018 年 12 月",
+        "2020 年 6 月"
+      ],
+      "answer": "C",
+      "why": "",
+      "evidence": [
+        "[26], we use the ",
+        "December 2018",
+        " dump. Each Wikipedia article is split into disjoint 100-word chunks, to make a total of 21M documents."
+      ]
+    },
+    {
+      "id": "13-s181",
+      "topic": "13-k04",
+      "page": 4,
+      "stem": "微调中保持什么不变？",
+      "options": [
+        "查询编码器和生成器",
+        "只有查询编码器",
+        "文档编码器和索引",
+        "全部模型权重"
+      ],
+      "answer": "C",
+      "why": "",
+      "evidence": [
+        "We do not find this step necessary for strong performance, and keep the ",
+        "document encoder (and index) fixed",
+        ", only fine-tuning the query encoder BERTq and the BART generator."
+      ]
+    },
+    {
+      "id": "13-s182",
+      "topic": "13-k04",
+      "page": 4,
+      "stem": "微调实际更新哪些模块？",
+      "options": [
+        "查询编码器和 BART",
+        "仅文档编码器",
+        "仅文档索引",
+        "文档编码器和查询编码器"
+      ],
+      "answer": "A",
+      "why": "",
+      "evidence": [
+        "We do not find this step necessary for strong performance, and keep the document encoder (and index) fixed, ",
+        "only fine-tuning",
+        " the query encoder BERTq and the BART generator."
+      ]
+    },
+    {
+      "id": "13-s469",
+      "topic": "13-k02",
+      "page": 4,
+      "stem": "论文用什么工具构建向量检索索引？",
+      "options": [
+        "FAISS",
+        "Spark",
+        "Chubby",
+        "HDFS"
+      ],
+      "answer": "A",
+      "why": "FAISS 用于向量相似性检索，不负责语言生成。",
+      "evidence": [
+        "We use the document encoder to compute an embedding for each document, and build a single MIPS index using ",
+        "FAISS",
+        " [23] with a Hierarchical Navigable Small World approximation for fast retrieval [37]."
+      ]
+    },
+    {
+      "id": "13-s470",
+      "topic": "13-k02",
+      "page": 4,
+      "stem": "文中加快向量检索所采用的近似结构是什么？",
+      "options": [
+        "分层可导航小世界图",
+        "循环队列",
+        "事务日志",
+        "倒排词频表"
+      ],
+      "answer": "A",
+      "why": "图结构帮助快速找到近似高相似度的向量。",
+      "evidence": [
+        "We use the document encoder to compute an embedding for each document, and build a single MIPS index using FAISS [23] with a ",
+        "Hierarchical Navigable Small World",
+        " approximation for fast retrieval [37]."
+      ]
+    },
+    {
+      "id": "13-s471",
+      "topic": "13-k01",
+      "page": 7,
+      "stem": "外部事实变化后，论文演示哪种无需重训全部参数的更新方法？",
+      "options": [
+        "替换文档索引",
+        "增大解码温度",
+        "删除查询向量",
+        "改变输出长度"
+      ],
+      "answer": "A",
+      "why": "知识的一部分保存在外部文档中，因此能通过换索引更新。",
+      "evidence": [
+        "",
+        "Index hot-swapping",
+        " An advantage of non-parametric memory models like RAG is that knowledge can be easily updated at test time. Parametric-only models like T5 or BART need further training to update their behavior as the world changes."
+      ]
+    },
+    {
+      "id": "13-s472",
+      "topic": "13-k01",
+      "page": 7,
+      "stem": "热替换实验比较 2018 年索引与哪一年的旧索引？",
+      "options": [
+        "2015",
+        "2016",
+        "2019",
+        "2017"
+      ],
+      "answer": "B",
+      "why": "论文借不同时期的知识库考察答案能否随事实变化。",
+      "evidence": [
+        "To demonstrate, we build an index using the DrQA [5] Wikipedia dump from ",
+        "December 2016 and compare",
+        " outputs from RAG using this index to the newer index from our main results (December 2018)."
+      ]
+    },
+    {
+      "id": "13-s473",
+      "topic": "13-k05",
+      "page": 2,
+      "stem": "论文中 FEVER 用于哪种任务？",
+      "options": [
+        "情感分类",
+        "词性标注",
+        "事实核验",
+        "机器翻译"
+      ],
+      "answer": "C",
+      "why": "核验任务根据证据判断陈述是否成立。",
+      "evidence": [
+        "For ",
+        "FEVER",
+        " [56] fact verification, we achieve results within 4.3% of state-of-the-art pipeline models which use strong retrieval supervision."
+      ]
+    },
+    {
+      "id": "13-s474",
+      "topic": "13-k05",
+      "page": 2,
+      "stem": "论文中 Jeopardy 示例的输出属于什么？",
+      "options": [
+        "生成问题",
+        "排序文档标题",
+        "语言识别",
+        "实体分词"
+      ],
+      "answer": "A",
+      "why": "系统以给定答案为线索生成问题。",
+      "evidence": [
+        "(y) Question Answering: Answer Generation Retriever pη (Non-Parametric) z4 z3 z2 z1 d(z) ",
+        "Jeopardy Question Generation",
+        ": Answer Query Figure 1: Overview of our approach."
+      ]
+    },
+    {
+      "id": "13-s475",
+      "topic": "13-k02",
+      "page": 2,
+      "stem": "查询向量为 [1,2]，下列文档向量哪个内积最高？",
+      "options": [
+        "[1,2]",
+        "[4,0]",
+        "[0,3]",
+        "[2,3]"
+      ],
+      "answer": "D",
+      "why": "按 A 至 D 的顺序，内积为 5、4、6、8。最大值来自 [2,3]，因为 1×2＋2×3＝8。",
+      "evidence": [
+        "For query x, we use ",
+        "Maximum Inner Product",
+        " Search (MIPS) to find the top-K documents zi. For final prediction y, we treat z as a latent variable and marginalize over seq2seq predictions given different documents."
+      ]
+    },
+    {
+      "id": "13-s476",
+      "topic": "13-k03",
+      "page": 2,
+      "stem": "两份文档权重 0.6、0.4，对同一答案的概率是 0.5、0.25，边缘化后是多少？",
+      "options": [
+        "0.3",
+        "0.125",
+        "0.75",
+        "0.4"
+      ],
+      "answer": "D",
+      "why": "0.6×0.5＋0.4×0.25＝0.4。",
+      "evidence": [
+        "For final prediction y, we treat z as a ",
+        "latent variable",
+        " and marginalize over seq2seq predictions given different documents. but have only explored open-domain extractive question answering."
+      ]
+    },
+    {
+      "id": "13-s477",
+      "topic": "13-k03",
+      "page": 3,
+      "stem": "同一句中两个位置需要依靠不同证据，哪种方式更直接？",
+      "options": [
+        "强制固定单文档",
+        "逐词元边缘化",
+        "移除检索器",
+        "只用第一段"
+      ],
+      "answer": "B",
+      "why": "每个输出位置可以从不同文档获得更大贡献。",
+      "evidence": [
+        "Concretely, the top K documents are retrieved using the retriever, and the generator produces the output sequence probability for each document, which are then marginalized, pRAG-Sequence(y|x) ≈ X z∈top-k(p(·|x)) pη(z|x)pθ(y|x, z) = X z∈top-k(p(·|x)) pη(z|x) N Y i pθ(yi|x, z, y1:i-1) ",
+        "RAG-Token Model In",
+        " the RAG-Token model we can draw a different latent document for each target token and marginalize accordingly."
+      ]
+    },
+    {
+      "id": "13-s478",
+      "topic": "13-k03",
+      "page": 2,
+      "stem": "按序列边缘化时，针对同一文档的多个条件词概率先做什么？",
+      "options": [
+        "对词数取余",
+        "按文档长度排序",
+        "连乘为序列概率",
+        "取最大词概率"
+      ],
+      "answer": "C",
+      "why": "先得到整条序列在该文档下的概率，再按检索权重求和。",
+      "evidence": [
+        "We marginalize the latent documents with a top-K approximation, either on a per-output basis (assuming the ",
+        "same document is responsible",
+        " for all tokens) or a per-token basis (where different documents are responsible for different tokens)."
+      ]
+    },
+    {
+      "id": "13-s479",
+      "topic": "13-k02",
+      "page": 4,
+      "stem": "一篇正好有 900 个词的文章按论文方式切分，可得多少块？",
+      "options": [
+        "100",
+        "90",
+        "900",
+        "9"
+      ],
+      "answer": "D",
+      "why": "每 100 个词独立成段，不重叠。",
+      "evidence": [
+        "Each Wikipedia article is split into ",
+        "disjoint 100-word",
+        " chunks, to make a total of 21M documents. We use the document encoder to compute an embedding for each document, and build a single MIPS index using FAISS [23] with a Hierarchical Navigable Small World approximation for fast retrieval [37]."
+      ]
+    },
+    {
+      "id": "13-s480",
+      "topic": "13-k04",
+      "page": 4,
+      "stem": "为什么保持文档编码器不变有助于降低训练成本？",
+      "options": [
+        "无需训练生成器",
+        "无需编码问题",
+        "不用随每次更新重建整库向量",
+        "无需查索引"
+      ],
+      "answer": "C",
+      "why": "文档表示固定后，原先计算的索引仍可使用。",
+      "evidence": [
+        "We do not find this step necessary for strong performance, and keep the ",
+        "document encoder (and index) fixed",
+        ", only fine-tuning the query encoder BERTq and the BART generator."
+      ]
+    },
+    {
+      "id": "13-s481",
+      "topic": "13-k04",
+      "page": 4,
+      "stem": "只更新查询编码器时，直接改变的是哪种表示？",
+      "options": [
+        "原始维基文本",
+        "全部已存文档向量",
+        "输入问题的向量",
+        "词表的大小"
+      ],
+      "answer": "C",
+      "why": "问题和文档由不同的编码器得到向量。",
+      "evidence": [
+        "We do not find this step necessary for strong performance, and keep the document encoder (and index) fixed, ",
+        "only fine-tuning",
+        " the query encoder BERTq and the BART generator."
+      ]
+    },
+    {
+      "id": "13-s482",
+      "topic": "13-k05",
+      "page": 1,
+      "stem": "若相关段落未进入候选集合，哪一步最值得优先排查？",
+      "options": [
+        "检索召回",
+        "生成标点格式",
+        "服务器时区",
+        "输出字体"
+      ],
+      "answer": "A",
+      "why": "生成器只能直接参考检索到的证据，先查候选是否包含答案。",
+      "evidence": [
+        "We introduce RAG models where the parametric memory is a pre-trained seq2seq model and the non-parametric memory is a ",
+        "dense vector index",
+        " of Wikipedia, accessed with a pre-trained neural retriever."
+      ]
+    }
+  ]
+}

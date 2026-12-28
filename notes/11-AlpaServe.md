@@ -38,6 +38,8 @@
 
 假设目标是 100 毫秒以内完成，两个方案都能完成一百个请求，但一个有九十个达标，另一个只有六十个。即使它们的平均延迟相近，用户体验也可能明显不同。论文关注 SLO 达标率，并测试突发性、请求率和流量变化的影响。比较方案前应先固定服务目标和资源预算。〔第 10–14 页〕
 
+**同学补充 · 例解**　两次测试的请求数不同时，先算比例。甲在 90 个请求中按时完成 81 个，乙在 200 个中按时完成 174 个。乙达标的请求更多，但甲的达标率为 90%，高于乙的 87%。〔第 3 页〕
+
 <!-- navigation -->
 
-[复习目录](../README.md) · [完整笔记](../review/11-AlpaServe.md) · [原文阅读](../markdown/11-AlpaServe.md) · [开始自测](../questions/11-AlpaServe.md)
+[复习目录](../README.md) · [完整笔记](../review/11-AlpaServe.md) · [原文阅读](../markdown/11-AlpaServe.md) · [开始自测](../questions/11-AlpaServe.md) · [入门与例题](../review/11-AlpaServe.md#primer) · [同学补充题](../review/11-AlpaServe.md#peer) · [术语表](./术语表.md)

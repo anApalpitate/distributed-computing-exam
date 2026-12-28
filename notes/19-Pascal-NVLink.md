@@ -38,6 +38,8 @@ CPU 和 GPU 共享易于使用的指针表示后，程序员不必为每一次�
 
 多张 GPU 协同计算时，一张卡要访问另一张卡的部分数据，设备间传输可能比本地计算更慢。NVLink 提供高带宽互联，并支持内存读写语义。系统怎样连接 GPU、是否有支持该接口的 CPU，会影响可用路径。复习时先区分通信端点，再判断带宽口径，不能直接套用 A100 的链路数量。〔第 7–9 页〕
 
+**同学补充 · 例解**　先辨方向，再乘链路数。论文中 GP100 的单条 NVLink 峰值为双向合计 40 GB/s，四条合计 160 GB/s。如果只看一个方向，而且两端仅由两条链路直连，理论上限为 2 × 20 = 40 GB/s。〔第 7 页〕
+
 <!-- navigation -->
 
-[复习目录](../README.md) · [完整笔记](../review/19-Pascal-NVLink.md) · [原文阅读](../markdown/19-Pascal-NVLink.md) · [开始自测](../questions/19-Pascal-NVLink.md)
+[复习目录](../README.md) · [完整笔记](../review/19-Pascal-NVLink.md) · [原文阅读](../markdown/19-Pascal-NVLink.md) · [开始自测](../questions/19-Pascal-NVLink.md) · [入门与例题](../review/19-Pascal-NVLink.md#primer) · [同学补充题](../review/19-Pascal-NVLink.md#peer) · [术语表](./术语表.md)

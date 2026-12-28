@@ -42,6 +42,8 @@
 
 可以。两条分支的块表先指向相同的提示词物理块。若两个分支都引用了同一未满尾块，第一条分支追加内容前先复制这个块，再修改自己的副本。原块只剩第二条分支引用时，后者可以直接写入。已经填满且不再修改的前缀块仍可共享。这就是**写时复制（copy-on-write）**。〔第 7 页，图 8〕
 
+**同学补充 · 例解**　共享前缀能省多少块？四个候选各自保留两块相同的完整提示词，需要 8 块。共用时只需 2 块，节省 6 块。前缀恰好填满，追加不同内容时直接另开块，旧块仍能共享。〔第 7 页〕
+
 <a id="10-k04"></a>
 
 ### 4. 吞吐量提高，等于每次计算都加速吗？
@@ -50,4 +52,4 @@
 
 <!-- navigation -->
 
-[复习目录](../README.md) · [完整笔记](../review/10-PagedAttention.md) · [原文阅读](../markdown/10-PagedAttention.md) · [开始自测](../questions/10-PagedAttention.md)
+[复习目录](../README.md) · [完整笔记](../review/10-PagedAttention.md) · [原文阅读](../markdown/10-PagedAttention.md) · [开始自测](../questions/10-PagedAttention.md) · [入门与例题](../review/10-PagedAttention.md#primer) · [同学补充题](../review/10-PagedAttention.md#peer) · [术语表](./术语表.md)

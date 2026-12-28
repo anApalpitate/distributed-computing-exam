@@ -1,12 +1,16 @@
 # 分布式计算系统期末复习
 
-**22 篇课程论文 · 413 页英文原文 · 113 道模拟单选**　[考试要求与课堂四题](./任务文档.md#examples) · [RPC 简答十步](./任务文档.md#rpc) · [原始 PDF 目录](./essays/文献索引.md)
+**22 篇课程论文 · 413 页英文原文 · 113 道模拟单选 · 600 道同学补充题**　[考试要求与课堂四题](./任务文档.md#examples) · [RPC 简答十步](./任务文档.md#rpc) · [原始 PDF 目录](./essays/文献索引.md)
 
 **[在线阅读 22 篇论文讲解](https://anapalpitate.github.io/distributed-computing-exam/#01)**　[在线续读](https://anapalpitate.github.io/distributed-computing-exam/) · [离线入口](./index.html)
 
 **考前复习**　[搜索全课](https://anapalpitate.github.io/distributed-computing-exam/#search) · [22 篇速记](https://anapalpitate.github.io/distributed-computing-exam/#recap) · [12 组跨篇辨析](https://anapalpitate.github.io/distributed-computing-exam/#compare) · [模拟自测](https://anapalpitate.github.io/distributed-computing-exam/#exam) · [错题本](https://anapalpitate.github.io/distributed-computing-exam/#mistakes) · [备份与导入](https://anapalpitate.github.io/distributed-computing-exam/#backup)
 
 **离线直达**　[全部内容](./index.html#all) · [我的收藏](./index.html#favorites) · [模拟单选](./index.html#mock) · [课堂四题](./index.html#class) · [RPC 十步复述](./index.html#rpc) · [补充辨析](./index.html#extra)
+
+**同学资料**　[600 道补充题](./index.html#peer) · [基础 300 题](./index.html#basic) · [应用 300 题](./index.html#applied) · [查术语](./index.html#glossary) · [术语表 Markdown](./notes/术语表.md) · [合并与核验记录](./audit/同学资料.md)
+
+每篇开头可展开「从例子开始」和「概念与易混点」。点虚线词语查定义，或用全课搜索查讲解、术语和题号。补 001–300 偏基础，补 301–600 偏应用和细节。按「筛选 → 题目来源 → 同学补充」集中练习，也可在篇首只练本篇补充题。「自测 → 同学补充卷」每篇抽 2 题，共 44 题。原来的整卷模拟和随机 10 题仍从 113 道自编题抽取。Markdown 版从下表的「三层笔记」进入。
 
 ### 考前怎么练
 

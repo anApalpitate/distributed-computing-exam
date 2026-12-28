@@ -1,0 +1,616 @@
+{
+  "file": "08-HydraRPC.md",
+  "overview": "利用 CXL 共享内存传递请求与响应。关注跨主机可见性、非临时访问和无需持续忙轮询的通知。",
+  "title": "共享一块内存后，怎样把请求交给另一台机器",
+  "path": "分配共享数据区 → 写入正文并保证顺序 → 发布队列通知 → 接收方读出并回复",
+  "tutorial": [
+    [
+      "先理解什么叫序列化",
+      "一张订单在程序里可能含有数字、文字和一个指向商品列表的地址。直接把地址发出去，对面进程通常找不到同一份列表。传统方案要约定格式，把字段打包成适合传输的字节，再由对端读回对象。打包叫序列化，读回叫反序列化。频繁处理小请求时，转换和复制会消耗可观时间。"
+    ],
+    [
+      "CXL 能提供什么",
+      "可以把 CXL 看成处理器与设备之间支持内存访问语义的互联。论文利用 HDM 让参与者映射并读写一片设备内存。映射是把程序可使用的地址与实际存储区域关联起来。两端可以约定“从共享区域起点往后 128 字节是订单”，即使进程各自看到的起始地址不同，也能按约定找到内容。"
+    ],
+    [
+      "为什么还要分消息区和数据区",
+      "订单正文可能长短不一，但有一条简短通知就能说清位置和长度。消息队列像一张按顺序登记的取件单，数据区负责放真正的包裹。队列的分配相对稳定，数据区却要频繁找不同大小的空间，因此论文把它们分开管理。环形队列用到末尾后绕回开头，前提是不能覆盖对方还没消费的条目。"
+    ],
+    [
+      "写了却可能看不见",
+      "CPU 为了快，会把频繁访问的数据留在本地缓存。甲写完共享区时，最新内容可能仍留在甲的缓存，乙也可能保留着旧的副本。论文平台的协议支持有局限，因此要选择合适的不可缓存属性或非临时访问方式。这里的非临时指不希望按普通可复用数据长期占用缓存。"
+    ],
+    [
+      "看得见与先后顺序",
+      "即使双方最终能看到所有字节，还要防止“已经完成”的标志先被对方看到。生产者把数据写好，再按规定使用屏障并发布通知；消费者确认就绪再按约定读取。屏障用来约束某些读写的先后关系，不能仅凭它就认定跨机器所有缓存会自动一致。"
+    ],
+    [
+      "怎么知道新订单到了",
+      "反复读同一个位置叫轮询，紧循环不停地读就是忙轮询。论文讨论先监视一条缓存行再暂停等待，当对方修改监视位置时唤醒 CPU。接收者醒来仍应核实实际状态。论文还讨论了中断通知，但当时平台不能启用所需 MSI，不能把那个设想算成已经测过的实现。"
+    ]
+  ],
+  "ask": "两台机器能访问同一块内存后，RPC 还需要解决什么？",
+  "lead": "传统 RPC 常要把对象编码成消息、复制到发送缓冲，再由对端还原。HydraRPC 让双方通过 CXL 共享内存访问数据。此时难点变成对方何时看见新内容，以及怎样知道有工作到达。",
+  "points": [
+    [
+      "CXL HDM",
+      "由主机管理的设备内存。论文使用设备直接访问方式，把设备内存区域映射进进程，用加载和存储指令访问。"
+    ],
+    [
+      "可见性",
+      "一端写进本地 CPU 缓存的值可能尚未到达共享介质。原型环境缺少完整的跨主机缓存一致性支持，程序要显式处理。"
+    ],
+    [
+      "通知",
+      "把“内容在哪里”和“内容已可读”分开。若接收方持续反复读取共享设备上的标志，等待本身就会占用资源。"
+    ],
+    [
+      "分配共享空间",
+      "用户态分配器管理映射后的内存区域。调用双方按约定的数据布局访问请求与响应，减少在多个缓冲区间搬运。"
+    ],
+    [
+      "发布完整内容",
+      "通过不可缓存映射或非临时访问等办法控制缓存影响，配合相应内存屏障约束访问顺序。要让接收方先能看到数据，再看到就绪状态。"
+    ],
+    [
+      "等待变化",
+      "论文讨论以 monitor 监视环形缓冲区相关缓存行，再用 mwait 暂停等待。监视位置变化时 CPU 可被唤醒，从而减少忙轮询。"
+    ],
+    [
+      "写完再通知",
+      "假设请求包含长度和正文。若先让服务器看到“长度为 100”，正文却还没写完，服务器就可能读到旧字节。共享地址解决了数据放在哪里的问题，发布顺序决定了读到的内容是否完整。"
+    ],
+    [
+      "共享的边界",
+      "论文的收益依赖 CXL 硬件、映射方式和双方的数据布局。普通进程里的任意指针并不会自动在另一台机器上有效。"
+    ]
+  ],
+  "check": [
+    "只加一个内存屏障，是否就能让两台机器的所有私有缓存保持一致？",
+    "不能。屏障约束访问顺序，跨主机缓存可见性还取决于硬件协议、内存属性和访问方式。"
+  ],
+  "page": 5,
+  "related": [
+    "08-s099",
+    "08-s102",
+    "08-s108",
+    "08-s110",
+    "08-s399",
+    "08-s400",
+    "08-s401"
+  ],
+  "questions": [
+    {
+      "id": "08-s099",
+      "topic": "08-k01",
+      "page": 2,
+      "stem": "HydraRPC 通过什么介质传输数据？",
+      "options": [
+        "共享 SSD",
+        "TCP 套接字",
+        "网卡接收队列",
+        "CXL HDM"
+      ],
+      "answer": "D",
+      "why": "",
+      "evidence": [
+        " Ning Zhang1, Yijin Guan1, Dimin Niu1, Mingxing Zhang2∗, Tao Ma1 1Alibaba Group, 2Tsinghua University, 3Zhejiang University, 4Peking University Abstract In this paper, we present HydraRPC, which ",
+        "utilizes CXL HDM",
+        " for data transmission."
+      ]
+    },
+    {
+      "id": "08-s100",
+      "topic": "08-k01",
+      "page": 2,
+      "stem": "CXL 让参与者使用什么访问语义？",
+      "options": [
+        "文件语义",
+        "事务日志语义",
+        "内存语义",
+        "消息队列语义"
+      ],
+      "answer": "C",
+      "why": "",
+      "evidence": [
+        "By leveraging CXL, HydraRPC can benefit from memory sharing, ",
+        "memory semantics",
+        ", and high scalability. As a result, expensive network rounds, memory copying, and serialization/deserialization are eliminated."
+      ]
+    },
+    {
+      "id": "08-s101",
+      "topic": "08-k01",
+      "page": 2,
+      "stem": "共享内存路径能省去哪组转换？",
+      "options": [
+        "序列化和反序列化",
+        "分片和复制",
+        "编译和链接",
+        "加密和认证"
+      ],
+      "answer": "A",
+      "why": "",
+      "evidence": [
+        "As a result, expensive network rounds, memory copying, and ",
+        "serialization/deserialization",
+        " are eliminated. Since CXL.cache protocols are not fully supported, we employ non-cachable sharing to bypass the CPU cache and design a busy-polling free notification mechanism."
+      ]
+    },
+    {
+      "id": "08-s102",
+      "topic": "08-k03",
+      "page": 2,
+      "stem": "采用不可缓存共享的直接背景是什么？",
+      "options": [
+        "磁盘寻道太慢",
+        "CXL.cache 支持不完整",
+        "网络丢包率过高",
+        "CPU 不支持加载指令"
+      ],
+      "answer": "B",
+      "why": "",
+      "evidence": [
+        "Since CXL.cache protocols are ",
+        "not fully supported",
+        ", we employ non-cachable sharing to bypass the CPU cache and design a busy-polling free notification mechanism."
+      ]
+    },
+    {
+      "id": "08-s103",
+      "topic": "08-k03",
+      "page": 2,
+      "stem": "不可缓存共享主要绕过什么？",
+      "options": [
+        "应用处理函数",
+        "内存地址空间",
+        "CPU 缓存",
+        "CXL 设备"
+      ],
+      "answer": "C",
+      "why": "",
+      "evidence": [
+        "Since CXL.cache protocols are not fully supported, we employ non-cachable sharing to ",
+        "bypass the CPU cache",
+        " and design a busy-polling free notification mechanism."
+      ]
+    },
+    {
+      "id": "08-s104",
+      "topic": "08-k01",
+      "page": 3,
+      "stem": "哪类 CXL 设备用于内存扩展？",
+      "options": [
+        "Type 3",
+        "Type 1",
+        "Type 2 专用计算模式",
+        "Type 0"
+      ],
+      "answer": "A",
+      "why": "",
+      "evidence": [
+        "Particularly, ",
+        "type 3 CXL",
+        " devices can support the extension of memory capacity which gains interest from both industries and academia [5], and major mainstream vendors such as Intel, AMD, and Samsung support it."
+      ]
+    },
+    {
+      "id": "08-s105",
+      "topic": "08-k01",
+      "page": 4,
+      "stem": "文中用什么工具初始化 HDM？",
+      "options": [
+        "numactl",
+        "ethtool",
+        "tcpdump",
+        "daxctl"
+      ],
+      "answer": "D",
+      "why": "",
+      "evidence": [
+        "We utilize the ",
+        "daxctl",
+        " tool to initialize the CXL HDM in the devdax (device direct access) mode. This allows Load/Store instruction to access the CXL HDM by mapping the dax device through mmap."
+      ]
+    },
+    {
+      "id": "08-s106",
+      "topic": "08-k01",
+      "page": 4,
+      "stem": "HDM 以何种模式提供设备直接访问？",
+      "options": [
+        "块设备交换区",
+        "devdax",
+        "套接字映射",
+        "文件系统缓冲写"
+      ],
+      "answer": "B",
+      "why": "",
+      "evidence": [
+        "We utilize the daxctl tool to initialize the CXL HDM in the ",
+        "devdax",
+        " (device direct access) mode. This allows Load/Store instruction to access the CXL HDM by mapping the dax device through mmap."
+      ]
+    },
+    {
+      "id": "08-s107",
+      "topic": "08-k02",
+      "page": 4,
+      "stem": "谁管理请求和响应数据的 HDM 空间？",
+      "options": [
+        "NIC 固件",
+        "内核网络协议栈",
+        "用户态分配器",
+        "数据库事务管理器"
+      ],
+      "answer": "C",
+      "why": "",
+      "evidence": [
+        "To allocate memory for the request/response data, we employ a ",
+        "user-space level memory",
+        " allocator. This allocator manages the CXL HDM by mapping the device memory region (details in Section 5.4)."
+      ]
+    },
+    {
+      "id": "08-s108",
+      "topic": "08-k03",
+      "page": 5,
+      "stem": "非临时访问后用什么保证访问顺序？",
+      "options": [
+        "fork 或 exec",
+        "send 或 recv",
+        "monitor 或 mwait",
+        "sfence 或 lfence"
+      ],
+      "answer": "D",
+      "why": "",
+      "evidence": [
+        "Then it is followed by a memory store/load fence (",
+        "sfence/lfence",
+        ") to synchronize nontemporal access. We evaluate the latency of these two bypassing caching mechanisms, and they show the same performance."
+      ]
+    },
+    {
+      "id": "08-s109",
+      "topic": "08-k04",
+      "page": 5,
+      "stem": "通知机制采用哪对指令避免忙轮询？",
+      "options": [
+        "lock 和 xchg",
+        "push 和 pop",
+        "load 和 add",
+        "monitor 和 mwait"
+      ],
+      "answer": "D",
+      "why": "",
+      "evidence": [
+        "To mitigate the issue of spinning on a memory location during busy polling, we utilize two intrinsics (",
+        "monitor and mwait",
+        "), specifically designed for Intel processors with Streaming SIMD Extensions 3 (SSE3)."
+      ]
+    },
+    {
+      "id": "08-s110",
+      "topic": "08-k04",
+      "page": 5,
+      "stem": "monitor 对环形缓冲区的监视粒度是什么？",
+      "options": [
+        "整个进程",
+        "缓存行",
+        "文件页组",
+        "内存通道"
+      ],
+      "answer": "B",
+      "why": "",
+      "evidence": [
+        "The client/server can issue a monitor instruction at the ",
+        "cache line granularity",
+        " for the circular buffer. Subsequently, an mwait instruction is executed to halt the CPU and conserve power."
+      ]
+    },
+    {
+      "id": "08-s111",
+      "topic": "08-k04",
+      "page": 5,
+      "stem": "执行 mwait 等待通知有何效果？",
+      "options": [
+        "持续发起远程读",
+        "清空全部缓存",
+        "释放请求内存",
+        "暂停执行以节电"
+      ],
+      "answer": "D",
+      "why": "",
+      "evidence": [
+        "Subsequently, an mwait instruction is executed to ",
+        "halt the CPU",
+        " and conserve power. The CPU is then awakened when the monitored data is modified by the other party."
+      ]
+    },
+    {
+      "id": "08-s112",
+      "topic": "08-k01",
+      "page": 2,
+      "stem": "论文使用何种平台验证系统？",
+      "options": [
+        "真实 CXL 硬件",
+        "纯软件模拟器",
+        "纯 TCP 回环",
+        "仅理论模型"
+      ],
+      "answer": "A",
+      "why": "",
+      "evidence": [
+        "We conducted evaluations of HydraRPC on ",
+        "real CXL hardware",
+        ", which showcased the potential efficiency of utilizing CXL HDM to build RPC systems. 1 Introduction Remote Procedure Call (RPC) is a fundamental technology in distributed systems that facilitates network communication by allowing functions to execute on a remote server as the local calls."
+      ]
+    },
+    {
+      "id": "08-s399",
+      "topic": "08-k05",
+      "page": 2,
+      "stem": "发送太快导致共享介质访问拥塞，论文引入什么机制？",
+      "options": [
+        "随机选主",
+        "滑动窗口",
+        "两阶段提交",
+        "哈希连接"
+      ],
+      "answer": "B",
+      "why": "窗口限制允许连续推进的传输范围。",
+      "evidence": [
+        "Furthermore, HydraRPC supports ",
+        "sliding window protocol",
+        " to prevent access congestion. The results show that HydraRPC can achieve 620KOPS throughput for each RPC connection, which is 1.6/3.1× higher than mRPC [17] and RDMA-based RPC."
+      ]
+    },
+    {
+      "id": "08-s400",
+      "topic": "08-k02",
+      "page": 4,
+      "stem": "论文基础连接结构中除数据区外有几个消息队列？",
+      "options": [
+        "2",
+        "1",
+        "8",
+        "4"
+      ],
+      "answer": "A",
+      "why": "请求与响应方向各需传递消息信息。",
+      "evidence": [
+        "For each RPC connection, there are ",
+        "two message queues",
+        " and the corresponding data area in CXL HDM. Message queues are responsible for passing the reference as the request/response buffer, and the data area stores the raw data of the request/response."
+      ]
+    },
+    {
+      "id": "08-s401",
+      "topic": "08-k02",
+      "page": 6,
+      "stem": "较少分配的消息队列使用什么内存组织？",
+      "options": [
+        "固定大小内存池",
+        "按字节链表",
+        "压缩文件",
+        "全局垃圾回收堆"
+      ],
+      "answer": "A",
+      "why": "分配频率低且结构稳定，适合固定大小池。",
+      "evidence": [
+        "For the message queue, we use a ",
+        "fixed-size memory pool",
+        " since the allocation is infrequent, and the ownership of the message queue is <node 1 (client), node 2 (server)>."
+      ]
+    },
+    {
+      "id": "08-s402",
+      "topic": "08-k02",
+      "page": 6,
+      "stem": "大小更灵活的数据区采用什么分配策略？",
+      "options": [
+        "仅固定消息队列",
+        "客户端轮流独占",
+        "磁盘分页",
+        "两级分配器"
+      ],
+      "answer": "D",
+      "why": "不同用途的区域分开管理，降低灵活分配的成本。",
+      "evidence": [
+        "For the data area, we employ a ",
+        "two-tier allocator",
+        ", as described in CXL-SHM [48], to alleviate the overhead of flexible allocation. When a physical machine has multiple connections with another physical machine, these connections can share a single message queue."
+      ]
+    },
+    {
+      "id": "08-s403",
+      "topic": "08-k04",
+      "page": 6,
+      "stem": "同一对机器建立多条连接，如何降低轮询开销？",
+      "options": [
+        "禁止共享",
+        "多连接共享消息队列",
+        "每个字节建立队列",
+        "每个连接复制全部数据"
+      ],
+      "answer": "B",
+      "why": "共享队列可合并轮询路径并减少内存占用。",
+      "evidence": [
+        "When a physical machine has multiple connections with another physical machine, these connections can ",
+        "share a single message queue",
+        ". Then the polling process can follow the same path, which is similar to the sharing approach in ScaleRPC [18]."
+      ]
+    },
+    {
+      "id": "08-s404",
+      "topic": "08-k04",
+      "page": 6,
+      "stem": "当前平台不能触发所需 MSI 时，论文怎样处理该中断方案？",
+      "options": [
+        "已完全替换共享内存",
+        "删除全部通知",
+        "作为唯一实现",
+        "留作后续工作"
+      ],
+      "answer": "D",
+      "why": "需要区分论文讨论的可行方案和实测原型。",
+      "evidence": [
+        "Because the current mailbox in our platform ",
+        "cannot enable register",
+        " to signal an MSI, we will leave this for future work. 5.4 Memory Management In our implementation, the allocation of the message queue and the data area follows separate paths."
+      ]
+    },
+    {
+      "id": "08-s405",
+      "topic": "08-k04",
+      "page": 5,
+      "stem": "执行 mwait 后文中期望什么事件唤醒等待方？",
+      "options": [
+        "新建 TCP 连接",
+        "对端修改监视位置",
+        "编译器重新链接",
+        "磁盘完成备份"
+      ],
+      "answer": "B",
+      "why": "先监视相关内存位置，再等待变化。",
+      "evidence": [
+        "The CPU is then awakened when the ",
+        "monitored data is modified",
+        " by the other party. This approach effectively reduces CPU footprint and improves the performance of memory polling."
+      ]
+    },
+    {
+      "id": "08-s406",
+      "topic": "08-k04",
+      "page": 5,
+      "stem": "monitor 与 mwait 对应的用户态指令是哪组？",
+      "options": [
+        "clwb 与 clflush",
+        "sfence 与 lfence",
+        "push 与 pop",
+        "umonitor 与 umwait"
+      ],
+      "answer": "D",
+      "why": "UMONITOR 设置监视地址，UMWAIT 让线程等待。读写屏障处理访问次序。",
+      "evidence": [
+        "Also, they have the ",
+        "user mode equivalents",
+        " (umonitor and umwait). The client/server can issue a monitor instruction at the cache line granularity for the circular buffer."
+      ]
+    },
+    {
+      "id": "08-s407",
+      "topic": "08-k03",
+      "page": 5,
+      "stem": "共享数据的写入顺序需要约束，哪条是存储屏障？",
+      "options": [
+        "mwait",
+        "lfence",
+        "sfence",
+        "monitor"
+      ],
+      "answer": "C",
+      "why": "store 对应存储，sfence 用于约束相关写入顺序。",
+      "evidence": [
+        "Then it is followed by a memory store/load fence (",
+        "sfence/lfence",
+        ") to synchronize nontemporal access. We evaluate the latency of these two bypassing caching mechanisms, and they show the same performance."
+      ]
+    },
+    {
+      "id": "08-s408",
+      "topic": "08-k01",
+      "page": 4,
+      "stem": "设备直接访问映射后，程序可通过哪类指令访问 HDM？",
+      "options": [
+        "Load/Store",
+        "send/recv 系统调用独占",
+        "文件重命名",
+        "SQL 查询独占"
+      ],
+      "answer": "A",
+      "why": "映射使设备内存能通过地址读写。",
+      "evidence": [
+        "We utilize the daxctl tool to initialize the CXL HDM in the ",
+        "devdax",
+        " (device direct access) mode. This allows Load/Store instruction to access the CXL HDM by mapping the dax device through mmap."
+      ]
+    },
+    {
+      "id": "08-s409",
+      "topic": "08-k03",
+      "page": 2,
+      "stem": "对端迟迟读不到本地缓存中的新值，应首先检查什么？",
+      "options": [
+        "客户端请求总数",
+        "跨主机缓存可见性",
+        "磁盘目录权限",
+        "线程块编号"
+      ],
+      "answer": "B",
+      "why": "应用能访问共享介质不代表各端私有缓存天然一致。",
+      "evidence": [
+        "Since CXL.cache protocols are ",
+        "not fully supported",
+        ", we employ non-cachable sharing to bypass the CPU cache and design a busy-polling free notification mechanism."
+      ]
+    },
+    {
+      "id": "08-s410",
+      "topic": "08-k03",
+      "page": 5,
+      "stem": "论文中的非临时访问在哪一端使用？",
+      "options": [
+        "客户端和服务端",
+        "仅发送请求的一端",
+        "只在交换机",
+        "仅服务端"
+      ],
+      "answer": "A",
+      "why": "请求和响应都有生产者和消费者，两端都要处理共享数据。",
+      "evidence": [
+        "In HydraRPC, ",
+        "non-temporal memory operations",
+        " are utilized on both the client and server sides. To ensure that data are loaded or stored from CXL HDM instead of local cache (i.e., visible), we use clflush/prefetch to bypass local cache."
+      ]
+    },
+    {
+      "id": "08-s411",
+      "topic": "08-k04",
+      "page": 5,
+      "stem": "服务器暂时没有新请求，哪种等待方式可减少反复读标志？",
+      "options": [
+        "反复重建映射",
+        "监视后暂停等待",
+        "持续紧循环读取",
+        "重复发送空请求"
+      ],
+      "answer": "B",
+      "why": "等待通知可减少空闲时的 CPU 消耗。",
+      "evidence": [
+        "To mitigate the issue of spinning on a memory location during busy polling, we utilize two intrinsics (",
+        "monitor and mwait",
+        "), specifically designed for Intel processors with Streaming SIMD Extensions 3 (SSE3)."
+      ]
+    },
+    {
+      "id": "08-s412",
+      "topic": "08-k01",
+      "page": 2,
+      "stem": "双方直接按约定读取共享区，最可能省掉哪一步？",
+      "options": [
+        "业务计算",
+        "划分请求边界",
+        "将对象反复编码为网络字节流",
+        "判断数据是否就绪"
+      ],
+      "answer": "C",
+      "why": "共享布局可减少转换，但仍然要约定数据格式和完成信号。",
+      "evidence": [
+        "As a result, expensive network rounds, memory copying, and ",
+        "serialization/deserialization",
+        " are eliminated. Since CXL.cache protocols are not fully supported, we employ non-cachable sharing to bypass the CPU cache and design a busy-polling free notification mechanism."
+      ]
+    }
+  ]
+}

@@ -10,6 +10,7 @@ from xml.etree import ElementTree
 
 from markdown_it import MarkdownIt
 
+import supplement
 from diagrams import diagrams
 from study import ROOT, build, fail, read, sections, sources
 
@@ -217,14 +218,17 @@ def library(only=None):
     chapters = [paper(p, images) for p in selected]
     if not only:
         extras(chapters, images)
+    for chapter in chapters:
+        if chapter.get("file"):
+            supplement.attach(chapter)
     topics = [t for c in chapters for t in c["topics"]]
     questions = [q for t in topics for q in t["questions"]]
     ids = [item["id"] for item in chapters + topics + questions]
     fail(len(set(ids)) == len(ids), "阅读器编号重复")
     if not only:
-        counts = {s: sum(q["source"] == s for q in questions) for s in ("mock", "class", "extra", "rpc")}
-        fail(counts == {"mock": 113, "class": 4, "extra": 2, "rpc": 1}, str(counts))
-    return dict(chapters=chapters, images=images)
+        counts = {s: sum(q["source"] == s for q in questions) for s in ("mock", "class", "extra", "rpc", "peer")}
+        fail(counts == {"mock": 113, "class": 4, "extra": 2, "rpc": 1, "peer": 600}, str(counts))
+    return dict(chapters=chapters, images=images, glossary=supplement.glossary())
 
 
 def contrasts(data, partial=False):

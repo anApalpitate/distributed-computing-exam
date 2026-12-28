@@ -9,6 +9,8 @@ from urllib.parse import unquote
 
 from markdown_it import MarkdownIt
 
+import supplement
+
 ROOT = Path(__file__).resolve().parents[1]
 os.chdir(ROOT)
 
@@ -56,11 +58,13 @@ def merge(name, ns, qs, ans):
     fail(not missing, name + " 题目或解析缺失 " + str(missing))
     title, body = ns.split("\n", 1)
     body = body.split("<!-- navigation -->")[0].strip()
+    primer, peer = supplement.markdown(name, k)
     out = [
         title,
-        "<!-- 自动整合稿。修改 notes、questions、answers 中的源文件。 -->",
-        f"[全部资料](../README.md) · [英文阅读版](../markdown/{name}) · [跳到自测](#quiz) · [独立练习](../questions/{name})",
+        "<!-- 自动整合稿。修改 notes、questions、answers、supplement 中的源文件。 -->",
+        f"[全部资料](../README.md) · [英文阅读版](../markdown/{name}) · [入门与例题](#primer) · [跳到自测](#quiz) · [补充题](#peer) · [独立练习](../questions/{name})",
         body,
+        primer,
         '<a id="quiz"></a>\n\n## 第三层　考点自测',
         "每题单选。先尝试解释另外三个选项，再展开解析。",
     ]
@@ -97,6 +101,7 @@ def merge(name, ns, qs, ans):
         out.append(
             f'<a id="{id}"></a>\n\n{stem}\n\n<details>\n<summary>查看答案与依据 · {id}</summary>\n\n{answer}\n\n</details>'
         )
+    out.append(peer)
     out.append("[返回自测](#quiz) · [全部资料](../README.md)")
     return "\n\n".join(out) + "\n"
 
@@ -140,8 +145,9 @@ def build(names, check=False):
     print(
         "review:",
         len(review),
-        "questions:",
+        "mock:",
         sum(x.count("<summary>查看答案") for x in review.values()),
+        "peer:", sum(x.count("<summary>核对答案与原文") for x in review.values()),
     )
 
 

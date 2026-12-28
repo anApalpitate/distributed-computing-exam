@@ -49,7 +49,7 @@ def check():
     routes = re.findall(r"\]\(\./index.html#([^)]+)\)", read(ROOT / "README.md"))
     expected = {c["id"] for c in papers} | {f"group-{i}" for i in range(1, 6)}
     tools = {"search", "recap", "compare", "exam", "mistakes"}
-    fail(set(routes) == expected | tools | {"all", "mock", "class", "rpc", "extra", "favorites", "backup"},
+    fail(set(routes) == expected | tools | {"all", "mock", "class", "rpc", "extra", "favorites", "backup", "peer", "glossary", "basic", "applied"},
          "README 入口不全")
     fail(set(re.findall(r'<button data-study="([a-z]+)"', page)) == tools, "复习工具入口不全")
     groups = json.loads(re.search(r'id="contrasts">(.*?)</script>', page, re.DOTALL)[1])
@@ -65,6 +65,10 @@ def check():
         fail(any(q.get("choices") for k in ids for q in topics[k]["questions"]), group["id"] + " 本组无练习")
     fail(all(any(t["id"] in used for t in c["topics"]) for c in papers), "有论文未参与跨篇辨析")
     fail(sum(len(c["topics"]) for c in papers) == 105, "知识点总数异常")
+    fail(len(data["glossary"]) == 100 and all(
+        f"| {term} | {meaning} |" in read(ROOT / "notes/术语表.md")
+        for term, meaning in data["glossary"].items()), "术语表不符")
+    peer_ids = set()
     total = 0
     for c in papers:
         file = c["file"]
@@ -74,6 +78,9 @@ def check():
         questions = sections(qs, r"\d+-q\d+", file)
         answers = sections(ans, r"\d+-a\d+", file)
         check_guide(c, blocks)
+        source = json.loads(read(ROOT / "supplement" / (c["id"] + ".json")))
+        peer = {q["id"]: q for q in source.pop("questions")}
+        fail(c["primer"] == source, file + " 入门讲解不符")
         fail(plain(c["intro"]) == plain(md.render(notes.split("考前速记\n")[1].split("## 第二层")[0])), file)
         fail((ROOT / unquote(c["pdf"])).is_file(), file)
         count = 0
@@ -83,6 +90,16 @@ def check():
             fail(title.endswith(t["name"]) and plain(md.render(body)) ==
                  plain(" ".join(b for _, b in t["blocks"])), "知识点内容差异 " + key)
             for q in t["questions"]:
+                if q["source"] == "peer":
+                    row = peer.pop(q["id"])
+                    peer_ids.add(int(q["id"][-3:]))
+                    fail(row["topic"] == key and q["name"] == row["stem"]
+                         and list(q["choices"].values()) == row["options"]
+                         and q["correct"] == row["answer"]
+                         and f'data-page="{row["page"]}"' in q["ref"]
+                         and f'href="#{key}"' in q["ref"]
+                         and plain(q["analysis"]) == " ".join(
+                             (row["why"] + "".join(row["evidence"])).split()), q["id"] + " 补充题不符")
                 if q["source"] != "mock":
                     continue
                 qid = q["id"]
@@ -99,10 +116,12 @@ def check():
                 fail(f"#{key})" in footer and label in plain(q["ref"]) and
                      f'data-page="{p}"' in q["ref"], qid + " 关联差异")
         fail(count == len(questions), file + " 漏题")
+        fail(not peer, file + " 漏补充题")
         total += count
         for p in re.findall(r'data-page="(\d+)"', json.dumps(c, ensure_ascii=False).replace('\\"', '"')):
             fail(1 <= int(p) <= c["pages"], file + " 页码越界")
-    extra = {q["id"]: q for c in chapters for t in c["topics"] for q in t["questions"] if q["source"] != "mock"}
+    fail(peer_ids == set(range(1, 601)), "补充题编号异常")
+    extra = {q["id"]: q for c in chapters for t in c["topics"] for q in t["questions"] if q["source"] not in ("mock", "peer")}
     task = read(ROOT / "任务文档.md")
     for num, answer in [(1, "B"), (2, "B"), (14, "C"), (15, "B")]:
         q = extra[f"class-q{num:02}"]
@@ -117,7 +136,7 @@ def check():
         q = extra[f"more-q{i:02}"]
         fail(q["name"] in related and plain(q["answer"]) in related, q["id"])
     print(f"{len(groups)} comparisons, {len(papers)} guides, {sum(len(c['topics']) for c in papers)} topics, "
-          f"{total} mock questions, {len(extra)} classroom and extension exercises matched.")
+          f"{total} mock questions, {len(peer_ids)} peer questions, {len(extra)} classroom and extension exercises matched.")
 
 
 if __name__ == "__main__":

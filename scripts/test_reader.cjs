@@ -67,19 +67,19 @@ async function inventory(p,offline){
       pdf:all('a[href^="essays/"]').map(a=>a.href),foreign:all('a[href^="https:"]').map(a=>a.href)};
   });
   assert.deepEqual(data.errors,[]);
-  assert.equal(data.count,117);
+  assert.equal(data.count,717);
   assert.equal(data.duplicates,0);
-  assert.equal(data.toc,120);
+  assert.equal(data.toc,720);
   assert.equal(data.topics,108);
   assert.equal(data.marks,offline?1:0);
   // The two supplemental explanations cite the same sources as their classroom answers.
   assert.equal(new Set(data.foreign).size,2);
   assert.equal(data.foreign.length,offline?2:4);
   if(offline){
-    assert.equal(data.pdf.filter(url=>url.includes('#page=')).length>=113,true);
+    assert.equal(data.pdf.filter(url=>url.includes('#page=')).length>=713,true);
     for(const url of data.pdf) assert.ok(fs.existsSync(new URL(url)),url);
   }else assert.equal(data.pdf.length,0);
-  console.log('All 117 choices graded, 120 TOC entries, unique IDs, PDF links:',data.pdf.length);
+  console.log('All 717 choices graded, 720 TOC entries, unique IDs, PDF links:',data.pdf.length);
 }
 async function desktop(browser,url){
   const ctx=await browser.newContext({viewport:{width:1360,height:900},offline:true});
@@ -119,10 +119,10 @@ async function desktop(browser,url){
   const before=await top();
   await click('[data-mark="01-q01"]');
   assert.equal(await top(),before);
-  assert.equal(await count('.question'),5);
-  assert.equal(await p.innerText('#progress'),'已掌握 1 / 5');
+  assert.equal(await count('.question'),33);
+  assert.equal(await p.innerText('#progress'),'已掌握 1 / 33');
   await click('[data-refresh]');
-  assert.equal(await count('.question'),4);
+  assert.equal(await count('.question'),32);
   await click('[data-reset]');
   await click('[data-note="01-k01"]');
   await p.fill('textarea','重算条件\n本地文件');
@@ -169,7 +169,7 @@ async function desktop(browser,url){
   await click('#filterForm .primary');
   assert.equal(await count('.qLink'),1);
   await p.goto(url+'#10');
-  assert.equal(await count('.question'),7);
+  assert.equal(await count('.question'),35);
   await click('#notebook');
   await click('[data-find="01-q01"]');
   assert.equal(await p.inputValue('textarea'),'<A> & B');
@@ -189,7 +189,7 @@ async function readingLayout(p){
     const bad=[];
     const check=(ok,name)=>{if(!ok) bad.push(name);};
     const norm=s=>s.replace(/[\s·]/g,'');
-    for(const el of all('.tableScroll,.phoneArt,.tile,.walk,.question,.actions,.readingTools,.hero,.links,.tocGroup')){
+    for(const el of all('.tableScroll,.phoneArt,.tile,.walk,.question,.actions,.readingTools,.primer,.hero,.links,.tocGroup')){
       if(el.clientWidth) check(el.scrollWidth<=el.clientWidth+1,el.className+' overflow');
     }
     const labels=all('.drawing .unit text').map(n=>parseFloat(n.getAttribute('font-size'))*n.getScreenCTM().a);

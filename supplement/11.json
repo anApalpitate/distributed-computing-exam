@@ -1,0 +1,616 @@
+{
+  "file": "11-AlpaServe.md",
+  "overview": "模型并行也能让多个模型共享设备，吸收突发流量。比较并行开销和排队收益，掌握如何用模拟器选择放置策略。",
+  "title": "先算一笔用户真正等了多久的账",
+  "path": "观察到达和时限 → 估计各切分成本 → 模拟排队筛选方案 → 分组放置模型并服务",
+  "tutorial": [
+    [
+      "模型服务和模型训练有什么区别",
+      "训练是用数据反复调整模型里的参数，服务则是用户来了一个请求，用已有参数算出结果。服务系统关心的是请求随时到来时能否按时交付。一台机器上可能既有翻译模型，也有摘要模型，两个模型受欢迎的时间不一定相同。"
+    ],
+    [
+      "三种使用两张卡的方式",
+      "第一种，A 独占卡 1，B 独占卡 2。第二种，给同一模型做两份完整副本，把不同用户分给不同副本，前提是装得下。第三种，把模型的计算切成部分，由两张卡共同执行一次请求。复制增加完整服务窗口的数量，切分则改变完成一次计算所涉及的设备。论文尝试组合这些方法。"
+    ],
+    [
+      "先学会看排队",
+      "一个模型执行一次要 10 毫秒，若始终一次只做一条，四个请求同一时刻到达，会分别在第 10、20、30、40 毫秒完成。每个请求真正计算都只用了 10 毫秒，但最后一个等了 30 毫秒才开始执行。若服务承诺是 25 毫秒内完成，只有前两个达标，达标率为 50%。"
+    ],
+    [
+      "什么叫统计复用",
+      "假设食堂有两个窗口，早餐时 A 窗口忙，午餐时 B 窗口忙。两人都能承担两类任务时，错开的高峰就能利用彼此的空闲能力。模型并行让不同模型的阶段分布在共享设备上，有机会获得类似效果。若 A、B 总是同一时刻爆发，池子里没有多余能力，这种收益就会缩小。"
+    ],
+    [
+      "流水线为何会有空档",
+      "把一个模型分成前后两段，每段分别用 4 和 7 毫秒。第一条请求至少经过 11 毫秒才离开。流水线填满后，前段可以提前做下一条，但后段每 7 毫秒才放出一个结果。慢阶段限制稳定吞吐，阶段间还要传中间数据。因此不能只看模型是不是平均切成两半。"
+    ],
+    [
+      "系统怎样挑方案",
+      "选两张还是四张卡成组、哪些模型放进去、每个放几份，组合数会很快变大。先剔除装不下的方案，再让模拟器按一段代表性请求序列预测超时数量。每轮保留评分较高的候选再尝试添加模型。只留一个就是贪心选择，省搜索时间，却未必能找到全局最优。负载变了还需要重新评估。"
+    ]
+  ],
+  "ask": "一个模型明明能放进单卡，为什么还要拆到多张卡上？",
+  "lead": "两个模型各占一张 GPU 时，模型 A 的请求突然增加，可能出现 A 排长队而 B 的卡闲着。AlpaServe 研究怎样让多个模型共享设备，利用请求高峰不完全重合的机会降低等待时间。",
+  "points": [
+    [
+      "统计复用",
+      "让不同模型的请求共同使用资源池。若峰值错开，闲余能力能吸收另一模型的突发；若峰值高度同步，收益会减少。"
+    ],
+    [
+      "算子内与算子间并行",
+      "前者把一次矩阵运算等拆到多台设备，常需同步中间结果。后者把计算图切成流水段，不同请求可同时处在不同阶段。"
+    ],
+    [
+      "SLO 达标率",
+      "在规定延迟内完成的请求占总请求数的比例。平均延迟相同的两套方案，超时请求比例可能差很多。"
+    ],
+    [
+      "建立代价估计",
+      "利用模型分层执行时间、显存占用和请求到达特征，估计不同切分方式的执行成本与排队情况。"
+    ],
+    [
+      "搜索放置方案",
+      "将设备划分成组，尝试给组增加模型或副本，排除放不下的候选。模拟器用工作负载估计每种方案的达标率，保留表现较好的候选继续搜索。"
+    ],
+    [
+      "权衡收益",
+      "模型并行会增加通信、同步或流水空闲。只有共享资源省下的排队时间足够抵消这些代价，端到端延迟才会改善。"
+    ],
+    [
+      "把等待也算进去",
+      "假设独占时一次请求执行 12 毫秒、排队 25 毫秒，共 37 毫秒。共享后执行增至 16 毫秒，排队降至 5 毫秒，共 21 毫秒。若时限是 30 毫秒，后者才达标。"
+    ],
+    [
+      "与 PagedAttention 区分",
+      "PagedAttention 解决单个请求如何增量管理 KV 空间。AlpaServe 决定多个模型放在哪些设备、怎样并行，二者可以同时使用。"
+    ]
+  ],
+  "check": [
+    "低负载下原本几乎不用排队，拆分模型一定更好吗？",
+    "不一定。此时可节省的等待很少，额外通信可能成为主要代价。"
+  ],
+  "page": 9,
+  "related": [
+    "11-s141",
+    "11-s145",
+    "11-s147",
+    "11-s148",
+    "11-s441",
+    "11-s442",
+    "11-s443"
+  ],
+  "questions": [
+    {
+      "id": "11-s141",
+      "topic": "11-k01",
+      "page": 2,
+      "stem": "AlpaServe 如何利用模型并行改善多模型服务？",
+      "options": [
+        "实现设备统计复用",
+        "永久独占每张卡",
+        "合并所有词表",
+        "减少模型层数"
+      ],
+      "answer": "A",
+      "why": "",
+      "evidence": [
+        "In this paper, we demonstrate that model parallelism can be additionally used for the ",
+        "statistical multiplexing of multiple",
+        " devices when serving multiple models, even when a single model can fit into a single device."
+      ]
+    },
+    {
+      "id": "11-s142",
+      "topic": "11-k02",
+      "page": 2,
+      "stem": "传统模型并行首先解决什么问题？",
+      "options": [
+        "请求乱序",
+        "样本重复",
+        "单设备内存装不下模型",
+        "数据集标注不足"
+      ],
+      "answer": "C",
+      "why": "",
+      "evidence": [
+        "Gonzalez1 Ion Stoica1 1UC Berkeley 2Peking University 3University of Pennsylvania 4Stanford University 5Google 6UC San Diego Abstract Model parallelism is conventionally viewed as a method to scale a single large deep learning model beyond the ",
+        "memory limits",
+        " of a single device."
+      ]
+    },
+    {
+      "id": "11-s143",
+      "topic": "11-k01",
+      "page": 2,
+      "stem": "模型能装入单卡时，论文观点是什么？",
+      "options": [
+        "仍可能从模型并行获益",
+        "必须禁止并行",
+        "只能做量化",
+        "必须增加模型大小"
+      ],
+      "answer": "A",
+      "why": "",
+      "evidence": [
+        "In this paper, we demonstrate that model parallelism can be additionally used for the statistical multiplexing of multiple devices when serving multiple models, even when a single model can ",
+        "fit into a single device",
+        "."
+      ]
+    },
+    {
+      "id": "11-s144",
+      "topic": "11-k01",
+      "page": 2,
+      "stem": "哪类负载更能体现共享资源的价值？",
+      "options": [
+        "突发请求",
+        "离线单次编译",
+        "固定串行训练",
+        "完全无请求"
+      ],
+      "answer": "A",
+      "why": "",
+      "evidence": [
+        "Our work reveals a fundamental trade-off between the overhead introduced by model parallelism and the opportunity to exploit statistical multiplexing to reduce serving latency in the presence of ",
+        "bursty workloads",
+        "."
+      ]
+    },
+    {
+      "id": "11-s145",
+      "topic": "11-k03",
+      "page": 2,
+      "stem": "核心权衡是哪两项？",
+      "options": [
+        "磁盘容量与日志长度",
+        "并行开销与复用降延迟收益",
+        "准确率与词表长度",
+        "一致性与事务隔离"
+      ],
+      "answer": "B",
+      "why": "",
+      "evidence": [
+        "Our work reveals a ",
+        "fundamental trade-off",
+        " between the overhead introduced by model parallelism and the opportunity to exploit statistical multiplexing to reduce serving latency in the presence of bursty workloads."
+      ]
+    },
+    {
+      "id": "11-s146",
+      "topic": "11-k04",
+      "page": 2,
+      "stem": "系统联合决定什么？",
+      "options": [
+        "模型放置与并行方式",
+        "分词器与词表",
+        "标签与损失函数",
+        "梯度与学习率"
+      ],
+      "answer": "A",
+      "why": "",
+      "evidence": [
+        "We explore the new trade-off space and present a novel serving system, AlpaServe, that determines an efficient strategy for ",
+        "placing and parallelizing",
+        " collections of large deep learning models across a distributed cluster."
+      ]
+    },
+    {
+      "id": "11-s147",
+      "topic": "11-k05",
+      "page": 3,
+      "stem": "SLO attainment 指什么？",
+      "options": [
+        "模型加载成功率",
+        "设备忙碌时间比例",
+        "平均缓存命中率",
+        "在时限内完成的请求比例"
+      ],
+      "answer": "D",
+      "why": "",
+      "evidence": [
+        "AlpaServe takes a cluster resource specification, a set of models, and a periodic workload profile; it then partitions and places the models and schedules the requests to optimize SLO attainment (i.e., the ",
+        "percentage of requests",
+        " served within SLO)."
+      ]
+    },
+    {
+      "id": "11-s148",
+      "topic": "11-k04",
+      "page": 3,
+      "stem": "模型放置算法主要由什么引导？",
+      "options": [
+        "编译器语法树",
+        "模拟器",
+        "人工固定映射",
+        "随机哈希"
+      ],
+      "answer": "B",
+      "why": "",
+      "evidence": [
+        "We design an iterative ",
+        "simulator-guided",
+        " model placement algorithm 2https://github.com/alpa-projects/mms to optimize the colocation of models and a group partition algorithm to search for the best way to partition the cluster into disjoint model-parallel groups."
+      ]
+    },
+    {
+      "id": "11-s149",
+      "topic": "11-k02",
+      "page": 4,
+      "stem": "模型并行的两大类别是什么？",
+      "options": [
+        "同步和持久化",
+        "算子内和算子间",
+        "读并行和写并行",
+        "客户端和服务端"
+      ],
+      "answer": "B",
+      "why": "",
+      "evidence": [
+        "At a high level, distributed execution of deep learning models can be classified into ",
+        "two categories: intra",
+        "-operator parallelism and inter-operator parallelism [56]."
+      ]
+    },
+    {
+      "id": "11-s150",
+      "topic": "11-k02",
+      "page": 4,
+      "stem": "按计算图分段在设备间流水执行属于什么？",
+      "options": [
+        "纯数据复制",
+        "请求压缩",
+        "单算子分块",
+        "算子间并行"
+      ],
+      "answer": "D",
+      "why": "",
+      "evidence": [
+        "The other type of parallelism available to DL models is inter-operator parallelism, which assigns different operators of the model’s execution graph to execute on distributed devices in a ",
+        "pipeline fashion",
+        " (a.k.a."
+      ]
+    },
+    {
+      "id": "11-s151",
+      "topic": "11-k01",
+      "page": 4,
+      "stem": "图 2 示例用什么过程模拟独立到达？",
+      "options": [
+        "泊松过程",
+        "轮询队列",
+        "固定周期",
+        "同步突发"
+      ],
+      "answer": "A",
+      "why": "",
+      "evidence": [
+        "We evaluate the two placements when the requests to each model follow an ",
+        "independent Poisson",
+        " process with an arrival rate of 1.5 request/s. Fig."
+      ]
+    },
+    {
+      "id": "11-s152",
+      "topic": "11-k05",
+      "page": 2,
+      "stem": "在超过 99% 请求满足延迟约束时，AlpaServe 生产负载实验支持的请求速率最高达到基线的多少倍？",
+      "options": [
+        "100 倍",
+        "30 倍",
+        "2 倍",
+        "10 倍"
+      ],
+      "answer": "D",
+      "why": "",
+      "evidence": [
+        "Evaluation results on production workloads show that AlpaServe can process requests at up to ",
+        "10× higher",
+        " rates or 6× more burstiness while staying within latency constraints for more than 99% of requests."
+      ]
+    },
+    {
+      "id": "11-s153",
+      "topic": "11-k05",
+      "page": 2,
+      "stem": "在超过 99% 请求满足延迟约束时，AlpaServe 生产负载实验可容忍的突发程度最高达到基线的多少倍？",
+      "options": [
+        "12 倍",
+        "20 倍",
+        "6 倍",
+        "60 倍"
+      ],
+      "answer": "C",
+      "why": "",
+      "evidence": [
+        "Evaluation results on production workloads show that AlpaServe can process requests at up to 10× higher rates or ",
+        "6× more",
+        " burstiness while staying within latency constraints for more than 99% of requests."
+      ]
+    },
+    {
+      "id": "11-s154",
+      "topic": "11-k05",
+      "page": 10,
+      "stem": "为单独观察模型并行收益，除第 6.5 节外实验关闭了什么？",
+      "options": [
+        "请求调度",
+        "批处理",
+        "模型放置",
+        "并行执行"
+      ],
+      "answer": "B",
+      "why": "",
+      "evidence": [
+        "To isolate the benefits of model parallelism and make the results more explainable, we decide to ",
+        "disable any batching",
+        " in this paper except for the experiments in §6.5."
+      ]
+    },
+    {
+      "id": "11-s441",
+      "topic": "11-k05",
+      "page": 3,
+      "stem": "1000 个请求中有 35 个未在时限内完成，SLO 达标率是多少？",
+      "options": [
+        "3.5%",
+        "96.5%",
+        "65%",
+        "99.65%"
+      ],
+      "answer": "B",
+      "why": "达标数为 965，除以 1000。",
+      "evidence": [
+        "AlpaServe takes a cluster resource specification, a set of models, and a periodic workload profile; it then partitions and places the models and schedules the requests to optimize SLO attainment (i.e., the ",
+        "percentage of requests",
+        " served within SLO)."
+      ]
+    },
+    {
+      "id": "11-s442",
+      "topic": "11-k05",
+      "page": 3,
+      "stem": "甲方案 90 个请求中 81 个达标，乙方案 200 个中 174 个达标，哪个达标率高？",
+      "options": [
+        "乙",
+        "无法比较",
+        "相等",
+        "甲"
+      ],
+      "answer": "D",
+      "why": "甲为 90%，乙为 87%，不能只比完成数量。",
+      "evidence": [
+        "AlpaServe takes a cluster resource specification, a set of models, and a periodic workload profile; it then partitions and places the models and schedules the requests to optimize SLO attainment (i.e., the ",
+        "percentage of requests",
+        " served within SLO)."
+      ]
+    },
+    {
+      "id": "11-s443",
+      "topic": "11-k03",
+      "page": 2,
+      "stem": "并行使执行多花 4 毫秒但少排队 12 毫秒，端到端时间怎样变化？",
+      "options": [
+        "减少 8 毫秒",
+        "减少 16 毫秒",
+        "不变",
+        "增加 8 毫秒"
+      ],
+      "answer": "A",
+      "why": "时间变化为 4 减 12，等于负 8 毫秒。",
+      "evidence": [
+        "Our work reveals a ",
+        "fundamental trade-off",
+        " between the overhead introduced by model parallelism and the opportunity to exploit statistical multiplexing to reduce serving latency in the presence of bursty workloads."
+      ]
+    },
+    {
+      "id": "11-s444",
+      "topic": "11-k03",
+      "page": 2,
+      "stem": "本来几乎不用排队，分片额外产生通信且执行没有加速，延迟会怎样？",
+      "options": [
+        "固定不变",
+        "降为零",
+        "增加",
+        "减半"
+      ],
+      "answer": "C",
+      "why": "没有排队收益时，额外开销无法被抵消。",
+      "evidence": [
+        "Our work reveals a ",
+        "fundamental trade-off",
+        " between the overhead introduced by model parallelism and the opportunity to exploit statistical multiplexing to reduce serving latency in the presence of bursty workloads."
+      ]
+    },
+    {
+      "id": "11-s445",
+      "topic": "11-k01",
+      "page": 2,
+      "stem": "两个模型的忙碌时段经常错开，哪种部署更可能利用空闲算力？",
+      "options": [
+        "高峰主动关机",
+        "永久隔离各卡",
+        "禁止并行",
+        "共享设备组"
+      ],
+      "answer": "D",
+      "why": "错峰让一个模型可利用另一个模型暂时空闲的资源。",
+      "evidence": [
+        "In this paper, we demonstrate that model parallelism can be additionally used for the ",
+        "statistical multiplexing of multiple",
+        " devices when serving multiple models, even when a single model can fit into a single device."
+      ]
+    },
+    {
+      "id": "11-s446",
+      "topic": "11-k02",
+      "page": 4,
+      "stem": "把同一个矩阵乘法按列拆到多张卡属于哪种并行？",
+      "options": [
+        "算子内",
+        "模型热替换",
+        "算子间",
+        "纯请求复制"
+      ],
+      "answer": "A",
+      "why": "拆分发生在单次算子内部。",
+      "evidence": [
+        "At a high level, distributed execution of deep learning models can be classified into ",
+        "two categories: intra",
+        "-operator parallelism and inter-operator parallelism [56]."
+      ]
+    },
+    {
+      "id": "11-s447",
+      "topic": "11-k02",
+      "page": 4,
+      "stem": "前四层在卡甲、后四层在卡乙，不同请求分阶段推进属于什么？",
+      "options": [
+        "流水线并行",
+        "纯缓存压缩",
+        "单算子内切分",
+        "全量模型复制"
+      ],
+      "answer": "A",
+      "why": "按层边界切开计算图，前后阶段可处理不同请求。",
+      "evidence": [
+        "The other type of parallelism available to DL models is inter-operator parallelism, which assigns different operators of the model’s execution graph to execute on distributed devices in a ",
+        "pipeline fashion",
+        " (a.k.a."
+      ]
+    },
+    {
+      "id": "11-s448",
+      "topic": "11-k04",
+      "page": 3,
+      "stem": "搜索设备组划分时，论文目标把集群切成什么？",
+      "options": [
+        "按词表分组",
+        "单一请求队列",
+        "互不重叠的设备组",
+        "每组都含全部设备"
+      ],
+      "answer": "C",
+      "why": "设备先划分为组，再决定模型如何在组内放置和并行。",
+      "evidence": [
+        "We design an iterative simulator-guided model placement algorithm 2https://github.com/alpa-projects/mms to optimize the colocation of models and a ",
+        "group partition algorithm",
+        " to search for the best way to partition the cluster into disjoint model-parallel groups."
+      ]
+    },
+    {
+      "id": "11-s449",
+      "topic": "11-k04",
+      "page": 9,
+      "stem": "算法 1 默认束宽 k 为多少？",
+      "options": [
+        "8",
+        "16",
+        "1",
+        "2"
+      ],
+      "answer": "C",
+      "why": "默认每轮保留一个最高评分候选，体现贪心搜索。",
+      "evidence": [
+        "Input: Model list M, device group list G, group parallel configurations P, workload W, ",
+        "beam size k (default",
+        " = 1). Output: The model selection best_sel."
+      ]
+    },
+    {
+      "id": "11-s450",
+      "topic": "11-k04",
+      "page": 9,
+      "stem": "候选模型放置方案超出显存，按算法 1 应怎样？",
+      "options": [
+        "直接选为最优",
+        "强制所有请求达标",
+        "忽略容量",
+        "不纳入可行候选"
+      ],
+      "answer": "D",
+      "why": "先检查容量，再模拟可行方案的 SLO。",
+      "evidence": [
+        "mparallelized ←parallelize(m,g, p) sel′ ←sel.add_model_to_group(mparallelized,g) if sel′ ",
+        "is in memory constraint",
+        " then sel′.slo_attainment ←simulate(sel′,W) new_sels.append(sel′) if new_sels = /0 then break beam_sels ←top-k_SLO_attainment(new_sels) sel∗←pick_highest_SLO_attainment(beam_sels) if sel∗.slo_att > best_sel.slo_att then best_sel ←sel∗ return best_sel an arbitrary arrival distribution."
+      ]
+    },
+    {
+      "id": "11-s451",
+      "topic": "11-k04",
+      "page": 9,
+      "stem": "算法 1 每轮按什么保留前 k 个方案？",
+      "options": [
+        "层数总和",
+        "机器编号",
+        "模拟的时限达标率",
+        "模型名称长度"
+      ],
+      "answer": "C",
+      "why": "算法以实际服务目标评分，而非简单最小化卡数。",
+      "evidence": [
+        "mparallelized ←parallelize(m,g, p) sel′ ←sel.add_model_to_group(mparallelized,g) if sel′ is in memory constraint then sel′.slo_attainment ←simulate(sel′,W) new_sels.append(sel′) if new_sels = /0 then break beam_sels ←",
+        "top-k_SLO_attainment",
+        "(new_sels) sel∗←pick_highest_SLO_attainment(beam_sels) if sel∗.slo_att > best_sel.slo_att then best_sel ←sel∗ return best_sel an arbitrary arrival distribution."
+      ]
+    },
+    {
+      "id": "11-s452",
+      "topic": "11-k01",
+      "page": 4,
+      "stem": "图 2 示例中一个模型平均每秒到达 1.5 个请求，10 秒期望多少？",
+      "options": [
+        "15",
+        "150",
+        "10",
+        "1.5"
+      ],
+      "answer": "A",
+      "why": "到达率乘时间得到期望数，并不保证每个窗口恰好如此。",
+      "evidence": [
+        "We evaluate the two placements when the requests to each model follow an independent Poisson process with an ",
+        "arrival rate of 1.5",
+        " request/s. Fig."
+      ]
+    },
+    {
+      "id": "11-s453",
+      "topic": "11-k05",
+      "page": 10,
+      "stem": "为什么多数实验关闭批处理？",
+      "options": [
+        "批处理绝不可能兼容",
+        "只能在 CPU 批处理",
+        "无法同时接收请求",
+        "分离模型并行带来的收益"
+      ],
+      "answer": "D",
+      "why": "控制其他运行时策略能使比较更容易解释。",
+      "evidence": [
+        "To isolate the benefits of model parallelism and make the results more explainable, we decide to ",
+        "disable any batching",
+        " in this paper except for the experiments in §6.5."
+      ]
+    },
+    {
+      "id": "11-s454",
+      "topic": "11-k04",
+      "page": 2,
+      "stem": "模型数量不变但流量分布大幅改变，哪项决策最值得重新评估？",
+      "options": [
+        "训练标签定义",
+        "模型副本放置和并行度",
+        "词表编码规则",
+        "模型激活函数"
+      ],
+      "answer": "B",
+      "why": "服务规划使用负载特征，流量改变后原放置不一定合适。",
+      "evidence": [
+        "We explore the new trade-off space and present a novel serving system, AlpaServe, that determines an efficient strategy for ",
+        "placing and parallelizing",
+        " collections of large deep learning models across a distributed cluster."
+      ]
+    }
+  ]
+}

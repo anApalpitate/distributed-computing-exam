@@ -24,6 +24,9 @@ def compare_original():
         baseline = re.sub(
             r'<a id="\d+-k\d+"></a>\n\n', "", ns.split("<!-- navigation -->")[0]
         )
+        # Compare only the original layer, accounting for the separately attributed example.
+        baseline, examples = re.subn(r"\n\n\*\*同学补充 · 例解\*\*　[^\n]+", "", baseline)
+        fail(examples == 1, name + " 补充例解数量异常")
         fail(original.strip() == baseline.strip(), name + " 首轮知识点变化")
         stems = re.findall(r"(?ms)^\*\*\d+\. .*?^- D\. [^\n]+", quiz)
         answers = re.findall(
@@ -41,6 +44,22 @@ def compare_original():
                 qid + " 迁移差异",
             )
     print("18 legacy questions, options, answers, explanations and references matched.")
+
+
+def check_evidence(n, doc):
+    """Recover the words in a PDF text layer, ignoring layout and punctuation."""
+    def normalize(text):
+        return re.sub("[^a-z0-9]", "", unicodedata.normalize("NFKD", text).lower())
+
+    rows = json.loads(read(Path(f"supplement/{n:02}.json")))["questions"]
+    pages = {}
+    for q in rows:
+        page = q["page"]
+        fail(1 <= page <= len(doc), q["id"] + " 原文页码越界")
+        if page not in pages:
+            pages[page] = normalize(doc[page - 1].get_text())
+        excerpt = normalize("".join(q["evidence"]))
+        fail(excerpt and excerpt in pages[page], q["id"] + " 请重新核对英文摘录与页码")
 
 
 def split_pages(text, total, name):
@@ -105,6 +124,7 @@ def report(images):
         item = images[name]
         fail(digest(src) == item["pdf"], name + " 原文已变动")
         with f.open(src) as doc:
+            check_evidence(n, doc)
             parts = split_pages(read(book), len(doc), name)
             fail(len(item["pages"]) == len(doc), name + " 图像记录数量错误")
             for d in ("notes", "answers"):

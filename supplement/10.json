@@ -1,0 +1,616 @@
+{
+  "file": "10-PagedAttention.md",
+  "overview": "把动态增长的 KV 缓存拆成块，用块表解耦逻辑顺序和物理位置。理解共享前缀、写时复制与显存不足时的调度。",
+  "title": "模型生成一个词元时，显存里发生了什么",
+  "path": "读入提示生成历史 KV → 按块保存并登记映射 → 追加 token 或分叉 → 释放无引用块",
+  "tutorial": [
+    [
+      "词元是什么",
+      "模型先把文字切成自己词表里认识的单位，每个单位叫 token，可以是一个汉字、一段英文单词或标点。输入“明天天气”被切成几个 token 由分词器决定。模型读入它们，预测下一个 token，把预测结果接到末尾，再继续预测。重复这个过程形成一整段回答，这种生成方式叫自回归。"
+    ],
+    [
+      "为什么要保存 K 和 V",
+      "可以把历史位置想成一排资料卡。每一张有供匹配的标签 K 和真正取用的内容 V。生成新词时，当前位置发出查询 Q，与过去的标签比较，再按相关程度取回内容。真实的 Q、K、V 都是一串数字，每一层都有自己的表示。旧位置不需要每次重新制作资料卡，所以可以把它们的 K 和 V 存起来。"
+    ],
+    [
+      "先分清权重和缓存",
+      "模型权重是训练得到的数字，同一模型可以供多个用户共享。KV 缓存则跟用户问了什么、已经答了多少有关。两个用户即使用同一个模型，历史内容不同，缓存通常也不同。一次同时处理多个请求叫批处理，能放下多少段不同的历史直接影响可以并行服务多少人。"
+    ],
+    [
+      "估算一条请求占多少空间",
+      "做一个简化计算。假设每层每个 token 的 K 和 V 各有 128 个数，每个数占 2 字节，模型有 10 层。单个 token 占 2×128×2×10＝5120 字节。1000 个 token 就约 5.12 MB。此处把各头的宽度合并计算，不计管理开销。实际模型层数、缓存精度和键值头数不同，数字也会不同。"
+    ],
+    [
+      "连续分配的两种浪费",
+      "书架有十个位置，用户也许只写三页，却先留了整排十个位置，剩下七个被占着不用，叫内部碎片。另一种情况是还有六个空位，但分散成三段两格，没有一段能连续放四页，叫外部碎片。分页的办法是把纸装进固定大小的册子，另外保留目录，记录第几册实际放在书架哪里。"
+    ],
+    [
+      "缓存何时共享，何时复制",
+      "两个候选答案在相同提示之后分叉，前面完全一样且计算条件相同的部分可以共用。想象两个人都用同一份已写好的前两页。若下一页还是共用且未写满，其中一人准备写不同内容时，先给他复制这一页，更新他的目录。其他人的目录不动。只有引用数降到零，旧页才能交给新请求。"
+    ]
+  ],
+  "ask": "不知道回答会生成多长，应该给每个请求留多少显存？",
+  "lead": "自回归模型每次生成一个 token。若把前面所有 token 的键和值都重新计算一遍，开销很大，因此推理系统保留 KV 缓存。缓存随序列增长，按最大长度预留连续空间常会浪费显存。",
+  "points": [
+    [
+      "KV 缓存",
+      "每层注意力保存历史 token 的 Key 和 Value，新 token 用自己的 Query 读取这些历史信息。它属于请求的中间状态，与模型权重分开管理。"
+    ],
+    [
+      "逻辑块与物理块",
+      "逻辑块描述序列里的先后顺序，物理块描述显存中的实际位置。块表建立映射，逻辑相邻的块可以放在相距很远的显存位置。"
+    ],
+    [
+      "引用计数",
+      "记录有多少逻辑引用指向同一物理块。多个候选序列可以共用相同前缀，最后一个引用释放后，块才能安全回收。"
+    ],
+    [
+      "按需增长",
+      "把固定数量 token 的 KV 放进一块。新 token 先填当前块，满了再从空闲池取一块，更新块表，无需搬走整个序列。"
+    ],
+    [
+      "按表读取",
+      "注意力计算根据逻辑块编号查物理位置，读取分散的 K 和 V。分页改变的是内存布局，模型仍要对相应历史位置计算注意力。"
+    ],
+    [
+      "分叉与抢占",
+      "多个序列要修改同一个未填满的共享块时，使用写时复制。若批次占满显存，调度器还可换出缓存，或释放后在恢复时重算。"
+    ],
+    [
+      "手算块表",
+      "假设一块装 4 个 token，长度 10 的序列占 3 块，可映射到 [7,1,9]。下标 9（从 0 开始，即第 10 个词元）属于逻辑块 2、块内偏移 1，实际访问物理块 9。此刻末块空 2 个位置，再生成两个 token 也不用分新块。"
+    ],
+    [
+      "块大小的权衡",
+      "小块减少末块空闲和复制量，但块表更长，访问管理更复杂。分页主要节约缓存空间、容纳更多并发请求，不能据此推出单个 token 的计算量按相同比例下降。"
+    ]
+  ],
+  "check": [
+    "两个候选共享的前缀正好填满最后一块，追加不同 token 要复制旧块吗？",
+    "不需要改动已经填满的前缀块。两个候选各自申请新块即可，旧块继续共享。"
+  ],
+  "page": 7,
+  "related": [
+    "10-s127",
+    "10-s132",
+    "10-s135",
+    "10-s136",
+    "10-s427",
+    "10-s428",
+    "10-s429"
+  ],
+  "questions": [
+    {
+      "id": "10-s127",
+      "topic": "10-k02",
+      "page": 1,
+      "stem": "若将不连续的显存块映射成连续的逻辑 KV 空间，PagedAttention 借鉴了哪种机制？",
+      "options": [
+        "一致性哈希",
+        "TCP 拥塞控制",
+        "数据库 B 树",
+        "操作系统虚拟内存分页"
+      ],
+      "answer": "D",
+      "why": "逻辑块通过块表找到物理块，物理块可以分散在显存中。这里映射的是 KV 缓存。",
+      "evidence": [
+        "To address this problem, we propose PagedAttention, an attention algorithm inspired by the classical ",
+        "virtual memory and paging",
+        " techniques in operating systems."
+      ]
+    },
+    {
+      "id": "10-s128",
+      "topic": "10-k01",
+      "page": 1,
+      "stem": "主要优化哪部分显存？",
+      "options": [
+        "优化器状态",
+        "模型梯度",
+        "训练标签",
+        "注意力键值缓存"
+      ],
+      "answer": "D",
+      "why": "",
+      "evidence": [
+        "However, existing systems struggle because the key-value cache (",
+        "KV cache",
+        ") memory for each request is huge and grows and shrinks dynamically. When managed inefficiently, this memory can be significantly wasted by fragmentation and redundant duplication, limiting the batch size."
+      ]
+    },
+    {
+      "id": "10-s129",
+      "topic": "10-k01",
+      "page": 1,
+      "stem": "传统 KV 缓存管理的两种浪费是什么？",
+      "options": [
+        "分词和解码",
+        "路由和重传",
+        "碎片和重复存储",
+        "梯度和参数同步"
+      ],
+      "answer": "C",
+      "why": "",
+      "evidence": [
+        "When managed inefficiently, this memory can be significantly wasted by ",
+        "fragmentation and redundant",
+        " duplication, limiting the batch size. To address this problem, we propose PagedAttention, an attention algorithm inspired by the classical virtual memory and paging techniques in operating systems."
+      ]
+    },
+    {
+      "id": "10-s130",
+      "topic": "10-k01",
+      "page": 1,
+      "stem": "缓存浪费直接限制哪项推理参数？",
+      "options": [
+        "注意力头数",
+        "模型层数",
+        "批大小",
+        "词表长度"
+      ],
+      "answer": "C",
+      "why": "",
+      "evidence": [
+        "When managed inefficiently, this memory can be significantly wasted by fragmentation and redundant duplication, ",
+        "limiting the batch size",
+        ". To address this problem, we propose PagedAttention, an attention algorithm inspired by the classical virtual memory and paging techniques in operating systems."
+      ]
+    },
+    {
+      "id": "10-s131",
+      "topic": "10-k02",
+      "page": 2,
+      "stem": "同一序列的物理块需要如何排列？",
+      "options": [
+        "允许不连续",
+        "按地址逆序",
+        "必须位于同一缓存行",
+        "必须连续"
+      ],
+      "answer": "A",
+      "why": "",
+      "evidence": [
+        "• We propose PagedAttention, an attention algorithm that operates on KV cache stored in ",
+        "non-contiguous",
+        " paged memory, which is inspired by the virtual memory and paging in OS."
+      ]
+    },
+    {
+      "id": "10-s132",
+      "topic": "10-k02",
+      "page": 6,
+      "stem": "逻辑块和物理块如何建立对应关系？",
+      "options": [
+        "路由表",
+        "梯度矩阵",
+        "词频表",
+        "块表"
+      ],
+      "answer": "D",
+      "why": "",
+      "evidence": [
+        "The KV block manager also maintains block tables—the ",
+        "mapping between logical and physical KV",
+        " blocks of each request. Each block table entry records the corresponding physical blocks of a logical block and the number of filled positions."
+      ]
+    },
+    {
+      "id": "10-s133",
+      "topic": "10-k04",
+      "page": 1,
+      "stem": "论文基于该算法构建了什么系统？",
+      "options": [
+        "vLLM",
+        "FaSST",
+        "AlpaServe",
+        "Spark"
+      ],
+      "answer": "A",
+      "why": "",
+      "evidence": [
+        "On top of it, ",
+        "we build vLLM",
+        ", an LLM serving system that achieves (1) near-zero waste in KV cache memory and (2) flexible sharing of KV cache within and across requests to further reduce memory usage."
+      ]
+    },
+    {
+      "id": "10-s134",
+      "topic": "10-k03",
+      "page": 7,
+      "stem": "并行采样时相同的提示词缓存如何节省空间？",
+      "options": [
+        "多个序列共用物理块",
+        "删除全部提示词",
+        "为每个序列预留最大长度",
+        "关闭批处理"
+      ],
+      "answer": "A",
+      "why": "",
+      "evidence": [
+        "Since both outputs share the same prompt, we only reserve space for one copy of the prompt’s state at the prompt phase; the logical blocks for the prompts of both sequences are ",
+        "mapped to the same physical blocks",
+        ": the logical block 0 and 1 of both sequences are mapped to physical blocks 7 and 1, respectively."
+      ]
+    },
+    {
+      "id": "10-s135",
+      "topic": "10-k03",
+      "page": 7,
+      "stem": "如何追踪物理块被几个逻辑块共享？",
+      "options": [
+        "序列长度",
+        "访问时间戳",
+        "哈希取模",
+        "引用计数"
+      ],
+      "answer": "D",
+      "why": "",
+      "evidence": [
+        "Since a single physical block can be mapped to multiple logical blocks, we introduce a ",
+        "reference count for each",
+        " physical block. In this case, the reference counts for physical blocks 7 and 1 are both 2."
+      ]
+    },
+    {
+      "id": "10-s136",
+      "topic": "10-k03",
+      "page": 7,
+      "stem": "多个样本要独立修改共享块时用什么机制？",
+      "options": [
+        "强制合并序列",
+        "全局广播覆盖",
+        "写时复制",
+        "读时删除"
+      ],
+      "answer": "C",
+      "why": "",
+      "evidence": [
+        "The copy-on-write mechanism is applied only when the newly generated tokens are within an ",
+        "old shared block",
+        ", as in parallel decoding. This involves only copying one block of data."
+      ]
+    },
+    {
+      "id": "10-s137",
+      "topic": "10-k04",
+      "page": 8,
+      "stem": "文中 vLLM 采用什么请求优先策略？",
+      "options": [
+        "最新请求优先",
+        "最长作业优先",
+        "先来先服务",
+        "随机抽取"
+      ],
+      "answer": "C",
+      "why": "",
+      "evidence": [
+        "In vLLM, we adopt the ",
+        "first-come-first-serve",
+        " (FCFS) scheduling policy for all requests, ensuring fairness and preventing starvation. When vLLM needs to preempt requests, it ensures that the earliest arrived requests are served first and the latest requests are preempted first."
+      ]
+    },
+    {
+      "id": "10-s138",
+      "topic": "10-k04",
+      "page": 8,
+      "stem": "恢复被抢占序列时，重计算策略重建什么？",
+      "options": [
+        "模型权重",
+        "KV 缓存",
+        "词表",
+        "位置编码公式"
+      ],
+      "answer": "B",
+      "why": "",
+      "evidence": [
+        "In this case, ",
+        "we simply recompute",
+        " the KV cache when the preempted sequences are rescheduled."
+      ]
+    },
+    {
+      "id": "10-s139",
+      "topic": "10-k04",
+      "page": 4,
+      "stem": "换出策略从哪里释放缓存空间？",
+      "options": [
+        "磁盘目录",
+        "网卡内存",
+        "CPU 寄存器",
+        "GPU 显存"
+      ],
+      "answer": "D",
+      "why": "",
+      "evidence": [
+        "The system needs to make scheduling decisions, such as deleting or ",
+        "swapping out the KV",
+        " cache of some requests from GPU memory."
+      ]
+    },
+    {
+      "id": "10-s140",
+      "topic": "10-k02",
+      "page": 2,
+      "stem": "块内保存多少 token 的 KV 由什么决定？",
+      "options": [
+        "词表大小",
+        "采样温度",
+        "请求编号",
+        "块大小"
+      ],
+      "answer": "D",
+      "why": "",
+      "evidence": [
+        "PagedAttention divides the request’s KV cache into blocks, each of which can contain the attention keys and values of a ",
+        "fixed number of tokens",
+        ". In PagedAttention, the blocks for the KV cache are not necessarily stored in contiguous space."
+      ]
+    },
+    {
+      "id": "10-s427",
+      "topic": "10-k02",
+      "page": 2,
+      "stem": "每块装 4 个 token，长度 17 的单序列最少用几块？",
+      "options": [
+        "17",
+        "6",
+        "5",
+        "4"
+      ],
+      "answer": "C",
+      "why": "前四块装 16 个，最后一个还需单独一块。",
+      "evidence": [
+        "PagedAttention divides the request’s KV cache into blocks, each of which can contain the attention keys and values of a ",
+        "fixed number of tokens",
+        ". In PagedAttention, the blocks for the KV cache are not necessarily stored in contiguous space."
+      ]
+    },
+    {
+      "id": "10-s428",
+      "topic": "10-k02",
+      "page": 2,
+      "stem": "不考虑共享，块大小为 8，长度 19 时最后一块还可放几个 token？",
+      "options": [
+        "5",
+        "1",
+        "8",
+        "3"
+      ],
+      "answer": "A",
+      "why": "三块共能装 24 个，24 减 19 余 5。",
+      "evidence": [
+        "PagedAttention divides the request’s KV cache into blocks, each of which can contain the attention keys and values of a ",
+        "fixed number of tokens",
+        ". In PagedAttention, the blocks for the KV cache are not necessarily stored in contiguous space."
+      ]
+    },
+    {
+      "id": "10-s429",
+      "topic": "10-k02",
+      "page": 6,
+      "stem": "每块 4 个位置，块表为 [6,2,9]，从零编号的位置 5 落在哪个物理块？",
+      "options": [
+        "5",
+        "2",
+        "9",
+        "6"
+      ],
+      "answer": "B",
+      "why": "5 除以 4 商 1、余 1。按零起始下标读取块表[1]，即第二项，得到物理块 2。",
+      "evidence": [
+        "The KV block manager also maintains block tables—the ",
+        "mapping between logical and physical KV",
+        " blocks of each request. Each block table entry records the corresponding physical blocks of a logical block and the number of filled positions."
+      ]
+    },
+    {
+      "id": "10-s430",
+      "topic": "10-k02",
+      "page": 6,
+      "stem": "块大小为 8，从零编号的位置 18 的块内偏移是多少？",
+      "options": [
+        "8",
+        "10",
+        "2",
+        "3"
+      ],
+      "answer": "C",
+      "why": "偏移取余数，18 除以 8 余 2，商用于查块表。",
+      "evidence": [
+        "The KV block manager also maintains block tables—the ",
+        "mapping between logical and physical KV",
+        " blocks of each request. Each block table entry records the corresponding physical blocks of a logical block and the number of filled positions."
+      ]
+    },
+    {
+      "id": "10-s431",
+      "topic": "10-k03",
+      "page": 7,
+      "stem": "一个物理块被三个序列各引用一次，一个序列结束且无其他变化，引用数变成多少？",
+      "options": [
+        "0",
+        "3",
+        "2",
+        "1"
+      ],
+      "answer": "C",
+      "why": "释放一个引用不等于释放整个共享块。",
+      "evidence": [
+        "Since a single physical block can be mapped to multiple logical blocks, we introduce a ",
+        "reference count for each",
+        " physical block. In this case, the reference counts for physical blocks 7 and 1 are both 2."
+      ]
+    },
+    {
+      "id": "10-s432",
+      "topic": "10-k03",
+      "page": 7,
+      "stem": "四个候选共用两个已满的前缀块，相对各自复制节省几块？",
+      "options": [
+        "4",
+        "8",
+        "6",
+        "2"
+      ],
+      "answer": "C",
+      "why": "独占时共 8 块，共享时仅要 2 块。",
+      "evidence": [
+        "Since both outputs share the same prompt, we only reserve space for one copy of the prompt’s state at the prompt phase; the logical blocks for the prompts of both sequences are ",
+        "mapped to the same physical blocks",
+        ": the logical block 0 and 1 of both sequences are mapped to physical blocks 7 and 1, respectively."
+      ]
+    },
+    {
+      "id": "10-s433",
+      "topic": "10-k03",
+      "page": 7,
+      "stem": "两个序列共享半满的末块，只有其中一个需要独立写入，哪种做法避免破坏另一个序列？",
+      "options": [
+        "立即释放所有块",
+        "复制待写块再修改",
+        "只改引用数不改映射",
+        "直接覆盖共享块"
+      ],
+      "answer": "B",
+      "why": "写时复制将变化限制在有写冲突的块上。",
+      "evidence": [
+        "The copy-on-write mechanism is applied only when the newly generated tokens are within an ",
+        "old shared block",
+        ", as in parallel decoding. This involves only copying one block of data."
+      ]
+    },
+    {
+      "id": "10-s434",
+      "topic": "10-k01",
+      "page": 2,
+      "stem": "预留 2048 个位置而只使用 500 个，已分配区域内部的浪费叫什么？",
+      "options": [
+        "缓存一致性冲突",
+        "网络拥塞",
+        "内部碎片",
+        "线程饥饿"
+      ],
+      "answer": "C",
+      "why": "未使用空间被困在已经分配的区域内部。",
+      "evidence": [
+        "This can result in severe ",
+        "internal fragmentation",
+        ", since the request’s actual length can be much shorter than its maximum length (e.g., Fig. 11)."
+      ]
+    },
+    {
+      "id": "10-s435",
+      "topic": "10-k02",
+      "page": 6,
+      "stem": "逻辑块变动后需要维护映射，论文由谁负责？",
+      "options": [
+        "采样温度控制器",
+        "优化器",
+        "分词器",
+        "KV 块管理器"
+      ],
+      "answer": "D",
+      "why": "块管理器掌握每个请求的逻辑块与物理块关系。",
+      "evidence": [
+        "The ",
+        "KV block manager",
+        " also maintains block tables—the mapping between logical and physical KV blocks of each request. Each block table entry records the corresponding physical blocks of a logical block and the number of filled positions."
+      ]
+    },
+    {
+      "id": "10-s436",
+      "topic": "10-k04",
+      "page": 8,
+      "stem": "甲先到、乙后到但乙更短，按原论文 FCFS 谁优先？",
+      "options": [
+        "看词表大小",
+        "甲",
+        "随机",
+        "乙"
+      ],
+      "answer": "B",
+      "why": "FCFS 按到达顺序确定优先级，不能直接等同最短作业优先。",
+      "evidence": [
+        "In vLLM, we adopt the ",
+        "first-come-first-serve",
+        " (FCFS) scheduling policy for all requests, ensuring fairness and preventing starvation. When vLLM needs to preempt requests, it ensures that the earliest arrived requests are served first and the latest requests are preempted first."
+      ]
+    },
+    {
+      "id": "10-s437",
+      "topic": "10-k04",
+      "page": 8,
+      "stem": "被抢占后不想保留一份换出的缓存，恢复时要额外付出什么？",
+      "options": [
+        "重训全部权重",
+        "重建词表",
+        "增加注意力头",
+        "重新计算历史 KV"
+      ],
+      "answer": "D",
+      "why": "重计算用计算时间换取缓存存储和换入换出开销。",
+      "evidence": [
+        "In this case, ",
+        "we simply recompute",
+        " the KV cache when the preempted sequences are rescheduled."
+      ]
+    },
+    {
+      "id": "10-s438",
+      "topic": "10-k01",
+      "page": 3,
+      "stem": "在 prompt 阶段，模型一次接收什么？",
+      "options": [
+        "只接收随机一个词",
+        "整段用户提示",
+        "只接收最后一个输出",
+        "只接收第一个字符"
+      ],
+      "answer": "B",
+      "why": "提示阶段已有完整输入，后续生成才逐步增加新词元。",
+      "evidence": [
+        "Given a request prompt, the generation computation in the LLM service can be decomposed into two phases: The ",
+        "prompt phase takes",
+        " the whole user prompt (x1, ."
+      ]
+    },
+    {
+      "id": "10-s439",
+      "topic": "10-k03",
+      "page": 8,
+      "stem": "请求完成后，对它独占且不再使用的物理块应如何处理？",
+      "options": [
+        "永久保留",
+        "写入模型参数",
+        "回收再利用",
+        "删除整个块表系统"
+      ],
+      "answer": "C",
+      "why": "回收空闲块使其他请求能按需增长。",
+      "evidence": [
+        "Once a request completes, ",
+        "its blocks are freed",
+        " from memory, and the blocks of a preempted sequence are brought back in to continue the processing of that sequence."
+      ]
+    },
+    {
+      "id": "10-s440",
+      "topic": "10-k02",
+      "page": 2,
+      "stem": "只剩离散空闲块时，为什么仍能接受一个需要多块的请求？",
+      "options": [
+        "先缩小词表",
+        "强制一次装入一个大块",
+        "只允许长度为一",
+        "通过映射组合离散块"
+      ],
+      "answer": "D",
+      "why": "逻辑顺序不依赖物理相邻，因此无需凑出等长连续区间。",
+      "evidence": [
+        "• We propose PagedAttention, an attention algorithm that operates on KV cache stored in ",
+        "non-contiguous paged",
+        " memory, which is inspired by the virtual memory and paging in OS."
+      ]
+    }
+  ]
+}

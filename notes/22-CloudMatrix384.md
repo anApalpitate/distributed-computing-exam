@@ -38,6 +38,8 @@
 
 首词元时间 TTFT 衡量从请求到首次输出的等待，TPOT 关注后续词元的生成节奏，吞吐量统计单位时间产生的总词元。提高批量可能增加系统总吞吐，也可能使某个用户等待更久。读论文中的对比表时，先确认输入长度、缓存长度、批量以及是否采用一致的延迟目标，再比较每个设备的成绩。〔第 39–45 页〕
 
+**同学补充 · 例解**　把单请求节奏与设备吞吐分开。若每个后续词元耗时 40 毫秒，25 个后续词元约需 1 秒，另加首词等待。论文中每颗 NPU 每秒解码 1943 个词元是 TPOT 小于 50 毫秒时的聚合吞吐。〔第 1、39–45 页〕
+
 <!-- navigation -->
 
-[复习目录](../README.md) · [完整笔记](../review/22-CloudMatrix384.md) · [原文阅读](../markdown/22-CloudMatrix384.md) · [开始自测](../questions/22-CloudMatrix384.md)
+[复习目录](../README.md) · [完整笔记](../review/22-CloudMatrix384.md) · [原文阅读](../markdown/22-CloudMatrix384.md) · [开始自测](../questions/22-CloudMatrix384.md) · [入门与例题](../review/22-CloudMatrix384.md#primer) · [同学补充题](../review/22-CloudMatrix384.md#peer) · [术语表](./术语表.md)

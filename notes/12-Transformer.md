@@ -20,6 +20,8 @@
 
 可以把 Q 理解成当前要找的信息，把 K 看作候选内容提供的匹配线索，V 才是最终取回的内容。先算 Q 与各个 K 的点积，再除以键维度的平方根，对结果做 softmax 得到归一化权重，最后对 V 加权求和。键维度很大时，直接点积可能使 softmax 进入梯度很小的区域。〔第 3–4 页〕
 
+**同学补充 · 例解**　缩放和加权分两步算。若键维度为 64，点积 24 先除以 8 得 3。再把它和其他分数一起送入 softmax。假设最终权重为 0.25 和 0.75，对应标量 V 为 4 和 8，输出就是 0.25 × 4 + 0.75 × 8 = 7。〔第 4 页，式 (1)〕
+
 <a id="12-k03"></a>
 
 ### 3. 多头是在重复同一次计算吗？
@@ -40,4 +42,4 @@
 
 <!-- navigation -->
 
-[复习目录](../README.md) · [完整笔记](../review/12-Transformer.md) · [原文阅读](../markdown/12-Transformer.md) · [开始自测](../questions/12-Transformer.md)
+[复习目录](../README.md) · [完整笔记](../review/12-Transformer.md) · [原文阅读](../markdown/12-Transformer.md) · [开始自测](../questions/12-Transformer.md) · [入门与例题](../review/12-Transformer.md#primer) · [同学补充题](../review/12-Transformer.md#peer) · [术语表](./术语表.md)

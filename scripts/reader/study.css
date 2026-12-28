@@ -1,3 +1,21 @@
+.primer{margin:0 0 24px;padding:6px 16px 10px;background:#f4f9f9;border-left:3px solid #68b1a5;border-radius:0 10px 10px 0;overflow-wrap:anywhere}
+.primerBar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px}
+.primerBar small{margin-right:auto;font-size:13px;color:#47645f}
+.primerBar button,.primer .studyRow button{color:#086e69;font-weight:600;min-height:38px}
+.primerBar svg{width:14px;height:14px;vertical-align:middle}
+.primer summary,.termEntry summary{width:100%;min-height:42px;line-height:1.6;color:#096b65}
+.primer summary svg:last-child,.termEntry summary svg{margin-left:auto}
+.primer>details+details,.termEntry{border-top:1px solid #dce8e8}
+.primer .copy{font-size:15px}
+.primer .copy [data-gloss]{display:inline;padding:0;color:#086e69;text-decoration:underline dotted;text-underline-offset:4px}
+.primerPath,.selfCheck{background:white;border-radius:8px;padding:8px 12px}
+.primer .studyRow{font-size:13px}
+.termEntry{padding:4px 8px}
+.termEntry p{margin:0 0 12px;color:var(--copy)}
+.tag.peer{color:#056a60;background:#e6f6f1}
+.copy [lang=en]{overflow-wrap:anywhere;font-size:0.94em}
+.copy [lang=en] strong{color:#086e69;background:#e6f6f1}
+@media(max-width:480px){.primer{padding-inline:10px}.primerBar{gap:8px;font-size:12px}.primerBar small{font-size:12px}}
 /* One set of entry points, above the desktop contents or below the mobile header. */
 :root{--study-height:124px;--teal:#08766e}
 #studyBar{
@@ -123,7 +141,7 @@
   .studyTabs{gap:4px}
   .studyTabs button{padding-inline:8px;font-size:13px}
   .searchBox{top:-13px;margin-top:-9px}
-  .searchBox .studyTabs{display:grid;grid-template-columns:1fr 1fr 1.4fr 1fr 1fr 1fr;gap:2px}
+  .searchBox .studyTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
   .searchBox .studyTabs button{min-width:0;padding-inline:0;white-space:nowrap}
   .flash .studyRow button{padding-inline:5px}
   .compareAsk{padding:14px}
