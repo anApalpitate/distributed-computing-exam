@@ -115,7 +115,9 @@ async function studyTools(browser,url,phone=false){
     assert.equal(new Set(draft.ids).size,23);
     assert.equal(draft.ids[22],'rpc-q01');
     const choices=draft.ids.slice(0,22).map(id=>question.get(id));
-    assert.ok(choices.every(q=>q.source==='mock'));
+    assert.ok(choices.every(q=>['mock','peer'].includes(q.source)));
+    assert.equal(new Set(choices.map(q=>q.source)).size,2);
+    assert.equal(new Set(choices.map(q=>q.examGroup||q.id)).size,22);
     assert.equal(new Set(choices.map(q=>q.group)).size,5);
     const missed=choices[1], blank=choices[2];
     for(let i=0;i<choices.length;i++){
@@ -209,7 +211,7 @@ async function studyTools(browser,url,phone=false){
     await click('#close');
     await go('practice');
     await click('#filter');
-    for(const selector of ['[name=source][value=mock]','[name=status][value=todo]',
+    for(const selector of ['[name=source][value='+missed.source+']','[name=status][value=todo]',
       '[name=collection][value=saved]','[name=outcome][value=wrong]']) await click(selector);
     await click('#filterForm .primary');
     assert.equal(await count('.question'),1);

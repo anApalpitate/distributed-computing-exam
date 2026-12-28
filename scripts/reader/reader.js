@@ -68,10 +68,10 @@ function options(){ return {...defaults, ...state.prefs[preferenceKey()],
   ...(fullReading?{core:'open',explain:'open',map:'open',recap:'open'}:{})}; }
 function filtered(){ return state.source !== 'all' || state.status !== 'all' || state.collection==='saved' || state.outcome!=='all'; }
 function clearFilters(){ state.status=state.source=state.collection=state.outcome='all'; }
+const questionPool=q=>q.source==='peer'?(Number(q.id.slice(-3))<=300?'basic':'applied'):q.source;
 function inPool(q){
-  const part=q.source==='peer'?(Number(q.id.slice(-3))<=300?'basic':'applied'):'';
   return (state.collection!=='saved' || favorites.has(q.id))
-    && (state.source==='all' || state.source===q.source || state.source===part)
+    && (state.source==='all' || state.source===q.source || state.source===questionPool(q))
     && (state.outcome==='all' || examRoom.outcome(q)===state.outcome);
 }
 function matches(q){

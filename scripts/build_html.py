@@ -210,6 +210,28 @@ def extras(chapters, images):
     chapters.append(dict(id="rpc", name="RPC 十步简答", group="课堂延伸", topics=[item]))
 
 
+def assign_exam_groups(questions, partial=False):
+    """Keep stable IDs and grading, but sample equivalent variants at most once."""
+    groups = json.loads(read(ROOT / "guides/exam_equivalents.json"))
+    choices = {q["id"]: q for q in questions if q.get("choices")}
+    used = set()
+    for label, ids in groups.items():
+        fail(len(ids) >= 2 and len(ids) == len(set(ids)) and not used.intersection(ids),
+             label + " 去重分组重复或不完整")
+        used.update(ids)
+        for key in ids:
+            if partial and key not in choices:
+                continue
+            fail(key in choices, f"{label} 无效单选题号 {key}")
+            choices[key]["examGroup"] = ids[0]
+    # Catch new identical stems even if option order or punctuation changes.
+    stems = {}
+    for key, q in choices.items():
+        stem = re.sub(r"[\W_]+", "", q["name"].casefold())
+        group = q.get("examGroup", key)
+        fail(stems.setdefault(stem, group) == group, key + " 同题干需归入同一去重组")
+
+
 def library(only=None):
     papers = catalog()
     selected = [papers[n] for n in (only or papers)]
@@ -223,6 +245,7 @@ def library(only=None):
             supplement.attach(chapter)
     topics = [t for c in chapters for t in c["topics"]]
     questions = [q for t in topics for q in t["questions"]]
+    assign_exam_groups(questions, partial=bool(only))
     ids = [item["id"] for item in chapters + topics + questions]
     fail(len(set(ids)) == len(ids), "阅读器编号重复")
     if not only:

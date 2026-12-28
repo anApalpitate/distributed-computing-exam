@@ -65,6 +65,9 @@ async function check(browser,phone){
   await click('[data-start=peer]');
   const ids=await p.evaluate(()=>JSON.parse(localStorage.getItem('distributed-computing.exam.reader.v1.sheet.v1')).ids);
   assert.equal(new Set(ids).size,44);
+  const lib=JSON.parse(await p.textContent('#library'));
+  const keys=new Map(lib.chapters.flatMap(c=>c.topics.flatMap(t=>t.questions.map(q=>[q.id,q.examGroup||q.id]))));
+  assert.equal(new Set(ids.map(id=>keys.get(id))).size,44);
   for(let i=1;i<=22;i++) assert.equal(ids.filter(x=>x.startsWith(String(i).padStart(2,'0')+'-s')).length,2);
   assert.ok(await p.isVisible('.sourceContext'));
   await fit();

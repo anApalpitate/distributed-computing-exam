@@ -75,7 +75,7 @@ $py = ".\.venv\Scripts\python.exe"
 
 - 入门的六段在 tutorial，概念、步骤、例题和易混点在 points，口头自测在 check，延伸页在 page，七个对照练习由 related 指向补充题。不要更改题目 ID。每题用 topic 关联原理，answer 按 options 的 A–D 顺序判定，why 为讲解，evidence 依次为前文、高亮片段和后文。证据按 PDF 物理页定位。
 - [转换脚本](./supplement.py)供 study.py 和 build_html.py 共用。改题或讲解后依次重建整合稿与网页，更新术语只需重建网页。原始下载页无需参与构建。check.py 会核对每条英文摘录所在页，check_reader.py 核对数据与 HTML。
-- 离线入口有 [同学补充](../index.html#peer)、[基础](../index.html#basic)、[应用](../index.html#applied) 和 [术语](../index.html#glossary)。补充卷从每篇的补充题随机抽两道。课堂单选、原自编题和辨析组的自测范围维持不变。
+- 离线入口有 [同学补充](../index.html#peer)、[基础](../index.html#basic)、[应用](../index.html#applied) 和 [术语](../index.html#glossary)。补充卷从每篇的补充题随机抽两道。补充卷每篇的两题按考法去重。辨析组维持原有题目范围。
 
 <a id="reader"></a>
 
@@ -113,7 +113,9 @@ $py = ".\.venv\Scripts\python.exe"
 
 ### 闭卷自测与学习记录
 
-[答卷逻辑](./reader/exam.js)按稳定题号引用现有题库。期末模拟从 5 个课程专题轮换抽取共 22 道不重复的模拟单选，优先抽未核对题，最后打乱题序。随机 10 题沿用相同取样策略。抽题用于练习，不能据此推断考试按篇分配。选项顺序不变，题设需要特定论文上下文时附简称。按范围、收藏、错题和辨析组抽题时只取相应范围的单选。
+[答卷逻辑](./reader/exam.js)按稳定题号引用现有题库。期末模拟与随机 10 题共用来源多选。默认启用自编模拟、补充基础、补充应用，可另选课堂示例。最后一次非空选择保存在本机学习记录命名空间的 .examSources.v1 下，独立于日常筛选和已生成的答卷。未选来源或数量不足时不从其他题库补题。仅选课堂示例可练四题。
+
+[同考法分组](../guides/exam_equivalents.json)用稳定题号标记相同事实、相同判断或同一计算模板的变式。构建时检查编号、重复分组及相同题干，首个题号作为分组键。抽题时先限制来源，再按分组抽取，未列出的每题独立成组。每组每卷最多一道。优先覆盖所选来源和未核对题，轮换专题并打乱题序。默认 713 题去重为 570 组，勾选全部 717 题为 572 组。只在组卷时去重，每题仍有自己的选项、判分、收藏和笔记。抽题用于练习，不能据此推断考试按篇分配。选项顺序不变，题设需要特定论文上下文时附简称。按范围、收藏、错题和辨析组抽题时只取相应范围的单选。
 
 RPC 简答从原题取得图和十行步骤，画板、文字与纸面作答均可使用。简答由读者逐步自核，不用字符串或图形相似度给分。答卷只有「确认交卷」才更新单选记录。跳过的题不覆盖过去的核对结果。原练习页在点击「核对答案」时记录，单纯选择、重答或勾选掌握不会改变错题本。
 
@@ -154,6 +156,7 @@ npm install --prefix ./tmp/reader-qa --no-save playwright-core
 $env:NODE_PATH = (Resolve-Path ./tmp/reader-qa/node_modules).Path
 node scripts/test_reader.cjs
 node scripts/test_supplement.cjs
+node scripts/test_exam_sources.cjs
 ```
 
 脚本在离线桌面与手机触控模拟下检查收藏、金点、跳转、筛选和取消后的原地保留。它也调用[考前工具测试](./test_review_tools.cjs)检查搜索、速记、辨析、抽题、续答、画板、交卷、改错和跨设备备份。可将改版前的 HTML 副本路径作为 `node scripts/test_reader.cjs` 的额外参数，在隔离环境验证偏好、笔记、掌握、收藏和作答。可用本仓库提交 `f0b0566`、`4c5ca20` 或 `baa6f2d` 的版本。

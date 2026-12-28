@@ -1,7 +1,6 @@
 // An isolated answer sheet never reads regular practice picks or changes manual mastery.
 const examRoom=(()=>{
   const graded=bank.filter(q=>q.choices);
-  const mocks=graded.filter(q=>q.source==='mock');
   const rpcQ=byId.get('rpc-q01');
   const chapterOf=q=>chapters.find(c=>c.id===owner.get(q.id));
   const topicOf=q=>chapterOf(q).topics.find(t=>t.questions.some(x=>x.id===q.id));
@@ -69,15 +68,68 @@ const examRoom=(()=>{
     }
     return result;
   }
-  // Cover topics without assuming a one-to-one paper/question distribution.
+  // Filter first, so a single-source test can still use every variant in that bank.
+  const poolNames={mock:'自编模拟',basic:'补充基础',applied:'补充应用',class:'课堂示例'};
+  const poolKey=storeKey+'.examSources.v1';
+  const poolKeys=Object.keys(poolNames).filter(k=>graded.some(q=>questionPool(q)===k));
+  const savedPools=readLocal(poolKey);
+  let selectedPools=Array.isArray(savedPools)?poolKeys.filter(k=>savedPools.includes(k)):[];
+  if(!selectedPools.length) selectedPools=poolKeys.filter(k=>k!=='class');
+  function families(rows){
+    const byGroup=new Map();
+    for(const q of rows){
+      const key=q.examGroup||q.id;
+      if(!byGroup.has(key)) byGroup.set(key,[]);
+      byGroup.get(key).push(q);
+    }
+    return [...byGroup.values()];
+  }
+  const eligible=()=>graded.filter(q=>selectedPools.includes(questionPool(q)));
+  function poolControls(){
+    return `<fieldset class="examPools">
+      <legend>题库来源 <small>用于期末模拟卷和随机 10 题</small></legend>
+      <div class="poolOptions">${poolKeys.map(key=>`<label>
+        <input type="checkbox" name="examSource" value="${key}" ${selectedPools.includes(key)?'checked':''}>
+        ${poolNames[key]} <small>${graded.filter(q=>questionPool(q)===key).length}</small></label>`).join('')}</div>
+      <div id="poolSummary" role="status"></div>
+      <button class="studyLink" data-start="short" hidden></button>
+    </fieldset>`;
+  }
+  function updatePools(){
+    const rows=eligible(), n=families(rows).length;
+    const full=panel.querySelector('[data-start=full]');
+    if(full) full.disabled=n<22;
+    panel.querySelector('[data-start=quick]').disabled=n<10;
+    const short=panel.querySelector('[data-start=short]');
+    short.hidden=!n||n>=10;
+    short.textContent='练所选 '+n+' 题 →';
+    $('poolSummary').textContent=!n?'请至少选择一个题库。':
+      `已选 ${rows.length} 题 · 去重后 ${n} 题`+
+      (n<10?'，不足 10 题，请加选题库或直接练习。':n<22?'，不足 22 题，可练随机 10 题。':' · 同卷相同考法只出一次');
+  }
+  // One slot per family. Prefer fresh variants and spread the first round over sources.
   function sample(count){
-    const bundles=shuffled(groups).map(name=>{
-      const rows=mocks.filter(q=>chapterOf(q).group===name);
-      return shuffled(rows).sort((a,b)=>Number(outcome(a)==='unseen')-Number(outcome(b)==='unseen'));
-    });
-    const list=[];
-    while(list.length<count && bundles.some(b=>b.length)){
-      for(const bucket of bundles) if(bucket.length && list.length<count) list.push(bucket.pop());
+    const slots=families(eligible());
+    if(slots.length<count) return [];
+    const buckets=shuffled(groups).map(group=>shuffled(slots.filter(
+      variants=>chapterOf(variants[0]).group===group)));
+    const list=[], remaining=new Set(selectedPools);
+    while(list.length<count){
+      for(const bucket of buckets){
+        if(!bucket.length||list.length===count) continue;
+        const fresh=q=>outcome(q)==='unseen';
+        const missing=q=>remaining.has(questionPool(q));
+        const tests=[q=>missing(q)&&fresh(q),missing,fresh,()=>true];
+        for(const accepts of tests){
+          const i=bucket.findIndex(variants=>variants.some(accepts));
+          if(i<0) continue;
+          const [variants]=bucket.splice(i,1);
+          const q=shuffled(variants.filter(accepts))[0];
+          remaining.delete(questionPool(q));
+          list.push(q);
+          break;
+        }
+      }
     }
     return shuffled(list);
   }
@@ -112,23 +164,24 @@ const examRoom=(()=>{
   function home(){
     pending=null;
     const list=visibleChoices(), fav=bookmarked(), mistakes=wrong();
-    const full=!!rpcQ&&mocks.length>=22;
     show('闭卷自测',`${draft?`<div class="resumeBox"><div><strong>${esc(draft.title)}</strong>
       <small>已作答 ${answered(draft)} / ${draft.ids.length} · 保留了原题序和标记</small></div>
       <button class="studyPrimary" data-test="resume">继续作答 ${icon('arrow')}</button></div>`:''}
       ${report?`<button class="lastReport" data-test="report">${icon('file')} 查看上次结果 · ${esc(report.title)} ${icon('arrow')}</button>`:''}
-      ${full?`<button class="fullExam" data-start="full"><span class="examLabel">${icon('exam')} 期末模拟卷</span>
-        <strong>22 道单选 <em>＋</em> RPC 画图简答</strong><span>从 ${mocks.length} 道模拟题里跨专题抽取，简答对照十步自核。</span>
+      ${poolControls()}
+      ${rpcQ?`<button class="fullExam" data-start="full"><span class="examLabel">${icon('exam')} 期末模拟卷</span>
+        <strong>22 道单选 <em>＋</em> RPC 画图简答</strong><span>跨专题抽题，优先练未核对题。简答按十步自核。</span>
         <b>开始模拟 ${icon('arrow')}</b></button>`:''}
       <div class="examMenu">
-      ${entry('quick','随机 10 题','跨专题，优先练未核对的题',mocks.length,'flash')}
-      ${rpcQ?entry('peer','同学补充卷 · 44 题','每篇随机抽 2 题，覆盖全部 22 篇',1,'book'):''}
+      ${entry('quick','随机 10 题','从上方勾选的题库抽取',1,'flash')}
+      ${rpcQ?entry('peer','同学补充卷 · 44 题','固定用补充题，每篇随机抽 2 题',1,'book'):''}
       ${entry('range','当前范围',`沿用当前篇目和筛选 · ${list.length} 道单选`,list.length,'layers')}
       ${entry('wrong','错题重练',`上次答错 · ${mistakes.length} 道单选`,mistakes.length,'repeat')}
       ${entry('saved','收藏重练',`全课收藏 · ${fav.length} 道单选`,fav.length,'bookmark')}
       ${rpcQ?entry('rpc','RPC 十步默画','手绘流程或在纸上作答，按步骤自核',1,'map'):''}
       </div>
       <p class="studyHint">只随机题序，保留原选项。交卷前不显示答案，不带入日常练习的选项。模拟卷用于练习，不预测真题分布。</p>`,'examMenuPanel');
+    updatePools();
   }
   function askStart(items,title){
     const ids=[...new Set(items.map(q=>q.id))];
@@ -150,11 +203,17 @@ const examRoom=(()=>{
   const practiceVisible=()=>fromGroup(visibleChoices(),'当前范围自测');
   const rpc=()=>rpcQ&&askStart([rpcQ],'RPC 十步默画');
   function choose(type){
-    if(type==='full') askStart([...sample(22),rpcQ],'期末模拟卷');
-    else if(type==='quick') askStart(sample(10),'随机练习');
+    if(type==='full'||type==='quick'||type==='short'){
+      const count=type==='full'?22:type==='quick'?10:families(eligible()).length;
+      const items=sample(count);
+      if(!items.length) return;
+      if(type==='full') items.push(rpcQ);
+      askStart(items,type==='full'?'期末模拟卷':type==='quick'?'随机练习':'所选题库练习');
+    }
     else if(type==='peer'){
       const pairs=chapters.filter(c=>c.file).flatMap(c=>
-        shuffled(questions(c).filter(q=>q.source==='peer')).slice(0,2));
+        shuffled(families(questions(c).filter(q=>q.source==='peer')))
+          .slice(0,2).map(variants=>shuffled(variants)[0]));
       fromGroup(pairs,'同学补充卷');
     }
     else if(type==='range') practiceVisible();
@@ -310,7 +369,7 @@ const examRoom=(()=>{
     return `<details class="solution ${status}" data-result="${id}">
       <summary><span class="graded">${fmt(i+1)}　${resultLabels[status]}</span>
       <span>${esc(q.name)}${report.flags.includes(id)?icon('flag'):''}${noteDot(id)}</span>${icon('down')}</summary>
-      <div class="solutionBody"><b>${esc(chapterName(chapterOf(q)))} · ${esc(q.num)}</b>
+      <div class="solutionBody"><b>${esc(chapterName(chapterOf(q)))} · ${poolNames[questionPool(q)]} · ${esc(q.num)}</b>
       ${q.hint?`<p class="hint">${esc(q.hint)}</p>`:''}
       ${Object.entries(q.choices).map(([k,text])=>`<div class="reviewChoice ${k===q.correct?'key':k===pick?'picked':''}">
         <b>${k}</b><span>${esc(text)}</span><small>${k===q.correct?(pick===k?'已选 · 正确':'正确答案'):k===pick?'你的选择':''}</small></div>`).join('')}
@@ -382,7 +441,11 @@ const examRoom=(()=>{
 
   panel.addEventListener('change',e=>{
     const input=e.target;
-    if(input.name==='sheetPick'&&draft){
+    if(input.name==='examSource'){
+      selectedPools=all('[name=examSource]:checked',panel).map(el=>el.value);
+      if(selectedPools.length) writeLocal(poolKey,selectedPools);
+      updatePools();
+    }else if(input.name==='sheetPick'&&draft){
       draft.picks[draft.ids[draft.index]]=input.value;
       updateSheet();
     }else if(input.dataset.rpcStep!==undefined&&report){

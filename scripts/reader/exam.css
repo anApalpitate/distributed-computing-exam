@@ -1,6 +1,20 @@
 /* The paper, draft and answer review live in a modal, independent of the reading position. */
 .examPanel{width:min(750px,calc(100vw - 36px))}
 .examMenuPanel .examMenu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.examPools{margin:0 0 14px;min-width:0}
+.examPools legend{font-size:15px;color:var(--ink)}
+.examPools legend small,#poolSummary{font-size:13px;font-weight:400;color:var(--muted);line-height:1.65}
+.examPools legend small{margin-left:6px}
+.poolOptions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:9px 0 7px}
+.examPools .poolOptions label{display:flex;align-items:center;justify-content:center;gap:6px;margin:0;padding:8px 3px;min-height:42px;white-space:nowrap;font-size:14px}
+.examPools .poolOptions input{position:static;opacity:1;width:16px;height:16px;margin:0;accent-color:var(--blue)}
+.poolOptions label:has(:focus-visible){outline:2px solid var(--blue)}
+.poolOptions small{font-variant-numeric:tabular-nums}
+.examPools [hidden]{display:none}
+.examPools .studyLink{margin-top:4px}
+.examMenuPanel button:disabled{opacity:.52;cursor:not-allowed}
+@media(max-width:680px){.poolOptions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:380px){.examPools .poolOptions label{font-size:13px;gap:4px}}
 .examEntry,.fullExam,.resumeBox,.lastReport{width:100%;border-radius:12px;text-align:left}
 .examEntry{border:1px solid var(--line);justify-content:flex-start;padding:14px;gap:12px}
 .examEntry>svg:first-child{width:22px;height:22px;color:var(--blue);margin:0 3px}
