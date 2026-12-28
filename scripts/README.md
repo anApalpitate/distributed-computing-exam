@@ -153,6 +153,8 @@ $py = ".\.venv\Scripts\python.exe"
 
 ### 移动端排版
 
+[阅读与练习样式](./reader/reading.css)在 paths.css 之后载入。[五组专题插图](./reader/chapter.svg)作为内嵌 SVG 符号使用。改动篇首时用 check_reading.cjs 检查标题、标签、插图和窄屏导航。test_ux.cjs 检查字号、行距、纸张颜色、篇间跳转、答题反馈、收藏选题和方向键翻题。
+
 [窄屏样式](./reader/mobile.css)和[重排脚本](./reader/mobile.js)与桌面版共用正文、题目、个人记录和图解事件。手机保留单行主导航和目录抽屉。横屏搜索、筛选和交卷按钮按可视高度布局，RPC 画板全屏使用同一个 SVG 坐标系，竖屏旋转画布，横屏可直接书写。窄屏架构图在 [diagrams.js](./reader/diagrams.js) 中转置原来的四列坐标，保留节点编号、方向与反馈路径。
 
 短表保留并排对照，长表按行展示列名与内容，RPC 步骤按编号、执行方和操作排版。四张自绘示意图的手机布局沿用原 SVG 标签，改动原图标签顺序或时间刻度后应检查对应排版。PagedAttention 的两幅并排图按原空白处上下分列，注意力公式收紧编号前空白。若替换原截图，需要复核分界。点击图片仍打开原版。
@@ -178,7 +180,7 @@ node scripts/test_ux.cjs
 node .agents/skills/course-review-html/scripts/check_reading.cjs index.html
 ```
 
-脚本在离线桌面与手机触控模拟下检查收藏、金点、跳转、筛选和取消后的原地保留。它也调用[考前工具测试](./test_review_tools.cjs)检查搜索、文内小结与对照、抽题、续答、画板、交卷、改错和跨设备备份。可将改版前的 HTML 副本路径作为 `node scripts/test_reader.cjs` 的额外参数，在隔离环境验证偏好、笔记、掌握、收藏和作答。旧版迁移测试支持提交 `b942532` 和 `98528cd` 的 HTML，后者检查改写后的段落能否回退到同一知识点。
+脚本在离线桌面与手机触控模拟下检查收藏、金点、跳转、筛选和取消后的原地保留。它也调用[考前工具测试](./test_review_tools.cjs)检查搜索、文内小结与对照、抽题、续答、画板、交卷、改错和跨设备备份。可将改版前的 HTML 副本路径作为 `node scripts/test_reader.cjs` 的额外参数，在隔离环境验证偏好、笔记、掌握、收藏和作答。旧版迁移测试支持提交 `b942532`、`98528cd` 和 `04f09c0` 的 HTML，分别覆盖旧版布局、讲稿改写后的知识点回退和现行段落定位。
 
 [线上站点](https://anapalpitate.github.io/distributed-computing-exam/)从独立的 `gh-pages` 根目录发布。仅同步已校验的 `index.html` 和空文件 `.nojekyll`。发布后检查分支清单、部署状态和线上 HTML 是否与本地一致。需要回退时，将前一次的站点文件作为新发布提交恢复，保留分支历史。
 

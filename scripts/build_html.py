@@ -347,7 +347,7 @@ def encode_data(data):
 def build_html(only=None):
     parts = {k: read(READER / name) for k, name in
              [("STYLE", "style.css"), ("SCRIPT", "reader.js"), ("ART", "chapter.svg")]}
-    for name in ("diagrams", "study", "exam", "mobile", "paths"):
+    for name in ("diagrams", "study", "exam", "mobile", "paths", "reading"):
         parts["STYLE"] += "\n" + read(READER / f"{name}.css")
     for name in ("diagrams", "study", "exam", "records", "mobile", "paths"):
         marker = "// INSERT " + name.upper()

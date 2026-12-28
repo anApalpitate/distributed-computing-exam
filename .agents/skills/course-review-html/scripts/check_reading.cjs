@@ -28,13 +28,21 @@ if(!file||!/^\d{3,4}(,\d{3,4})*$/.test(widths)) throw Error('node check_reading.
             const area=root.querySelector(sel);
             if(!source||!area?.offsetHeight||!area.textContent.includes(source)) bad.push(c.id+sel);
           }
+          if(document.querySelector('#quickType')){
+            const art=root.querySelector('.folio .coverArt');
+            if(!art?.getBBox().width||!art.getBoundingClientRect().width) bad.push(c.id+' missing illustration');
+            else for(const el of all('.folio h1,.folio .paperTag,.folio .lead',root)){
+              if(el.getBoundingClientRect().right>art.getBoundingClientRect().left+1)
+                bad.push(c.id+' overlaps illustration: '+el.className);
+            }
+          }
           for(const key of c.order){
             const t=document.getElementById(key);
             if(!t?.querySelector('.prose p')?.offsetHeight) bad.push(key+' hidden');
             else visible++;
           }
         }
-        for(const e of all('.paperHeading,.paperOverview,.prose,.paperEvidence,.worked,.workedFigure,.rpcMove,.rpcMove summary')){
+        for(const e of all('header,.tools,.breadcrumb,.folio,.paperHeading,.paperOverview,.prose,.paperEvidence,.worked,.workedFigure,.rpcMove,.rpcMove summary')){
           if(e.clientWidth&&e.scrollWidth>e.clientWidth+2) bad.push((e.id||e.className)+' overflow');
         }
         return {papers:papers.length,visible,bad,rpc:lib.chapters.some(c=>c.id==='rpc')};

@@ -495,7 +495,7 @@ async function upgrade(browser,url){
     await p.click('[data-favorite="01-q03"]');
     await p.check('[data-mark="01-q03"]');
     await p.goto(url+'#01-k03');
-    await p.locator('[id="01-k03-p1"]').evaluate(el=>el.scrollIntoView());
+    await p.locator('[id="01-k03-p1"],[id="01-k03-body-0"]').first().evaluate(el=>el.scrollIntoView());
     await p.waitForTimeout(350);
     await p.reload();
     await p.waitForSelector('[aria-current][data-jump="01-k03"]');

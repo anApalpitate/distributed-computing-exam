@@ -70,6 +70,9 @@ function updatePath(){
   document.body.classList.toggle('shelf',!!state.shelf);
   for(const id of ['learn','overview']) $(id).setAttribute('aria-pressed',String((id==='overview')===!!state.drill));
   $('settings').hidden=!!state.drill;
+  $('quickType').hidden=!!state.drill;
+  document.body.classList.toggle('warm',!!state.warm);
+  document.body.classList.toggle('relaxed',!!state.relaxed);
   $('filter').hidden=!state.drill;
   document.documentElement.style.setProperty('--prose',({small:'16px',large:'20px'})[state.font]||'17.5px');
 }
@@ -97,7 +100,7 @@ function findings(c){
   return `<section id="${id}" class="paperEvidence" data-point>
     ${sourceLine(s)}<h2>${esc(s.title)}</h2><div class="prose">${textBlocks(id,s)}</div></section>`;
 }
-function printStory(t){
+function printStory(t,index){
   const id=t.id, s=t.story;
   const heading=s?.level===3?'h3':'h2';
   const title=s?.title||t.name;
@@ -108,7 +111,7 @@ function printStory(t){
   const body=s?textBlocks(id,s):t.rpcGuide?rpcLesson(t.rpcGuide):studyDesk.supplement(t);
   return `<section id="${id}" class="topic story${heading==='h3'?' subtopic':''}" data-point>
     ${s?sourceLine(s):'<div class="origin">课堂延伸</div>'}
-    <${heading}>${esc(title)}${noteDot(id)}</${heading}>
+    <${heading}>${s?`<span class="sectionIndex" aria-hidden="true">${String(index+1).padStart(2,'0')}</span>`:''}${esc(title)}${noteDot(id)}</${heading}>
     <div class="prose">${body}</div>${figure}
     ${s?`<details class="example" id="${id}-case"><summary>${icon('layers')}延伸 · ${esc(t.label)} ${icon('down')}</summary>
       <div class="routeNodes">${t.nodes.map(v=>`<span>${esc(v)}</span>`).join(icon('arrow'))}</div>${details}</details>`:''}
@@ -144,13 +147,17 @@ function paperTag(c,clickable=false){
   return clickable?`<button class="typeLink" data-paper-type="${esc(label)}" aria-label="查看同类论文，${esc(label)}">${tag}</button>`:tag;
 }
 function articleView(c){
+  const motif=['data','rpc','model','chip','cluster'][groups.indexOf(c.group)]||'rpc';
+  const siblings=state.ids.length===1&&c.file;
+  const prev=chapters[keys.indexOf(c.id)-1],next=chapters[keys.indexOf(c.id)+1];
   const rpc=['04','05','06','07','08','09'].includes(c.id)&&byId.has('rpc-q01');
   return `<article data-chapter="${c.id}" data-pdf="${c.pdf||''}">
     <div class="chapter" id="${c.id}" data-point>
-      <div class="breadcrumb"><button data-catalog>${icon('book')}${esc(c.group)} ${icon('down')}</button>
-      <button data-drill="${c.id}">练本篇 · ${drillCount(c.id,questions(c))}</button></div>
-      <div class="paperHeading"><h1>${c.file?`<span>${c.id}</span> `:''}${esc(c.name)}</h1>${paperTag(c,true)}</div>
-      ${c.headline?`<p class="lead">${esc(c.headline)}</p>`:''}
+      <div class="breadcrumb"><button data-catalog>${icon('book')}${c.file?`<span>第 ${c.id} 篇</span><i>/</i>`:''}${esc(c.group)} ${icon('down')}</button>
+      <button data-drill="${c.id}">${icon('file')}练本篇 · ${drillCount(c.id,questions(c))}</button></div>
+      <div class="folio"><svg class="coverArt" viewBox="0 0 246 144" aria-hidden="true"><use href="#art-${motif}"/></svg>
+      <div class="paperHeading"><h1>${esc(c.name)}</h1>${paperTag(c,true)}</div>
+      ${c.headline?`<p class="lead">${esc(c.headline)}</p>`:''}</div>
       ${c.overview?`<p class="paperOverview" id="${c.id}-overview" data-read-block>${studyDesk.annotate(c.overview)}</p>`:''}
       ${rpc?`<button class="rpcIntro" data-related="rpc-k01">${icon('map')}先读懂一次 RPC 调用 ${icon('arrow')}</button>`:''}
     </div>
@@ -165,16 +172,19 @@ function articleView(c){
       <p>${esc(c.recall)}</p><div class="readingTools">
       <button data-recite="${c.id}">闭卷复述</button><button data-drill="${c.id}">练本篇 ${icon('arrow')}</button></div>
     </section>`:''}
-    <div class="end"><div class="links"><button data-jump="${c.id}">回到篇首</button>
-    ${state.ids.length===1&&c.file&&chapters[keys.indexOf(c.id)+1]?.file?`<button data-next>下一篇 ${icon('arrow')}</button>`:''}</div></div></article>`;
+    <div class="end"><div class="links">
+    ${siblings&&prev?.file?`<button data-neighbor="${prev.id}" aria-label="上一篇 ${esc(prev.name)}">${icon('left')}上一篇</button>`:''}
+    <button data-jump="${c.id}">回到篇首</button>
+    ${siblings&&next?.file?`<button data-neighbor="${next.id}" aria-label="下一篇 ${esc(next.name)}">下一篇 ${icon('arrow')}</button>`:''}</div></div></article>`;
 }
 function scopeShortcuts(){
   return `<h3>按篇练习</h3>`+chapters.map(c=>`<button data-scope-id="${c.id}">${esc(chapterName(c))}<small>${questions(c).length} 题</small></button>`).join('');
 }
 function sourceShelf(){
-  const group=(k,caption)=>`<button data-pool="${k}"><span><b>${sources[k]}</b>${caption?`<small>${caption}</small>`:''}</span><strong>${bank.filter(q=>q.source===k||questionPool(q)===k).length} 题 ${icon('arrow')}</strong></button>`;
+  const symbols={mock:'file',peer:'layers',class:'star',rpc:'map',extra:'compare'};
+  const group=(k,caption)=>`<button data-pool="${k}">${symbols[k]?`<i>${icon(symbols[k])}</i>`:''}<span><b>${sources[k]}</b>${caption?`<small>${caption}</small>`:''}</span><strong>${bank.filter(q=>q.source===k||questionPool(q)===k).length} 题 ${icon('arrow')}</strong></button>`;
   const last=state.session||state.practice, item=byId.get(last?.current);
-  return `<div class="bankTitle"><h1>习题集</h1><button class="solid" data-exam>${icon('exam')}组卷与自测</button></div>
+  return `<div class="bankTitle"><div><h1>习题集</h1><p>${bank.filter(q=>q.choices).length} 道单选 · ${bank.filter(q=>!q.choices).length} 道自核</p></div><button class="solid" data-exam>${icon('exam')}组卷与自测</button></div>
     <div class="bankHead"><b>按来源练习</b><button data-filter>${icon('filter')}按篇目和题型筛选</button></div>
     ${item?`<button class="resumePractice" data-continue>继续练习 · ${esc(sourceName(item))}　${esc(item.num)} ${icon('arrow')}</button>`:''}
     <div class="sources">${group('mock','单选')}${group('peer','单选 · 每篇精选 4 题')}
@@ -190,7 +200,7 @@ function practiceCard(id){
   return `<div class="practiceHead"><button data-shelf>${icon('left')}题库</button><button data-filter>${icon('filter')}${esc(filters.join(' · '))}</button>
       <button data-exam>组卷</button></div>
     ${q?`<article class="practicePage" data-chapter="${c.id}" data-pdf="${c.pdf||''}">
-      <div class="counter"><span>${esc(chapterName(c))}</span><button data-cards>${index+1} / ${qs.length} ${icon('down')}</button></div>
+      <div class="counter"><span>${esc(chapterName(c))}</span><button data-cards aria-haspopup="dialog" aria-label="选择题号，当前第 ${index+1} 题，共 ${qs.length} 题">${icon('grid')}${index+1} / ${qs.length} ${icon('down')}</button></div>
       ${q.source==='rpc'?'<button class="rpcIntro" data-theory="rpc-k01">先学习 RPC 调用与返回</button>':''}
       ${question(q)}
       ${q.source==='rpc'?'<button class="solid" data-rpc-practice>打开画板 · 闭卷默画与自核</button>':''}
@@ -201,6 +211,16 @@ function practiceCard(id){
     <div class="practiceFoot">${state.temporary?'<button data-read>返回阅读</button>':''}
     ${q&&filtered()?'<button data-refresh>重新筛选</button><button data-reset>清除筛选</button>':''}
     ${qs.some(q=>q.choices)?'<button data-quiz-range>闭卷练这组单选</button>':''}</div>`;
+}
+function showCards(){
+  const labels={right:'答对',wrong:'答错',unseen:'未核对',manual:'自核'};
+  const cells=available().map((q,i)=>{
+    const result=examRoom.outcome(q), saved=favorites.has(q.id), current=state.current===q.id;
+    return `<button data-go="${q.id}" data-result="${result}" aria-pressed="${current}" aria-label="第 ${i+1} 题 ${esc(q.num)}，${labels[result]}${saved?'，已收藏':''}">
+      ${i+1}${saved?savedIcon(q.id):''}${result==='right'?icon('check'):result==='wrong'?icon('close'):''}</button>`;
+  }).join('');
+  dialog('cardsPanel','选择题号',`<div class="cardKey"><span>${icon('check')}答对</span><span>${icon('close')}答错</span><span>${icon('bookmark')}收藏</span>按上次核对</div><div class="cardGrid">${cells}</div>`);
+  panel.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'center'});
 }
 function selectCard(id,point=null){
   if(!available().some(q=>q.id===id)) return;

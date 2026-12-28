@@ -112,10 +112,15 @@ function preview(key,title,formula=''){
 function tags(q){
   return `<span class="tag ${q.source}">${q.source==='class'?icon('star'):''}${q.source==='peer'?sources[questionPool(q)]:sources[q.source]}</span>`;
 }
+function choiceFeedback(q,letter){
+  if(!checked.has(q.id)) return '';
+  if(letter===q.correct) return 'correctChoice';
+  return picks[q.id]===letter?'wrongChoice':'';
+}
 function choices(q){
   if(!q.choices) return '';
   return `<div class="choices" role="radiogroup" aria-label="${esc(q.name)}">`+
-    Object.entries(q.choices).map(([letter,text])=>`<label>
+    Object.entries(q.choices).map(([letter,text])=>`<label class="${choiceFeedback(q,letter)}">
     <input type="radio" name="pick-${q.id}" data-pick="${q.id}" value="${letter}" ${picks[q.id]===letter?'checked':''}>
     <b>${letter}</b><span>${esc(text)}</span></label>`).join('')+'</div>';
 }
@@ -266,12 +271,20 @@ function resetAttempt(id,clear){
 function renderResult(id){
   const area=$(id).querySelector('.review');
   const editing=!!area.querySelector('textarea') && !$('note-'+id).hidden;
-  area.innerHTML=results(byId.get(id));
+  const q=byId.get(id);
+  for(const input of all('[data-pick]',$(id))) input.closest('label').className=choiceFeedback(q,input.value);
+  area.innerHTML=results(q);
   mobileLayout.tables(area);
   linkSources(area);
   if(editing) toggleNote(id,true);
 }
+function syncLine(){
+  const distance=reader.scrollHeight-reader.clientHeight;
+  const fraction=state.drill||distance<=0?0:Math.max(0,Math.min(1,reader.scrollTop/distance));
+  $('readLine').style.transform=`scaleX(${fraction})`;
+}
 function highlight(){
+  syncLine();
   frame=0;
   const edge=reader.getBoundingClientRect().top+65;
   const point=anchors.findLast(el=>el.offsetHeight && el.getBoundingClientRect().top<=edge) || anchors[0];
@@ -588,7 +601,19 @@ function chooseFilter(){
     ${footer('<button type="button" data-reset>清除筛选</button><button class="primary">应用筛选</button>')}</form>`);
 }
 function settings(){
-  dialog('settingsPanel','阅读字号',`<div class="myTabs">${['small','normal','large'].map((f,i)=>`<button data-font="${f}" aria-pressed="${f===(state.font||'normal')}">${['小','标准','大'][i]}</button>`).join('')}</div>`);
+  dialog('settingsPanel','阅读设置',`<div class="typeOptions">
+    <h3>正文字号</h3><div class="typeSet">${['small','normal','large'].map((f,i)=>`<button data-font="${f}" aria-pressed="${f===(state.font||'normal')}">${['小','标准','大'][i]}</button>`).join('')}</div>
+    <label>宽松行距<input type="checkbox" data-option="relaxed" ${state.relaxed?'checked':''}></label>
+    <label>暖色纸张<input type="checkbox" data-option="warm" ${state.warm?'checked':''}></label>
+    <div class="typeSample">${esc(scope().find(c=>c.overview)?.overview||'把一次远程调用分为请求和应答两个过程。')}</div>
+    </div>`);
+}
+function setReading(key,value){
+  const point=position();
+  state[key]=value;
+  updatePath();
+  restore(point);
+  save();
 }
 function zoom(key){
   const image=paper.querySelector(`[data-zoom="${key}"] img`);
@@ -648,9 +673,10 @@ panel.addEventListener('click',e=>{
   }else if(btn.id==='applyScope' && selected().length) setScope(selected());
   else if(btn.hasAttribute('data-reset')) resetFilter();
   else if(btn.dataset.personal) personal(btn.dataset.personal);
-  else if(btn.dataset.font){state.font=btn.dataset.font; panel.close(); updatePath(); save();}
+  else if(btn.dataset.font){panel.close();setReading('font',btn.dataset.font);}
 });
 panel.addEventListener('change',e=>{
+  if(['warm','relaxed'].includes(e.target.dataset.option)) setReading(e.target.dataset.option,e.target.checked);
   if(e.target.name==='chapter') $('applyScope').disabled=!selected().length;
 });
 $('scope').onclick=chooseScope;
@@ -658,7 +684,7 @@ $('papers').onclick=chooseScope;
 $('mine').onclick=()=>personal();
 $('learn').onclick=()=>state.drill?returnReading():chooseScope();
 $('filter').onclick=chooseFilter;
-$('settings').onclick=settings;
+$('settings').onclick=$('quickType').onclick=settings;
 $('overview').onclick=shelf;
 for(const btn of all('footer [data-route]')) btn.onclick=()=>visit(btn.dataset.route);
 $('scrim').onclick=closeDrawer;
@@ -755,7 +781,7 @@ paper.addEventListener('click',e=>{
     selectCard(rows[rows.findIndex(q=>q.id===state.current)+Number(d.step)]?.id);
   }
   else if(d.theory||d.related) showRelated(d.theory||d.related);
-  else if('cards' in d) dialog('cardsPanel','选择题号',`<div class="cardGrid">${available().map((q,i)=>`<button data-go="${q.id}" aria-pressed="${state.current===q.id}" aria-label="${i+1} ${esc(q.num)}">${i+1}</button>`).join('')}</div>`);
+  else if('cards' in d) showCards();
   else if(btn.hasAttribute('data-quiz-range')) examRoom.practiceVisible();
   else if(btn.hasAttribute('data-rpc-practice')) examRoom.rpc();
   else if(btn.hasAttribute('data-gloss')) studyDesk.open('glossary',btn.dataset.gloss);
@@ -784,11 +810,20 @@ paper.addEventListener('click',e=>{
     btn.ariaExpanded=String(!body.hidden);
   }else if(btn.dataset.zoom) zoom(btn.dataset.zoom);
   else if(btn.dataset.jump) jump(btn.dataset.jump);
-  else if(btn.hasAttribute('data-next')) setScope([keys[keys.indexOf(state.ids[0])+1]]);
+  else if(d.neighbor) setScope([d.neighbor]);
   else if(btn.hasAttribute('data-reset')) resetFilter();
   else if(btn.hasAttribute('data-widen')){ state.ids=keys;state.section=null;state.temporary=false;draw(); }
   else if(btn.hasAttribute('data-refresh')) draw(position());
 });
+// Only navigate ordinary practice. Leave arrow keys to text fields, radios and dialogs.
+document.addEventListener('keydown',e=>{
+  if(!state.drill||state.shelf||panel.open||drawerOpen||e.defaultPrevented||e.isComposing||e.repeat||
+      e.metaKey||e.altKey||e.ctrlKey||e.shiftKey||e.target.closest('input,textarea,select,[contenteditable]')) return;
+  const step=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;
+  const btn=step&&paper.querySelector(`[data-step="${step}"]:not(:disabled)`);
+  if(btn){e.preventDefault();btn.click();reader.focus({preventScroll:true});}
+});
+new ResizeObserver(syncLine).observe(paper);
 reader.addEventListener('scroll',()=>{
   if(!frame) frame=requestAnimationFrame(highlight);
   clearTimeout(saveTimer);

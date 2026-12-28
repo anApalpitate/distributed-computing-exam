@@ -1,25 +1,77 @@
-<svg viewBox="0 0 204 132" aria-hidden="true" fill="none" stroke-linejoin="round">
-  <g stroke="var(--accent)" opacity=".38" stroke-dasharray="3 4">
-    <path d="M8 66 102 17l94 49-94 49zM14 97l88-46 88 46M102 115v14"/>
-    <path d="M18 37h10m-5-5v10m147-22h10m-5-5v10M83 109H58m66 0h24" stroke-dasharray="none"/>
-    <circle cx="8" cy="66" r="3"/><circle cx="196" cy="66" r="3"/>
+<defs>
+  <linearGradient id="skyFace" x1="0" x2=".85" y1=".2" y2="1">
+    <stop stop-color="#94aeff"/><stop offset="1" stop-color="#516bdf"/>
+  </linearGradient>
+  <linearGradient id="paleFace" x1="0" x2="1" y1="0" y2="1">
+    <stop stop-color="#fff"/><stop offset="1" stop-color="#dae6ff"/>
+  </linearGradient>
+  <g id="rack" stroke="#5269ca" stroke-width="1.15" stroke-linejoin="round">
+    <path fill="#c5d4ff" d="M-34 0 0 17 34 0v11L0 28l-34-17z"/>
+    <path fill="#809bf2" d="M0 17 34 0v11L0 28z"/>
+    <path fill="url(#paleFace)" d="M-34 0 0-17 34 0 0 17z"/>
+    <path stroke="#546cbf" stroke-width="2.5" stroke-linecap="round" d="m-27 8 11 5.5"/>
+    <path stroke="#fff" stroke-width="2.7" stroke-linecap="round" d="m10 18 1-.5m5-2.5 1-.5m5-2.5 1-.5"/>
   </g>
-  <path d="m48 84 54 27 54-27-54-28zM102 56v55" stroke="white" stroke-width="7"/>
-  <path d="m48 84 54 27 54-27-54-28zM102 56v55" stroke="var(--accent)" stroke-width="2"/>
-  <circle cx="102" cy="111" r="6" fill="var(--accent)" stroke="white" stroke-width="2"/>
-  <circle cx="102" cy="86" r="4" fill="#ffb74a" stroke="white" stroke-width="2"/>
-  <g fill="#fff" stroke="var(--accent)" stroke-width="1.5">
-    <path d="m68 52 34-17 34 17v9l-34 17-34-17z"/>
-    <path d="m68 52 34 17 34-17-34-17z" fill="var(--tint)"/>
-    <path d="m68 39 34-17 34 17v9l-34 17-34-17z"/>
-    <path d="m68 39 34 17 34-17-34-17z" fill="var(--tint)"/>
-    <path d="m68 26 34-17 34 17v9l-34 17-34-17z"/>
-    <path d="m68 26 34 17 34-17-34-17z" fill="var(--accent)"/>
-    <path d="m94 26 8-4 8 4-8 4z" stroke="white"/>
-    <path d="m109 44 6-3m-6 16 6-3m-6 16 6-3" stroke-linecap="round"/>
-    <path d="M23 73 47 61l24 12v9L47 94 23 82zM133 73l24-12 24 12v9l-24 12-24-12z"/>
-    <path d="M23 73 47 61l24 12-24 12zM133 73l24-12 24 12-24 12z" fill="var(--tint)"/>
+  <g id="cube" stroke-linejoin="round" stroke-width="1" stroke="currentColor">
+    <path fill="currentColor" d="M-13-7 0 0 13-7V7L0 14l-13-7z"/>
+    <path fill="white" fill-opacity=".25" d="M-13-7 0 0v14l-13-7z"/>
+    <path fill="white" d="M-13-7 0-14 13-7 0 0z"/>
+    <path fill="currentColor" fill-opacity=".45" stroke="none" d="M-13-7 0-14 13-7 0 0z"/>
   </g>
-  <g stroke="#09897f"><path d="m32 55 15-8 15 8v17l-15 8-15-8z" fill="#49c7b3"/><path d="m32 55 15 8 15-8-15-8z" fill="#b6f6e4"/><path d="M47 63v17"/></g>
-  <g stroke="#cf8319"><path d="m142 55 15-8 15 8v17l-15 8-15-8z" fill="#ffc364"/><path d="m142 55 15 8 15-8-15-8z" fill="#fff0bf"/><path d="M157 63v17"/></g>
-</svg>
+  <g id="disk" stroke="#425ec1" stroke-width="1.2">
+    <path d="M-31 0v12a31 13 0 0 0 62 0V0" fill="#89a4ff"/>
+    <path d="M-30 0v11q0 9 25 13V0" stroke="none" fill="#bfcdff"/>
+    <ellipse rx="31" ry="13" fill="url(#paleFace)"/>
+    <path d="m17 16 1-.5m4-1.6 1-.5" stroke="#fff" stroke-linecap="round" stroke-width="2.6"/>
+  </g>
+  <g id="tower">
+    <use href="#rack" y="13"/><use href="#rack"/><use href="#rack" y="-13"/>
+    <path d="M-32-13 0-29 32-13 0 3z" fill="url(#skyFace)"/>
+    <path d="M-11-13 0-18.5 11-13 0-7.5z" fill="none" stroke="#ecf3ff" stroke-width="2"/>
+  </g>
+  <g id="network" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M15 84 124 29 230 82 121 137zM14 60 91 22m68 0 77 39M47 119l24 12m108-10 38-19" fill="none" stroke="#8c9fe3" stroke-width="1" stroke-dasharray="3 4"/>
+    <path fill="none" d="m43 85 79-39 79 39m-159 0 80 41 79-41M122 72v54M20 96l22-11m159 0 29 14" stroke="#7389dd" stroke-width="1.6"/>
+    <path fill="#859fe8" opacity=".23" d="m72 85 50-25 50 25-50 25zM15 92l27-14 27 14-27 14zm159 0 27-14 27 14-27 14z"/>
+    <g fill="#4058c2" stroke="#edf4ff" stroke-width="1.5"><circle cx="122" cy="126" r="4.5"/><circle cx="20" cy="96" r="3"/><circle cx="230" cy="99" r="3"/></g>
+    <path d="M62 25h8m-4-4v8m125 4h8m-4-4v8M47 114h6m-3-3v6" stroke="#7b95df" stroke-width="1.6"/>
+    <use href="#cube" x="42" y="78" color="#139c95"/>
+    <use href="#cube" x="201" y="78" color="#ec972e"/>
+  </g>
+</defs>
+<symbol id="art-data" viewBox="0 0 246 144">
+  <use href="#network"/>
+  <use href="#disk" x="122" y="66"/><use href="#disk" x="122" y="51"/><use href="#disk" x="122" y="36"/>
+  <ellipse cx="122" cy="36" rx="26" ry="10.5" fill="url(#skyFace)"/>
+  <ellipse cx="122" cy="36" rx="10" ry="4" stroke="white" stroke-width="1.8" fill="none"/>
+  <use href="#cube" x="84" y="104" color="#4867d3" transform="translate(25 31) scale(.7)"/>
+</symbol>
+<symbol id="art-rpc" viewBox="0 0 246 144">
+  <use href="#network"/>
+  <g transform="translate(75 60) scale(.72)"><use href="#tower"/></g>
+  <g transform="translate(168 60) scale(.72)"><use href="#tower"/></g>
+  <path d="M93 36q26-26 55-4m-7-1 7 1-2-8m4 59q-31 24-57 2m7 1-7-1 1 7" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke="#516bdf"/>
+  <use href="#cube" x="122" y="57" color="#3e58c0"/>
+</symbol>
+<symbol id="art-model" viewBox="0 0 246 144">
+  <use href="#network"/>
+  <g stroke="#536ccc" stroke-width="1.6" fill="url(#paleFace)" stroke-linejoin="round">
+    <path d="m73 76 49-25 49 25-49 25z"/><path d="m73 59 49-25 49 25-49 25z"/>
+    <path d="m73 42 49-25 49 25-49 25z" fill="url(#skyFace)"/>
+    <path d="m90 33 49 25m-33-33 49 25m-65 0 49-25m-33 33 49-25" stroke="#d8e3ff"/>
+  </g>
+  <use href="#cube" x="122" y="31" color="#4055c8"/>
+</symbol>
+<symbol id="art-chip" viewBox="0 0 246 144">
+  <use href="#network"/>
+  <g transform="translate(122 54) scale(1.3)"><use href="#rack"/></g>
+  <path d="m88 54 34-17 34 17-34 17z" fill="url(#skyFace)"/>
+  <use href="#cube" x="122" y="44" color="#3f59c8"/>
+  <path d="m85 51-13-6m22 1-13-6m22 1-13-6m22 2-13-6m60 20 13-6m-22 1 13-6m-22 1 13-6m-22 2 13-6" stroke="#687ed6" stroke-width="2.3" stroke-linecap="round"/>
+</symbol>
+<symbol id="art-cluster" viewBox="0 0 246 144">
+  <use href="#network"/>
+  <g transform="translate(122 42) scale(.9)"><use href="#tower"/></g>
+  <g transform="translate(81 84) scale(.65)"><use href="#tower"/></g>
+  <g transform="translate(163 84) scale(.65)"><use href="#tower"/></g>
+</symbol>

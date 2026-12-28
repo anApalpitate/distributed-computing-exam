@@ -42,7 +42,7 @@ $py = "..\.venv\Scripts\python.exe"
 
 先读当前项目的 scripts/README.md 和题库清单。若存在 supplement、guides/exam_equivalents.json，区分原始题量、入选题量、同卷去重后可抽数量与实际卷长。检查入口、分组、搜索和旧记录。更动题库后更新校验基线并复查等价组；不能按连续编号推断当前题量。项目内的 test_exam_sources.cjs、test_supplement.cjs、test_ux.cjs 与 test_reader.cjs 使用独立浏览器，优先复用。对按题分批和课堂轮换进行跨卷验证，详见 [验收工具](verification.md)。
 
-维护阅读器时注意交互脚本的打包顺序。新版 paths.js 与 paths.css 负责三项导航、来源列表和单题切换。#practice 进入题库，#rpc 是简答，#rpc-k01 是基础讲解，#recap 和 #compare 兼容到文内。单题界面按筛选后的目录和题号导航检查题量，不能按可见题卡总数推断。先检查习题筛选与读练互跳，再试收起目录、页面中途搜索、展开讲解后刷新、图解切换、旧答卷兼容。若仅更新已有站点，避免为使用本技能而替换整个模板。
+维护阅读器时注意交互脚本的打包顺序。新版 paths.js 与 paths.css 负责三项导航、来源列表和单题切换。有 reading.css 时，它最后载入，覆盖阅读区和习题样式。篇首插图来自 chapter.svg，改动后用 check_reading.cjs 核对窄屏导航、标题、分类和插图，再用 test_ux.cjs 验证阅读设置、选题标记以及重答时隐藏反馈。#practice 进入题库，#rpc 是简答，#rpc-k01 是基础讲解，#recap 和 #compare 兼容到文内。单题界面按筛选后的目录和题号导航检查题量，不能按可见题卡总数推断。先检查习题筛选与读练互跳，再试收起目录、页面中途搜索、展开讲解后刷新、图解切换、旧答卷兼容。若仅更新已有站点，避免为使用本技能而替换整个模板。
 
 ## 复用到其他课程
 
