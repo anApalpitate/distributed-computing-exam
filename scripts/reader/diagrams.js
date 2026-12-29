@@ -42,12 +42,12 @@ function connection(from,to,reverse,control,layout){
   const angle=Math.atan2(ty-sy,tx-sx)*180/Math.PI;
   const color=control?'#ae510b':'#235ed6';
   return `<circle cx="${sx}" cy="${sy}" r="3.7" fill="${color}"/>`+
-    pathMark(`M${sx} ${sy}L${tx} ${ty}`,angle,tx,ty,color,true,control);
+    pathMark(`M${sx} ${sy}L${tx} ${ty}`,angle,tx,ty,color,true,control,true);
 }
 function architecture(d,at,small,focusOnly,view){
   const transpose=small && view.rows[0].length>view.rows.length;
   const rows=transpose?[...view.rows[0]].map((_,i)=>view.rows.map(r=>r[i]).join('')):view.rows;
-  const layout=small?{col:166,row:128,w:130,h:90}:{col:188,row:142,w:144,h:96};
+  const layout=small?{col:166,row:rows.length===4?105:118,w:130,h:rows.length===4?84:90}:{col:188,row:142,w:144,h:96};
   const {col,row,w,h}=layout;
   const s=d.events[at],edges=new Map(),focus=new Set();
   for(const path of s.paths){
@@ -68,18 +68,18 @@ function architecture(d,at,small,focusOnly,view){
     const n=d.graph[key],color=pigments[n.color],on=focus.has(key);
     const label=n.category,room=w-10,primary=s.primary.includes(key);
     return `<g transform="translate(${x} ${y})" data-node="${key}" class="unit${on?' on':''}${primary?' keyNode':''}"
-        role="button" tabindex="0" aria-label="${esc(label+'，'+n.name+'，'+n.value+(primary?'，本步重点':on?'，参与本步':'')+'。切换相关步骤')}">
+        role="img" aria-label="${esc(label+'，'+n.name+'，'+n.value+(primary?'，本步重点':on?'，参与本步':''))}">
       <title>${esc(n.name)} · ${esc(n.role)}</title>
       <rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="11" stroke="${on?'#285bd3':'#ccd7e5'}"
         stroke-width="${on?2.4:1.3}" fill="${primary?'#254db3':on?'#f1f6ff':'white'}"/>
-      <g transform="translate(0 ${small?-26:-29})" color="${color}">
+      <g transform="translate(0 ${small?-(h/2-17):-29})" color="${color}">
         <rect x="-51" y="-12" width="102" height="24" rx="7" fill="${primary?'white':'currentColor'}" opacity="${primary?1:.09}"/>
         <path transform="translate(-43 -9) scale(.56)" d="${drawIcons[n.kind]}" stroke="currentColor"
           stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
         ${ink(10,5,label,72,15,color)}
       </g>
-      ${ink(0,9,n.name,room,small?18:19,primary?'white':on?'#133e9c':'#354863',650)}
-      ${ink(0,small?32:34,n.value,room,16,primary?'#eff5ff':on?'#234575':'#546780',500)}
+      ${ink(0,h===84?7:9,n.name,room,h===84?17:small?18:19,primary?'white':on?'#133e9c':'#354863',650)}
+      ${ink(0,small?h/2-10:34,n.value,room,16,primary?'#eff5ff':on?'#234575':'#546780',500)}
     </g>`;
   }).join('');
   const paths=s.paths.map(p=>[...p.replace('!','')].map(k=>d.graph[k].name).join(' → '));
@@ -121,173 +121,269 @@ function sequence(d,at,small){
 function componentList(d,at){
   const categories=[...new Set(Object.values(d.graph).map(n=>n.category))];
   return Object.entries(d.graph).sort(([,a],[,b])=>categories.indexOf(a.category)-categories.indexOf(b.category)).map(([key,n])=>{
-    const related=d.events.flatMap((s,i)=>s.paths.some(path=>path.includes(key))?[i]:[]);
-    const buttons=related.map(i=>`<button data-show-step="${i}" aria-current="${i===at?'step':'false'}" aria-label="${esc(n.name)}，第 ${i+1} 步 ${esc(d.events[i].action)}" title="${esc(d.events[i].action)}">${i+1}</button>`).join('');
-    return `<div class="componentRow${related.includes(at)?' on':''}" data-component="${key}">
+    const active=d.events[at].paths.some(path=>path.includes(key));
+    return `<div class="componentRow${active?' on':''}" data-component="${key}">
       <div><strong style="color:${pigments[n.color]}">${esc(n.category)} · ${esc(n.name)}</strong> ${esc(n.value)}</div>
-      <div>${esc(n.role)}</div><div class="relatedSteps">图中步骤 ${buttons}</div></div>`;
+      <div>${esc(n.role)}</div></div>`;
   }).join('');
 }
 
-// Allow for the sidebar and article padding before squeezing a four-column map.
-const narrowDiagram=matchMedia('(max-width:1000px)');
-function walkthrough(c,at=0,view='arch',large=false){
+const narrowDiagram=matchMedia('(max-width:1000px) and (min-height:501px), (max-width:539px)');
+function walkthrough(c,large=false){
   const experiment=['14','21'].includes(c.id);
-  const {views,events}=c.diagrams;
-  const maps=views.map(({title,start},i)=>{
-    const end=views[i+1]?.start??events.length;
-    const label=start+1===end?start+1:`${start+1}–${end}`;
-    return `<button data-map="${start}" aria-label="${esc(title)}，第 ${label} 步">${esc(title)}<span>${label}</span></button>`;
-  }).join('');
-  const buttons=c.diagrams.events.map((s,i)=>`<button data-pick-step="${i}" title="${esc(s.action)}" aria-label="第 ${i+1} 步 ${esc(s.action)}">${i+1}</button>`).join('');
-  return `<div class="walk" data-id="${c.id}" data-view="${view}" data-at="${at}">
+  const {views}=c.diagrams;
+  const links=views.filter(v=>v.replay).map(v=>
+    `<button data-revisit="${v.start}">${esc(v.title)}</button>`).join('');
+  const rows=Math.max(...views.map(v=>v.rows[0].length));
+  return `<div class="walk" data-id="${c.id}" data-rows="${rows}">
     <div class="walkTabs">
       <button data-view-name="arch">${experiment?'实验图':'组件图'}</button>
       <button data-view-name="seq">流程图</button>
       <button data-view-name="roles">组件说明</button>
       ${large?'<button data-magnify>原尺寸</button>':`<button data-expand>${icon('zoom')}放大</button>`}
     </div>
-    <div class="mapPicker" role="group" aria-label="按图跳转" style="--maps:${views.length}">${maps}</div>
-    <div class="mapNote"></div>
-    <div class="walkTitle" aria-live="polite"></div>
+    <div class="walkTitle"><span class="phase"></span><strong></strong><span class="laneHint"></span></div>
     <div class="board" tabindex="0"></div>
-    <div class="legend"><span>${experiment?'测试 / 观测':'数据 / 处理'}</span><span>${experiment?'条件 / 对照':'控制 / 反馈'}</span><button data-focus-links aria-pressed="false">只看本步</button><small></small></div>
-    <div class="walkControls"><button data-delta="-1" aria-label="上一步">‹<span>上一步</span></button>
-      <div class="steps" style="--steps:${Math.min(5,Math.ceil(c.diagrams.events.length/2))}">${buttons}</div><button data-delta="1" aria-label="下一步"><span>下一步</span>›</button></div>
-    <div class="stepText" aria-live="polite"></div>
+    <div class="legend"><span>${experiment?'测试 / 观测':'数据 / 处理'}</span><span>${experiment?'条件 / 对照':'控制 / 反馈'}</span><button data-focus-links aria-pressed="false">只看本步</button></div>
+    <div class="walkControls">
+      <button data-play><svg viewBox="0 0 20 20" aria-hidden="true"><path/></svg><span></span></button>
+      <div class="track" role="progressbar" aria-label="图解播放进度" aria-valuemin="0"><div></div></div>
+      <span class="walkCount"></span>
+      <button data-restart><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3v5h5M3 8a7 7 0 1 1 1 6"/></svg>重播</button>
+    </div>
+    ${links?`<div class="reviewPoints">回看${links}</div>`:''}
+    <div class="stepText"><p aria-live="polite" aria-atomic="true"></p>
+      <div class="walkSources"><button data-to-text></button><span class="walkPages"></span></div>
+      <div class="mapNote"></div>
+    </div>
   </div>`;
 }
-function paintWalk(box){
-  const c=chapters.find(ch=>ch.id===box.dataset.id), d=c.diagrams;
-  const at=+box.dataset.at,s=d.events[at],isArch=box.dataset.view==='arch';
-  const roles=box.dataset.view==='roles',focusOnly=box.classList.contains('focusOnly');
-  box.dataset.stepId=s.id;
-  const small=narrowDiagram.matches && !box.classList.contains('magnified');
-  const board=box.querySelector('.board');
-  const view=d.views.findLast(v=>v.start<=at);
-  box.querySelector('.mapNote').textContent=view.note;
-  for(const btn of all('[data-map]',box)) btn.setAttribute('aria-pressed',+btn.dataset.map===view.start);
-  board.innerHTML=roles?componentList(d,at):isArch?architecture(d,at,small,focusOnly,view):sequence(d,at,small);
-  if(roles){
-    const row=board.querySelector('.on');
-    board.scrollTop+=row.getBoundingClientRect().top-board.getBoundingClientRect().top;
-  }else if(isArch && (board.scrollHeight>board.clientHeight||board.scrollWidth>board.clientWidth)){
+
+// Scroll only inside the drawing. The surrounding article stays still.
+function alignBoard(board,view){
+  const rect=board.getBoundingClientRect();
+  if(!rect.height) return;
+  if(view==='roles'){
+    board.scrollTop+=board.querySelector('.on').getBoundingClientRect().top-rect.top;
+  }else if(view==='arch'){
     const selected=all('.unit.on rect[stroke]',board).map(el=>el.getBoundingClientRect());
-    if(selected.length){
-      const rect=board.getBoundingClientRect();
-      const x=(Math.min(...selected.map(r=>r.left))+Math.max(...selected.map(r=>r.right)))/2;
-      const y=(Math.min(...selected.map(r=>r.top))+Math.max(...selected.map(r=>r.bottom)))/2;
-      board.scrollLeft+=x-rect.left-board.clientWidth/2;
-      board.scrollTop+=y-rect.top-board.clientHeight/2;
-    }
-  }else if(!isArch){
-    // An animated dot's untranslated origin can extend the SVG group's bounds.
-    const activeRow=board.querySelector('.event.on > rect').getBoundingClientRect();
-    const windowBox=board.getBoundingClientRect();
+    const x=(Math.min(...selected.map(r=>r.left))+Math.max(...selected.map(r=>r.right)))/2;
+    const y=(Math.min(...selected.map(r=>r.top))+Math.max(...selected.map(r=>r.bottom)))/2;
+    board.scrollLeft+=x-rect.left-board.clientWidth/2;
+    board.scrollTop+=y-rect.top-board.clientHeight/2;
+  }else{
+    const row=board.querySelector('.event.on > rect').getBoundingClientRect();
     const header=board.querySelector('.laneNames').getBoundingClientRect().height;
-    if(activeRow.top<windowBox.top+header || activeRow.bottom>windowBox.bottom)
-      board.scrollTop+=activeRow.top-windowBox.top+(activeRow.height-board.clientHeight-header)/2;
+    if(row.top<rect.top+header || row.bottom>rect.bottom)
+      board.scrollTop+=row.top-rect.top+(row.height-board.clientHeight-header)/2;
     if(board.scrollWidth>board.clientWidth){
       const line=board.querySelector('.event.on path[stroke]').getBoundingClientRect();
-      board.scrollLeft+=line.left-windowBox.left+(line.width-board.clientWidth)/2;
+      board.scrollLeft+=line.left-rect.left+(line.width-board.clientWidth)/2;
     }
-  }else{
-    board.scrollTop=0;
   }
-  for(const btn of all('[data-view-name]',box)) btn.setAttribute('aria-pressed',btn.dataset.viewName===box.dataset.view);
-  for(const btn of all('[data-pick-step]',box)) btn.setAttribute('aria-pressed',+btn.dataset.pickStep===at);
-  for(const btn of all('[data-delta]',box)) btn.disabled=!d.events[at+(+btn.dataset.delta)];
-  box.querySelector('[data-focus-links]').setAttribute('aria-pressed',focusOnly);
-  box.querySelector('small').textContent=roles?'点编号在图中定位组件':isArch?'点组件切换相关步骤':'点箭头选步骤';
-  const topic=c.topics.find(t=>t.id===s.key);
-  const [sender,receiver]=[...s.lane].map(i=>d.actors[+i-1]);
-  const lane=sender===receiver?sender+' · 内部处理':sender+' → '+receiver;
-  const keyNames=[...s.primary].map(k=>d.graph[k].name).join('、');
-  const direction=isArch?'重点 · '+keyNames:lane;
-  box.querySelector('.walkTitle').innerHTML=`<strong>${at+1} / ${d.events.length}　${esc(s.action)}</strong><span class="laneHint">${esc(direction)}</span>`;
-  const {title}=topic.story;
-  const {page,end}=s;
-  const citation=`本步依据 · 第 ${page}${page===end?'':'–'+end} 页`;
-  box.querySelector('.stepText').innerHTML=`<p>${esc(s.detail)}</p>
-    <button data-to-text="${s.key}">查看讲解 · ${esc(title)} ${icon('arrow')}</button>
-    <span class="walkPages">${local && c.pdf
-      ? `<a class="pageLink" href="${esc(c.pdf)}#page=${page}" target="_blank" rel="noopener">${citation}</a>`
-      : citation}</span>`;
 }
-function traceTopic(id){
+
+const walkPlayers=new WeakMap();
+let playingWalk=null;
+class WalkPlayer {
+  constructor(home){
+    this.home=this.box=home;
+    this.chapter=chapters.find(ch=>ch.id===home.dataset.id);
+    this.data=this.chapter.diagrams;
+    this.view='arch';
+    this.at=0;
+    this.elapsed=0;
+    this.mode='ready';
+    this.focusOnly=false;
+    walkPlayers.set(home,this);
+    this.paint();
+  }
+  get duration(){
+    const step=this.data.events[this.at];
+    // Allow extra time for the TrueTime lower bound to pass the commit timestamp.
+    return 2400+step.detail.length*105+(this.chapter.id==='03'&&step.id===6?1800:0);
+  }
+  get elapsedTime(){
+    return this.mode==='playing'?Math.min(this.duration,performance.now()-this.start):this.elapsed;
+  }
+  play(){
+    if(this.mode==='playing'||this.view==='roles'||document.hidden) return;
+    playingWalk?.pause();
+    playingWalk=this;
+    this.mode='playing';
+    this.start=performance.now()-this.elapsed;
+    this.controls();
+    this.schedule();
+  }
+  schedule(){
+    this.timer=setTimeout(()=>{
+      if(!this.box.isConnected||document.hidden){this.pause();return;}
+      if(this.at===this.data.events.length-1){
+        this.pause('ended');
+        return;
+      }
+      this.at++;
+      this.start=performance.now();
+      this.elapsed=0;
+      this.paint();
+      this.schedule();
+    },this.duration-this.elapsedTime);
+  }
+  pause(mode='paused'){
+    if(this.mode!=='playing') return;
+    clearTimeout(this.timer);
+    this.elapsed=mode==='ended'?this.duration:this.elapsedTime;
+    this.mode=mode;
+    playingWalk=null;
+    this.controls();
+  }
+  seek(index,view=this.view){
+    this.pause();
+    this.mode='paused';
+    this.at=index;
+    this.view=view;
+    this.elapsed=0;
+    this.paint();
+  }
+  controls(){
+    const {box,mode,at}=this,total=this.data.events.length;
+    const playing=mode==='playing',ended=mode==='ended';
+    box.dataset.playback=mode;
+    const play=box.querySelector('[data-play]');
+    play.querySelector('span').textContent=playing?'暂停':ended?'重播':'继续';
+    play.querySelector('path').setAttribute('d',playing?'M4 3h4v14H4zM12 3h4v14h-4z':'M5 2l13 8-13 8z');
+    const track=box.querySelector('.track'),bar=track.firstElementChild;
+    const elapsed=this.elapsedTime,remaining=this.duration-elapsed;
+    const scale=f=>`scaleX(${(at+f)/total})`;
+    bar.getAnimations().forEach(a=>a.cancel());
+    bar.style.transform=scale(elapsed/this.duration);
+    if(playing) bar.animate([{transform:bar.style.transform},{transform:scale(1)}],{duration:remaining,fill:'forwards'});
+    track.setAttribute('aria-valuemax',total);
+    track.setAttribute('aria-valuenow',at+1);
+    box.querySelector('.walkCount').textContent=`${at+1} / ${total}`;
+    for(const svg of all('.board svg',box)){
+      svg.setCurrentTime(elapsed/1000);
+      if(playing) svg.unpauseAnimations();
+      else svg.pauseAnimations();
+    }
+  }
+  paint(){
+    const {box,chapter:c,data:d,at,view,focusOnly}=this;
+    const s=d.events[at],stage=d.views.findLast(v=>v.start<=at);
+    const small=narrowDiagram.matches&&!box.classList.contains('magnified');
+    const snapshot={at,view,stepId:s.id};
+    Object.assign(this.home.dataset,snapshot);
+    Object.assign(box.dataset,snapshot);
+    const board=box.querySelector('.board');
+    board.innerHTML=view==='roles'?componentList(d,at):view==='arch'?architecture(d,at,small,focusOnly,stage):sequence(d,at,small);
+    for(const btn of all('[data-view-name]',box)) btn.setAttribute('aria-pressed',btn.dataset.viewName===view);
+    box.querySelector('[data-focus-links]').setAttribute('aria-pressed',focusOnly);
+    const [sender,receiver]=[...s.lane].map(i=>d.actors[+i-1]);
+    const lane=sender===receiver?sender+' · 内部处理':sender+' → '+receiver;
+    const keyNames=[...s.primary].map(k=>d.graph[k].name).join('、');
+    box.querySelector('.phase').textContent=stage.title;
+    box.querySelector('.walkTitle strong').textContent=s.action;
+    box.querySelector('.laneHint').textContent=view==='seq'?lane:'重点 · '+keyNames;
+    box.querySelector('.mapNote').textContent=stage.note;
+    const topic=c.topics.find(t=>t.id===s.key);
+    const {page,end}=s;
+    const citation=`本步依据 · 第 ${page}${page===end?'':'–'+end} 页`;
+    const text=box.querySelector('.stepText p');
+    if(text.textContent!==s.detail) text.textContent=s.detail;
+    const link=box.querySelector('[data-to-text]');
+    link.dataset.toText=s.key;
+    link.innerHTML=`查看讲解 · ${esc(topic.story.title)} ${icon('arrow')}`;
+    box.querySelector('.walkPages').innerHTML=local&&c.pdf
+      ? `<a class="pageLink" href="${esc(c.pdf)}#page=${page}" target="_blank" rel="noopener">${citation}</a>`
+      : citation;
+    this.controls();
+    alignBoard(board,view);
+  }
+  expand(){
+    dialog('walkPanel',this.chapter.name+' · 案例图解',walkthrough(this.chapter,true));
+    this.home.querySelector('.track>div').getAnimations().forEach(a=>a.pause());
+    for(const svg of all('.board svg',this.home)) svg.pauseAnimations();
+    this.box=panel.querySelector('.walk');
+    walkPlayers.set(this.box,this);
+    this.paint();
+    panel.addEventListener('close',()=>{
+      this.box=this.home;
+      if(this.home.isConnected) this.paint();
+      else this.pause();
+    },{once:true});
+  }
+}
+
+function traceTopic(id,index){
   const box=paper.querySelector(`.walk[data-id="${owner.get(id)}"]`);
-  const d=chapters.find(c=>c.id===box.dataset.id).diagrams;
-  if(d.events[+box.dataset.at].key!==id) box.dataset.at=d.events.findIndex(s=>s.key===id);
+  const player=walkPlayers.get(box),events=player.data.events;
   box.closest('details').open=true;
-  paintWalk(box);
+  player.seek(index??(events[player.at].key===id?player.at:events.findIndex(s=>s.key===id)),
+    player.view==='roles'?'arch':player.view);
   box.scrollIntoView({block:'start'});
 }
 function handleWalk(e){
-  const box=e.target.closest('.walk');
-  if(!box) return;
-  const hit=e.target.closest('button,[data-node],[data-event]');
-  if(!hit) return;
-  const el=hit.dataset, c=chapters.find(ch=>ch.id===box.dataset.id), at=+box.dataset.at;
-  const anchor=el.delta||el.pickStep!==undefined||'focusLinks' in el;
-  const before=anchor?hit.getBoundingClientRect().top:0;
-  if('expand' in el){
-    dialog('walkPanel',c.name+' · 案例图解',walkthrough(c,at,box.dataset.view,true));
-    const expanded=panel.querySelector('.walk');
-    expanded.classList.toggle('focusOnly',box.classList.contains('focusOnly'));
-    paintWalk(expanded);
-    return;
-  }
+  const box=e.target.closest('.walk'),hit=e.target.closest('button');
+  if(!box||!hit) return;
+  const p=walkPlayers.get(box),el=hit.dataset;
+  if('expand' in el) return p.expand();
   if(el.toText){
+    p.pause();
     if(panel.open) panel.close();
     jump(el.toText);
     return;
   }
-  if('focusLinks' in el){
-    box.classList.toggle('focusOnly');
-  }else if(el.map!==undefined){
-    if(hit.getAttribute('aria-pressed')==='true') return;
-    box.dataset.at=el.map;
-  }else if(el.showStep!==undefined){
-    box.dataset.at=el.showStep;
-    box.dataset.view='arch';
-    box.querySelector('[data-view-name="arch"]').focus({preventScroll:true});
+  if('restart' in el||('play' in el&&p.mode==='ended')){
+    p.seek(0);
+    p.play();
+    box.querySelector('[data-play]').focus({preventScroll:true});
+  }else if('play' in el){
+    if(p.mode==='playing') p.pause();
+    else p.play();
+  }else if('revisit' in el){
+    p.seek(Number(el.revisit));
+  }else if(el.viewName){
+    if(el.viewName==='roles') p.pause();
+    p.view=el.viewName;
+    p.paint();
+  }else if('focusLinks' in el){
+    p.focusOnly=!p.focusOnly;
+    p.paint();
   }else if('magnify' in el){
     hit.textContent=box.classList.toggle('magnified')?'适应窗口':'原尺寸';
-  }else if(el.viewName) box.dataset.view=el.viewName;
-  else if(el.delta) box.dataset.at=at+Number(el.delta);
-  else if(el.pickStep!==undefined) box.dataset.at=el.pickStep;
-  else if(el.event!==undefined) box.dataset.at=el.event;
-  else if(el.node){
-    const ids=c.diagrams.events.flatMap((s,i)=>s.paths.some(p=>p.includes(el.node))?[i]:[]);
-    box.dataset.at=ids.find(i=>i>at)??ids[0];
-  }else return;
-  paintWalk(box);
-  // Keep the tapped control under the finger when the next map changes height.
-  if(anchor && box.dataset.view==='arch'){
-    const scroller=panel.contains(box)?$('options'):reader;
-    scroller.scrollTop+=hit.getBoundingClientRect().top-before;
-  }
-  if(el.node && e.type==='keydown'){
-    box.querySelector(`[data-node="${el.node}"]`)?.focus({preventScroll:true});
-  }
-  if(!panel.contains(box) && (el.viewName || el.node || el.event!==undefined || el.showStep!==undefined)){
-    const area=box.getBoundingClientRect();
-    if(area.bottom>reader.getBoundingClientRect().bottom) box.scrollIntoView({block:'start'});
-  }
-  if(panel.contains(box)){
-    const other=paper.querySelector(`.walk[data-id="${c.id}"]`);
-    other.dataset.at=box.dataset.at;
-    other.dataset.view=box.dataset.view;
-    other.classList.toggle('focusOnly',box.classList.contains('focusOnly'));
-    paintWalk(other);
+    p.paint();
   }
 }
-for(const root of [paper,panel]){
-  root.addEventListener('click',handleWalk);
-  root.addEventListener('keydown',e=>{
-    if(!e.target.closest('.walk [data-node]')||!['Enter',' '].includes(e.key)) return;
-    e.preventDefault();
-    handleWalk(e);
-  });
+for(const root of [paper,panel]) root.addEventListener('click',handleWalk);
+const visibleWalks=new IntersectionObserver(entries=>{
+  for(const entry of entries){
+    const p=walkPlayers.get(entry.target);
+    if(!p||p.box!==p.home||!p.home.isConnected) continue;
+    if(!entry.isIntersecting) p.pause();
+    else if(p.mode==='ready'&&!panel.open&&p.home.closest('details').open) p.play();
+  }
+},{root:reader});
+paper.addEventListener('toggle',e=>{
+  const box=e.target.querySelector(':scope > .copy > .walk');
+  if(!box||!box.isConnected) return;
+  const p=walkPlayers.get(box);
+  if(e.target.open){
+    p.paint();
+    // Bring the controls into view once on entry, never on a timer tick.
+    const top=e.target.getBoundingClientRect().top,frame=reader.getBoundingClientRect();
+    if(p.mode==='ready'&&top>=frame.top-1&&top<frame.bottom&&
+       box.querySelector('.stepText p').getBoundingClientRect().bottom>frame.bottom)
+      box.scrollIntoView({block:'start'});
+    visibleWalks.observe(box);
+  }else{
+    visibleWalks.unobserve(box);
+    p.pause();
+  }
+},true);
+function resetWalks(){
+  visibleWalks.disconnect();
+  playingWalk?.pause();
 }
-narrowDiagram.addEventListener('change',()=>all('.walk').forEach(paintWalk));
+document.addEventListener('visibilitychange',()=>{if(document.hidden) playingWalk?.pause();});
+window.addEventListener('pagehide',()=>playingWalk?.pause());
+narrowDiagram.addEventListener('change',()=>all('.walk',paper).forEach(box=>walkPlayers.get(box).paint()));

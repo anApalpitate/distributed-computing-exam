@@ -233,17 +233,21 @@ async function illustrations(p,mobile){
       const find=s=>root.querySelector(s);
       const list=s=>Array.from(root.querySelectorAll(s));
       const {graph,events,views}=c.diagrams,seen=new Set();
-      check(list('[data-map]').length===views.length,c.id+' maps');
-      for(const v of views){
-        find('[data-map="'+v.start+'"]').click();
-        check(+root.dataset.at===v.start&&find('.mapNote').textContent===v.note,c.id+' map '+v.title);
+      const player=walkPlayers.get(root);
+      check(!find('[data-pick-step],[data-map],[data-delta],[data-show-step]'),c.id+' no step picker');
+      const replay=views.filter(v=>v.replay);
+      check(replay.length<=2&&list('[data-revisit]').length===replay.length,c.id+' replay count');
+      for(const v of replay){
+        find('[data-revisit="'+v.start+'"]').click();
+        check(+root.dataset.at===v.start&&find('.mapNote').textContent===v.note,c.id+' revisit '+v.title);
       }
+      // Inspect every frame, including those without a user-facing shortcut.
       for(const [i,evt] of events.entries()){
-        find('[data-pick-step="'+i+'"]').click();
+        player.seek(i,'arch');
         const view=views.findLast(v=>v.start<=i);
         const keys=view.rows.join('').replaceAll('.','').split('').sort();
         const nodes=list('.unit'),id=c.id+' step '+i;
-        check(+find('[data-map][aria-pressed=true]').dataset.map===view.start,id+' active map');
+        check(find('.phase').textContent===view.title&&find('.mapNote').textContent===view.note,id+' active map');
         check(nodes.map(n=>n.dataset.node).sort().join()===keys.join(),id+' map members');
         check(list('.keyNode.on').map(n=>n.dataset.node).sort().join()===[...evt.primary].sort().join(),id+' primary');
         check([...evt.primary].every(k=>find('.walkTitle').textContent.includes(graph[k].name)),id+' focus label');
@@ -300,26 +304,25 @@ async function illustrations(p,mobile){
       find('[data-view-name="seq"]').click();
       check(list('.event').length===events.length && find('.event.on').dataset.event==events.length-1,c.id+' lanes');
       for(const [i,evt] of events.entries()){
-        find('[data-event="'+i+'"]').dispatchEvent(new MouseEvent('click',{bubbles:true}));
+        player.seek(i,'seq');
         check(find('.event.on').dataset.event==i && find('.stepText p').textContent===evt.detail,c.id+' step '+i);
         const row=find('.event.on > rect').getBoundingClientRect();
         check(row.top>=find('.laneNames').getBoundingClientRect().bottom-1 &&
               row.bottom<=find('.board').getBoundingClientRect().bottom+1,c.id+' hidden step '+i);
       }
-      check(find('[data-delta="1"]').disabled,c.id+' last');
+      check(find('.walkCount').textContent===events.length+' / '+events.length,c.id+' last');
       find('[data-view-name="roles"]').click();
       for(const [key,n] of Object.entries(graph)){
         const row=find('[data-component="'+key+'"]');
         const ids=events.flatMap((evt,i)=>evt.paths.some(path=>path.includes(key))?[i]:[]);
         check(row?.textContent.includes(n.role)&&row.classList.contains('on')===ids.includes(events.length-1),
           c.id+' role '+key);
-        check([...row.querySelectorAll('[data-show-step]')].map(x=>x.dataset.showStep).join()===ids.join(),
-          c.id+' related steps '+key);
+        check(!row.querySelector('button'),c.id+' no numbered links '+key);
       }
-      find('.componentRow.on [data-show-step="'+(events.length-1)+'"]').click();
-      check(root.dataset.view==='arch'&&find('.unit.on'),c.id+' component jump');
-      check(find('[data-pick-step][aria-pressed=true]').dataset.pickStep==events.length-1,c.id+' sync');
-      find('[data-pick-step="0"]').click();
+      find('[data-view-name="arch"]').click();
+      check(root.dataset.view==='arch'&&find('.unit.on'),c.id+' component view');
+      check(+root.dataset.at===events.length-1,c.id+' sync');
+      player.seek(0);
       check(root.scrollWidth<=root.clientWidth+1,c.id+' overflow');
     }
     return {bad,cases};
@@ -329,19 +332,22 @@ async function illustrations(p,mobile){
   const click=s=>mobile?p.locator(s).first().tap():p.locator(s).first().click();
   const walk='#reader .walk[data-id="01"] ';
   await click(walk+'[data-node="d"]');
-  await click(walk+'[data-pick-step="5"]');
+  assert.equal(await p.getAttribute(walk.trim(),'data-at'),'0');
+  await click(walk+'[data-revisit="7"]');
   await click(walk+'[data-view-name="seq"]');
   await click(walk+'[data-expand]');
   await click('dialog [data-magnify]');
   assert.ok(await p.locator('dialog .magnified').isVisible());
-  await click('dialog [data-delta="1"]');
+  assert.equal(await p.getAttribute('dialog .walk','data-at'),'7');
   await click('dialog [data-to-text]');
-  assert.equal(await p.getAttribute('#toc [aria-current]','data-jump'),'01-k02');
-  await click('[id="01-k02"] [data-trace]');
-  assert.equal(await p.getAttribute(walk.trim(),'data-at'),'6');
+  assert.equal(await p.getAttribute('#toc [aria-current]','data-jump'),'01-k03');
+  await click('[id="01-k03"] [data-trace]');
+  assert.equal(await p.getAttribute(walk.trim(),'data-at'),'7');
   await click(walk+'[data-view-name="arch"]');
-  await click(walk+'[data-delta="-1"]');
-  assert.equal(await p.getAttribute(walk.trim(),'data-at'),'5');
+  await click(walk+'[data-restart]');
+  assert.equal(await p.getAttribute(walk.trim(),'data-at'),'0');
+  await click(walk+'[data-play]');
+  assert.equal(await p.getAttribute(walk.trim(),'data-playback'),'paused');
   await noOverflow(p);
 }
 async function lessons(browser,url,mobile=false){

@@ -47,9 +47,13 @@ def component_views(number, graph, steps):
                     fail(max(abs(x-u), abs(y-v)) == 1, f"{number} {title} 非相邻连线 {a}{b}")
                     center = (x+u, y+v)
                     fail(centers.setdefault(center, {a, b}) == {a, b}, f"{number} {title} 交叉连线 {a}{b}")
-        views.append(dict(start=start, rows=rows, title=title, note=note))
+        replay = title.startswith("*")
+        title = title.removeprefix("*")
+        fail(title and (not replay or start > 0), number + " 回看点应设在中间阶段")
+        views.append(dict(start=start, rows=rows, title=title, note=note, replay=replay))
         start += len(ids)
     fail(start == len(steps), number + " 分图未覆盖全部步骤")
+    fail(sum(v["replay"] for v in views) <= 2, number + " 最多两个回看点")
     return views
 
 

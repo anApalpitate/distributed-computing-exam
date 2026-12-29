@@ -425,7 +425,8 @@ function restore(point){
       const [view,stepId]=point.diagram;
       const i=chapters.find(c=>c.id===walk.dataset.id).diagrams.events.findIndex(s=>s.id===stepId);
       if(['arch','seq','roles'].includes(view)&&i>=0){
-        walk.dataset.at=i;walk.dataset.view=view;paintWalk(walk);
+        const player=walkPlayers.get(walk);
+        if(walk.closest('details').open||i||view!=='arch') player.seek(i,view);
       }
     }
     const block=point.block&&$(point.block);
@@ -476,6 +477,7 @@ function draw(point=null, refresh=true){
     $('scopeName').textContent=state.ids.length===1?chapterName(first):
       state.ids.length===keys.length?'全部内容':group||`自选 ${state.ids.length} 篇`;
   }
+  resetWalks();
   paper.innerHTML=state.shelf?sourceShelf():state.drill?practiceCard(state.current||point?.id):visible.map(articleView).join('');
   if(state.drill&&!state.shelf) storePractice();
   all('details[id][open]',paper).forEach(d=>d.dataset.initialOpen='');
@@ -485,7 +487,7 @@ function draw(point=null, refresh=true){
       node.dataset.readBlock='';
     });
   });
-  all('.walk',paper).forEach(paintWalk);
+  all('.walk',paper).forEach(box=>new WalkPlayer(box));
   all('article',paper).forEach(linkSources);
   mobileLayout.tables(paper);
   nav.innerHTML=state.shelf?scopeShortcuts():visible.map(toc).join('');
@@ -505,6 +507,7 @@ function setScope(ids){
 }
 
 function dialog(name,title,html){
+  if(name!=='walkPanel') playingWalk?.pause();
   studyDesk.hideGloss();
   closeDrawer();
   if(name!=='recitePanel') delete panel.dataset.chapter;

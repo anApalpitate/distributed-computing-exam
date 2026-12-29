@@ -185,9 +185,12 @@ $py = ".\.venv\Scripts\python.exe"
 
 - 首行是篇号和分类。例如 `03 0客户端:ag 2事务组:bc 1日志副本:df 3时钟:e 1快照:jk`。数字 0 至 3 分别对应蓝、绿、紫、橙色标签，名称解释组件类型，每个组件恰好归一类。
 - 每行一张图。例如 `0:b,1:c,2:d,3:b ab/dc 转账准备 | …`。前段按事件顺序列出「步骤 ID:重点组件」，并列重点可填多个字母。`ab/dc` 表示首行 a、b，次行 d、c，空位用点表示。最多两行四列，图内每个组件出现一次。最后写短标题和这张图最需要看懂的关系。
+- 在阶段标题前加 `*` 标出可回看的起点，例如 `*故障恢复`。首段可直接重播，其余阶段按需标记，整篇最多两个。标记只在暂停或播完时提供定位，播放时自动跨过所有阶段。
 - 箭头按当前动作生成，只连相邻格。构建时检查分图顺序、组件覆盖、重点归属和交叉线。用 `node scripts/test_reader.cjs` 检查每一步实际渲染的标签、起止方向、穿框与交叉。
 
 [解析器](./diagrams.py)检查节点、路径与知识点对应关系。[交互脚本](./reader/diagrams.js)绘制两种 SVG 视图，[样式](./reader/diagrams.css)处理缩放和窄屏。修改后重建网页，回归检查连线是否穿过其他节点、每个动作的双图高亮与原理跳转是否一致。教学图省略次要设备和协议细节，页码逐步取自 PDF 物理页，写为单页 `4` 或连续范围 `4-5`，构建时校验上下界。本地页面链接到起始页，线上只标页码。教学数值应与论文实测区分。检查顺序时按稿件行序复述，不能只核对 ID。用 `#02-flow` 等链接可直接展开对应图解。
+
+正文视图和放大窗口共用一个播放器，按事件行序播放，按稳定步骤 ID 恢复。用 `node scripts/test_diagrams.cjs` 加速浏览器时钟，逐篇核对两张图从打开到播完的进度、控件、图内滚动和移动端布局。用 `node scripts/test_ux.cjs` 检验暂停位置和刷新恢复。
 
 ### 移动端排版
 
@@ -211,6 +214,7 @@ $py = ".\.venv\Scripts\python.exe"
 npm install --prefix ./tmp/reader-qa --no-save playwright-core
 $env:NODE_PATH = (Resolve-Path ./tmp/reader-qa/node_modules).Path
 node scripts/test_reader.cjs
+node scripts/test_diagrams.cjs
 node scripts/test_question_versions.cjs
 node scripts/test_visuals.cjs
 node scripts/test_supplement.cjs

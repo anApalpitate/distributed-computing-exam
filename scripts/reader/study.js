@@ -325,9 +325,7 @@ const studyDesk=(()=>{
       const block=t.blocks.findIndex(([,html])=>hasMatch(plain(html)));
       if(block>=0) jump(x.id+'-'+block);
       else if(c.diagrams.events.some(e=>e.key===t.id&&hasMatch(e.action+' '+e.detail))){
-        const box=paper.querySelector(`.walk[data-id="${c.id}"]`);
-        box.dataset.at=c.diagrams.events.findIndex(e=>e.key===t.id&&hasMatch(e.action+' '+e.detail));
-        traceTopic(t.id);
+        traceTopic(t.id,c.diagrams.events.findIndex(e=>e.key===t.id&&hasMatch(e.action+' '+e.detail)));
       }
     }
   }

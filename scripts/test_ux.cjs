@@ -216,12 +216,14 @@ async function exercise(browser,phone){
     assert.ok(Math.abs((await para.boundingBox()).y-top)<4,'expanded lesson did not resume');
     await go('01');
     await tap('[id="01-flow"] summary');
-    await tap('[data-pick-step="5"]');
+    await first('.walk[data-playback=playing]').waitFor();
+    await tap('[data-play]');
+    await tap('[data-revisit="7"]');
     await tap('[data-view-name="seq"]');
     await first('.walk').evaluate(e=>e.scrollIntoView({block:'start'}));
     await p.waitForTimeout(350);
     await p.reload();
-    await first('.walk[data-view=seq][data-at="5"]').waitFor({state:'visible'});
+    await first('.walk[data-view=seq][data-at="7"][data-playback=paused]').waitFor({state:'visible'});
     if(phone){
       await p.mouse.move(180,490);
       await p.mouse.wheel(0,600);await p.waitForTimeout(250);
