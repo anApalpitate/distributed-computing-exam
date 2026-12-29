@@ -398,11 +398,11 @@ async function lessons(browser,url,mobile=false){
   assert.equal(await p.locator('.question').count(),0);
   await click('#learn');
   assert.equal(await p.locator('.topicLink').count(),5);
-  await click('[data-section="01-k02"]');
-  assert.equal(await p.locator('.qLink').count(),3);
+  await click('[id="01-k02"] [data-drill="01"]');
+  assert.equal(await p.locator('.qLink').count(),9);
   await click('[data-theory]');
   await click('#theoryReturn');
-  assert.equal(await p.locator('.qLink').count(),3);
+  assert.equal(await p.locator('.qLink').count(),9);
   await click('#learn');
   await p.goto(url+'#04');
   await click('[data-related="rpc-k01"]');
@@ -439,7 +439,7 @@ async function collections(browser,url,phone=false){
   await note('01-k01','术语的区别');
   await click('[id="01-k01-case"] summary');
   await marked('01-k01',true);
-  await click('[data-section="01-k01"]');
+  await click('[id="01-k01"] [data-drill="01"]');
   await star(q);
   await click('[data-pick="01-q01"][value="D"]');
   await click('[data-check="01-q01"]');
@@ -529,7 +529,13 @@ async function upgrade(browser,url){
     await p.click('[data-note="01-k03"]');
     await p.fill('textarea','旧讲稿的段落笔记');
     await p.keyboard.press('Control+Enter');
-    await p.click('[data-section="01-k03"]');
+    if(await p.locator('[data-section="01-k03"]').count()){
+      await p.click('[data-section="01-k03"]');
+    }else{
+      await p.click('[id="01-k03"] [data-drill="01"]');
+      await p.click('[data-cards]');
+      await p.click('.cardGrid [data-go="01-q03"]');
+    }
     await p.click('[data-pick="01-q03"][value=A]');
     await p.click('[data-check="01-q03"]');
     await p.click('[data-favorite="01-q03"]');

@@ -130,8 +130,8 @@ article :not(pre)>code,.markExamples code{
 .example>summary svg,.inlineCompare>summary svg{flex:none}
 .storyTools{margin-top:4px}
 .storyTools button{font-weight:500}
-.storyTools button[data-section]{border-radius:8px;padding:0 10px}
-.storyTools button[data-section]:hover{background:var(--tint)}
+.storyTools button[data-drill]{border-radius:8px;padding:0 10px}
+.storyTools button[data-drill]:hover{background:var(--tint)}
 .storyTools .writeNote:not(.hasNote):not([aria-expanded=true]) svg{color:inherit}
 .paperEvidence{background:color-mix(in srgb,var(--accent) 5%,var(--sheet));border:1px solid var(--edge);border-radius:14px}
 #paper .links button{min-height:44px;font-weight:600}
@@ -247,7 +247,7 @@ button.solid{border-radius:10px;box-shadow:0 3px 6px #3245c420}
   #paper .chapter+.story{margin-top:16px;padding-top:15px}
   #paper .story h2,#paper .story.subtopic h3{margin:5px 0 10px}
   #paper .story .sectionIndex{width:27px;height:25px;font-size:13px;margin-right:8px}
-  .storyTools button[data-section]{padding-inline:2px}
+  .storyTools button[data-drill]{padding-inline:2px}
   #paper .links button{font-size:14px}
   dialog:not(.imagePanel,.padMode){border-radius:16px}
   .bankTitle{margin:12px 0}
@@ -288,7 +288,7 @@ button.solid{border-radius:10px;box-shadow:0 3px 6px #3245c420}
 
 /* Navigation uses a pale surface. Keep strong fills for actions such as grading. */
 :root{--nav-bg:#eaf0ff;--nav-fg:#304caa;--lesson-bg:#dff5ef;--lesson-fg:#09645b}
-#paper :is([data-drill],[data-section],[data-related],[data-trace],[data-peer],
+#paper :is([data-drill],[data-related],[data-trace],[data-peer],
   .primer [data-jump],.links button,.pageTurn button,[data-read],
   [data-cards],[data-quiz-range],[data-refresh],.allBank,.bankHead [data-filter]),
 :is(#paper,#panel) [data-to-text],
@@ -302,7 +302,7 @@ button.solid{border-radius:10px;box-shadow:0 3px 6px #3245c420}
   background:var(--lesson-bg);color:var(--lesson-fg)
 }
 #paper .storyTools{gap:10px}
-#paper .storyTools [data-section]{margin-left:auto}
+#paper .storyTools [data-drill]{margin-left:auto}
 #paper .rpcIntro{margin-top:10px}
 #paper :is(.primer .studyRow,.links){gap:8px}
 #paper .readingTools{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -320,7 +320,7 @@ button.solid{border-radius:10px;box-shadow:0 3px 6px #3245c420}
 #paper :is(#studyReturn,#theoryReturn) svg{width:16px;height:16px}
 #paper:has(#studyReturn) [data-read]{display:none}
 @media(hover:hover){
-  :is(#paper,#panel) :is([data-drill],[data-section],[data-related],[data-trace],[data-peer],
+  :is(#paper,#panel) :is([data-drill],[data-related],[data-trace],[data-peer],
     .primer [data-jump],.links button,.pageTurn button,.practiceHead button,[data-cards],[data-quiz-range],
     .allBank,.bankHead [data-filter],[data-to-text],[data-back],[data-reread],[data-locate],
     [data-test=prev],[data-test=next],#studyReturn,#theoryReturn):enabled:hover{filter:brightness(.96)}

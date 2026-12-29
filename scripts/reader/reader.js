@@ -63,6 +63,12 @@ try {
   Object.assign(state, JSON.parse(localStorage.getItem(storeKey) || '{}'));
   for(const q of bank) if(localStorage.getItem(favoritePrefix+q.id)==='1') favorites.add(q.id);
 } catch { storageWarning(); }
+// Old section drills keep their paper and current question, but no longer narrow the bank.
+for(const view of [state,state.session,state.practice]){
+  if(!view) continue;
+  if(view.section) view.source=view.format=view.status=view.collection=view.outcome='all';
+  delete view.section;
+}
 function save(){
   try { localStorage.setItem(storeKey, JSON.stringify(state)); }
   catch { storageWarning(); }
@@ -72,8 +78,7 @@ function filtered(){ return state.format!=='all' || state.source !== 'all' || st
 function clearFilters(){ state.format=state.status=state.source=state.collection=state.outcome='all'; }
 const questionPool=q=>q.source==='peer'?(Number(q.id.slice(-3))<=300?'basic':'applied'):q.source;
 function inPool(q){
-  return (!state.section || topicOfQuestion.get(q.id)===state.section)
-    && (state.format==='all'||(q.choices?'choice':'manual')===state.format)
+  return (state.format==='all'||(q.choices?'choice':'manual')===state.format)
     && (state.collection!=='saved' || favorites.has(q.id))
     && (state.source==='all' || state.source===q.source || state.source===questionPool(q))
     && (state.outcome==='all' || examRoom.outcome(q)===state.outcome);
@@ -617,7 +622,7 @@ function chooseFilter(){
   closeDrawer();
   dialog('filterPanel','筛选习题',`<form id="filterForm">
     <fieldset><legend>范围</legend>
-      <select name="range" aria-label="复习范围"><option value="">${state.section?'当前小节':'当前 · '+esc($('scopeName').textContent)}</option>
+      <select name="range" aria-label="复习范围"><option value="">当前 · ${esc($('scopeName').textContent)}</option>
         <option value="all">全部内容</option>${groups.map((g,i)=>`<option value="${i}">${esc(g)}</option>`).join('')}
         ${chapters.map(c=>`<option value="c${c.id}">${esc(chapterName(c))}</option>`).join('')}</select></fieldset>
     <fieldset><legend>题目来源</legend>${radios('source',sources)}</fieldset>
@@ -655,7 +660,7 @@ function zoom(key){
   dialog('imagePanel',image.alt,`<button class="zoom${compact.matches?' full':''}" style="--natural:${size}px" title="点击切换原始大小"><img alt="图解" src="${images[key]}"></button>`);
 }
 function resetFilter(){
-  startPractice(state.ids,{section:state.section},state.temporary);
+  startPractice(state.ids,{},state.temporary);
 }
 function selected(){
   return all('input[name=chapter]:checked',panel).map(el=>el.value);
@@ -665,7 +670,7 @@ panel.addEventListener('submit',e=>{
   e.preventDefault();
   const {range,...filters}=Object.fromEntries(new FormData(e.target));
   const ids=!range?state.ids:range==='all'?keys:range.startsWith('c')?[range.slice(1)]:inGroup(groups[+range]);
-  startPractice(ids,{...filters,section:range?null:state.section},!range&&state.temporary);
+  startPractice(ids,filters,!range&&state.temporary);
 });
 panel.addEventListener('click',e=>{
   const btn=e.target.closest('button');
@@ -807,7 +812,6 @@ paper.addEventListener('click',e=>{
   else if('filter' in d) chooseFilter();
   else if('read' in d) returnReading();
   else if('continue' in d) startPractice(keys,state.session||state.practice,!!state.session);
-  else if(d.section) drillSection(d.section);
   else if(d.pool) startPractice(keys,{source:d.pool});
   else if(d.step){
     const rows=available();
@@ -818,10 +822,10 @@ paper.addEventListener('click',e=>{
   else if(btn.hasAttribute('data-quiz-range')) examRoom.practiceVisible();
   else if(btn.hasAttribute('data-rpc-practice')) examRoom.rpc();
   else if(btn.hasAttribute('data-gloss')) studyDesk.open('glossary',btn.dataset.gloss);
-  else if(btn.dataset.peer) drillSection(btn.dataset.peer,'peer');
+  else if(btn.dataset.peer) startPractice([d.peer],{source:'peer'},true);
   else if(btn.dataset.trace) traceTopic(btn.dataset.trace);
   else if(btn.dataset.recite) recite(btn.dataset.recite);
-  else if(btn.dataset.drill) drillSection(btn.dataset.drill);
+  else if(btn.dataset.drill) startPractice([d.drill],{},true);
   else if(btn.dataset.check){
     const id=btn.dataset.check;
     if(!picks[id]) return;
@@ -845,7 +849,7 @@ paper.addEventListener('click',e=>{
   else if(btn.dataset.jump) jump(btn.dataset.jump);
   else if(d.neighbor) setScope([d.neighbor]);
   else if(btn.hasAttribute('data-reset')) resetFilter();
-  else if(btn.hasAttribute('data-widen')){ state.ids=keys;state.section=null;state.temporary=false;draw(); }
+  else if(btn.hasAttribute('data-widen')){ state.ids=keys;state.temporary=false;draw(); }
   else if(btn.hasAttribute('data-refresh')) draw(position());
 });
 // Only navigate ordinary practice. Leave arrow keys to text fields, radios and dialogs.

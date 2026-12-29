@@ -22,10 +22,10 @@
 .breadcrumb,.storyTools,.rpcIntro,.inlineCompare button,.practiceHead,.counter,.pageTurn,.practiceFoot,.bankHead,.resumePractice,.allBank{color:var(--blue);font-size:14px}
 .breadcrumb button,.storyTools button,.rpcIntro,.inlineCompare button,.practiceHead button,.counter button,.pageTurn button,.bankHead button,.resumePractice,.allBank,.myTabs button,.practiceFoot button{min-height:44px}
 .breadcrumb button:first-child,.storyTools button,.practiceFoot button,.practiceHead button{color:#536589}
-.breadcrumb button:last-child,.storyTools button:last-child[data-section]{margin-left:auto;color:var(--accent);font-weight:600}
+.breadcrumb button:last-child,.storyTools button:last-child[data-drill]{margin-left:auto;color:var(--accent);font-weight:600}
 .breadcrumb button:last-child{background:var(--tint);padding-inline:10px;line-height:1.4}
 .breadcrumb button:first-child{min-width:0;text-align:left}
-.storyTools button[data-section]{line-height:1.5}
+.storyTools button[data-drill]{line-height:1.5}
 .topic.story{margin-top:24px;padding-top:23px;border-top:1px solid var(--line)}
 .chapter+.story{margin-top:18px}
 .story .origin{color:var(--accent);font-size:13px;line-height:1.6;font-weight:550}
@@ -129,7 +129,7 @@ button.solid:hover{color:white;background:#2143b3}
   .tools .paths button{font-size:14px;padding-inline:3px}
   .pageTurn button,.storyTools button,.storyTools .writeNote,.subSources strong,.subSources b{font-size:13px}
   .storyTools{gap:8px}
-  .pageTurn svg,.storyTools button[data-section] svg{display:none}
+  .pageTurn svg,.storyTools button[data-drill] svg{display:none}
 }
 
 /* Reading categories are separate from course topics and exercise sources. */

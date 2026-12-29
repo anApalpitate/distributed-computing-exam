@@ -60,12 +60,15 @@ async function exercise(browser,phone){
     assert.equal(await p.getAttribute('.chapter','id'),'02');
     await tap('[data-neighbor="01"]');
     assert.equal(await p.getAttribute('.chapter','id'),'01');
-    // A narrower previous pool must not leave an available section empty.
+    // Every paper entry opens the full paper even after using a narrower source.
     await go('peer');
     await tap('#learn');
-    await tap('[data-section="01-k01"]');
+    assert.equal(await p.locator('.storyTools [data-drill="01"]').count(),5);
+    assert.equal(await p.locator('[data-section]').count(),0);
+    await tap('[id="01-k02"] [data-drill="01"]');
     assert.equal(await p.getAttribute('.question','id'),'01-q01');
-    assert.equal(await p.locator('.pageTurn [data-step],[data-cards]').count(),0);
+    assert.equal(await p.locator('.qLink').count(),9);
+    assert.equal(await p.locator('.pageTurn [data-step],[data-cards]').count(),3);
     await tap('[data-pick="01-q01"][value=B]');
     await tap('[data-note="01-q01"]');
     await p.fill('textarea','保存原题笔记');
@@ -159,8 +162,8 @@ async function exercise(browser,phone){
     await inView('.question .prompt strong');
     await tap('#learn');
     await tap('[data-drill="01"]');
-    assert.equal(await p.locator('.qLink').count(),5);
-    assert.equal(await p.locator('.tag.peer').count(),0);
+    assert.equal(await p.locator('.qLink').count(),9);
+    assert.equal(await p.locator('#toc .qLink[data-jump^="01-s"]').count(),4);
     await tap('[data-filter]');
     await tap('[name=source][value=class]');
     await tap('#filterForm .primary');

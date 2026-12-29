@@ -5,7 +5,7 @@ const readingOrder=c=>c.order?c.order.map(id=>c.topics.find(t=>t.id===id)).filte
 const sourceName=q=>sources[questionPool(q)];
 const available=()=>visible.flatMap(questions);
 const savedRead=()=>state.readIds?.length?state.readIds:[keys[0]];
-const drillFields=['ids','source','collection','status','outcome','format','section','current'];
+const drillFields=['ids','source','collection','status','outcome','format','current'];
 function storePractice(){
   if(state.drill&&!state.shelf){
     const snapshot=Object.fromEntries(drillFields.map(k=>[k,state[k]]));
@@ -20,7 +20,7 @@ function changeView(ids,practice=false){
   if(panel.open) panel.close();
   state.ids=ids;
   state.drill=practice;
-  state.current=state.section=null;
+  state.current=null;
   state.shelf=state.temporary=false;
   clearFilters();
   if(!practice) state.readIds=ids;
@@ -30,23 +30,6 @@ function startPractice(ids,filters={},temporary=false){
   Object.assign(state,filters);
   state.temporary=temporary;
   draw();
-}
-function sectionSource(cid,rows){
-  const preferred=state.practice?.source;
-  // If this section has no questions from the last pool, use its available questions.
-  if(/^\d+$/.test(cid)&&['peer','mock','basic','applied'].includes(preferred)
-    &&rows.some(q=>q.source===preferred||questionPool(q)===preferred)) return preferred;
-  return 'all';
-}
-function drillCount(cid,rows){
-  const source=sectionSource(cid,rows);
-  return source==='all'?rows.length:sources[source]+' '+rows.filter(q=>q.source===source||questionPool(q)===source).length;
-}
-function drillSection(id,source){
-  const section=owner.has(id)?id:null, cid=section?owner.get(id):id;
-  const chapter=chapters.find(c=>c.id===cid);
-  const rows=section?chapter.topics.find(t=>t.id===section).questions:questions(chapter);
-  startPractice([cid],{section,source:source||sectionSource(cid,rows)},true);
 }
 function returnReading(){
   const ids=savedRead();
@@ -125,7 +108,7 @@ function printStory(t,index){
     ${inlineCompare(id)}
     <div class="storyTools">${s?`<button data-trace="${id}">${icon('map')}图解</button>`:''}
       ${noteButton(id)}
-      ${t.questions.length?`<button data-section="${id}">${t.rpcGuide?'去画图自核':'练这一节 · '+drillCount(owner.get(id),t.questions)} ${icon('arrow')}</button>`:''}</div>${noteBox(id)}
+      <button data-drill="${owner.get(id)}">${t.rpcGuide?'去画图自核':'练本篇'} ${icon('arrow')}</button></div>${noteBox(id)}
     </section>`;
 }
 function rpcLesson({summary,sections,rows}){
@@ -166,7 +149,7 @@ function articleView(c,index){
   return `<article data-chapter="${c.id}" data-pdf="${c.pdf||''}">
     <div class="chapter" id="${c.id}" data-point>
       <div class="breadcrumb"><button data-catalog>${icon('book')}${c.file?`<span>第 ${c.id} 篇</span><i>/</i>`:''}${esc(c.group)} ${icon('down')}</button>
-      <button data-drill="${c.id}">${icon('file')}练本篇 · ${drillCount(c.id,questions(c))}</button></div>
+      <button data-drill="${c.id}">${icon('file')}练本篇 · ${questions(c).length}</button></div>
       <div class="folio"><svg class="coverArt" viewBox="0 0 246 144" aria-hidden="true"><use href="#art-${motif}"/></svg>
       <div class="paperHeading"><h1>${esc(c.name)}</h1>${difficultyTag(c)}${paperTag(c,true)}</div>
       ${c.headline?`<p class="lead">${esc(c.headline)}</p>`:''}</div>
@@ -212,7 +195,7 @@ function practiceCard(id){
   const qs=available(), q=qs.find(q=>q.id===id)||qs[0], index=qs.indexOf(q);
   const c=chapters.find(c=>c.id===owner.get(q?.id));
   state.current=q?.id;
-  const filters=[state.section?'本节':state.ids.length===1&&state.source!=='rpc'?scope()[0].name:state.ids.length===keys.length||state.source==='rpc'?'':state.ids.length+' 篇',sources[state.source],state.collection==='saved'?'收藏':'',state.outcome!=='all'?outcomes[state.outcome]:'',state.status!=='all'?states[state.status]:'',state.format==='choice'?'单选':state.format==='manual'?'自核':''].filter(Boolean);
+  const filters=[state.ids.length===1&&state.source!=='rpc'?scope()[0].name:state.ids.length===keys.length||state.source==='rpc'?'':state.ids.length+' 篇',sources[state.source],state.collection==='saved'?'收藏':'',state.outcome!=='all'?outcomes[state.outcome]:'',state.status!=='all'?states[state.status]:'',state.format==='choice'?'单选':state.format==='manual'?'自核':''].filter(Boolean);
   const back=state.temporary&&state.places[savedRead().join(',')]?`<button data-read>${icon('left')}返回阅读</button>`:'';
   const batch=qs.some(q=>q.choices)?`<button data-quiz-range title="闭卷练习当前范围内的单选题">${icon('exam')}闭卷练习</button>`:'';
   const topic=c?.topics.find(t=>t.id===topicOfQuestion.get(q?.id));
@@ -228,7 +211,7 @@ function practiceCard(id){
         <button data-theory="${topic.id}" title="${esc(topic.story?.title||topic.name)}">${icon('book')}查看讲解</button>
         ${qs.length>1?`<button data-step="1" ${qs[index+1]?'':'disabled'}>下一题 ${icon('arrow')}</button>`:''}
       </div>
-    </article>`:`<div class="empty"><h2>没有符合条件的习题</h2><button data-reset>${state.section?'本节全部来源':'清除筛选'}</button><button data-widen>在全课中筛选</button></div>`}
+    </article>`:`<div class="empty"><h2>没有符合条件的习题</h2><button data-reset>清除筛选</button><button data-widen>在全课中筛选</button></div>`}
     ${q&&dynamic?'<div class="practiceFoot"><button data-refresh>刷新题目</button></div>':''}`;
 }
 function showCards(){
@@ -266,8 +249,8 @@ function showRelated(key){
   button.innerHTML=icon('left')+(card?'返回原题 · '+esc(byId.get(card.id).num):'返回上文');
   paper.prepend(button);
   button.onclick=()=>{
-    const {ids,drill,current,section,shelf,temporary,readIds,source,collection,status,outcome,format}=previous;
-    Object.assign(state,{ids,drill,current,section,shelf,temporary,readIds,source,collection,status,outcome,format});
+    const {ids,drill,current,shelf,temporary,readIds,source,collection,status,outcome,format}=previous;
+    Object.assign(state,{ids,drill,current,shelf,temporary,readIds,source,collection,status,outcome,format});
     visible=list;
     checked.clear();verified.forEach(id=>checked.add(id));
     draw(null,false);
