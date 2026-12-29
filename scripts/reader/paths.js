@@ -147,6 +147,11 @@ function rpcLesson({summary,sections,rows}){
     </details>${part(2)}
     <button class="solid" data-rpc-practice>闭卷默画与自核 ${icon('arrow')}</button>`;
 }
+function difficultyTag(c){
+  if(!c.difficulty) return '';
+  const level=esc(c.difficulty);
+  return `<em class="difficultyTag" data-level="${level}" title="论文阅读与理解难度 · ${level}">[${level}]</em>`;
+}
 function paperTag(c,clickable=false){
   if(!c.paperType) return '';
   const {code,label}=c.paperType;
@@ -163,7 +168,7 @@ function articleView(c,index){
       <div class="breadcrumb"><button data-catalog>${icon('book')}${c.file?`<span>第 ${c.id} 篇</span><i>/</i>`:''}${esc(c.group)} ${icon('down')}</button>
       <button data-drill="${c.id}">${icon('file')}练本篇 · ${drillCount(c.id,questions(c))}</button></div>
       <div class="folio"><svg class="coverArt" viewBox="0 0 246 144" aria-hidden="true"><use href="#art-${motif}"/></svg>
-      <div class="paperHeading"><h1>${esc(c.name)}</h1>${paperTag(c,true)}</div>
+      <div class="paperHeading"><h1>${esc(c.name)}</h1>${difficultyTag(c)}${paperTag(c,true)}</div>
       ${c.headline?`<p class="lead">${esc(c.headline)}</p>`:''}</div>
       ${c.overview?`<p class="paperOverview" id="${c.id}-overview" data-read-block>${studyDesk.annotate(c.overview)}</p>`:''}
       ${!index&&(c.file||c.id==='rpc')?`<div class="readingKey" role="group" aria-label="正文标记">

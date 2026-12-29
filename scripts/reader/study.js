@@ -245,7 +245,7 @@ const studyDesk=(()=>{
       const preview=words.some(w=>foldText(x.body).includes(w))||x.type==='notes';
       return `<button class="hit" data-hit="${i}">
         <small>${esc(searchKinds[x.type])}　${esc(x.label)}${x.type==='topic'?' · '+x.id:''}</small>
-        <strong>${highlighted(x.title,words,115)}${noteDot(x.id)}${x.type==='quiz'?savedIcon(x.id):''}</strong>
+        <strong>${highlighted(x.title,words,115)}${x.type==='paper'?difficultyTag(chaptersById.get(x.id)):''}${noteDot(x.id)}${x.type==='quiz'?savedIcon(x.id):''}</strong>
         ${preview?`<span>${highlighted(x.body,words,82)}</span>`:''}</button>`;
     }).join('');
     box.innerHTML=`<div role="status" class="resultTotal">${matches.length?'找到 '+matches.length+' 条':'没有匹配的内容，试试更短的词或切换分类。'}</div>

@@ -220,7 +220,7 @@ function toc(c){
   // Number topics in the original reading order even when practice filters hide some.
   const order=c.order||chapters.find(ch=>ch.id===c.id).topics.map(t=>t.id);
   return `<div class="tocGroup" data-chapter="${c.id}">
-    <button class="navChapter" data-jump="${c.id}">${state.ids.length>1?esc(chapterName(c)):c.file?'篇首 · '+esc(c.name):esc(c.name)}</button>
+    <button class="navChapter" data-jump="${c.id}">${state.ids.length>1?esc(chapterName(c)):c.file?'篇首 · '+esc(c.name):esc(c.name)}${difficultyTag(c)}</button>
     ${readingOrder(c).map(t=>`<div class="navTopic${!state.drill&&t.story?.level===3?' subLink':''}">
       <div class="navHeading"><button class="topicLink" data-jump="${t.id}"><span>${String(order.indexOf(t.id)+1).padStart(2,'0')}</span>${esc(t.story?.title||t.name)}${noteDot(t.id)}</button>
       ${t.questions.length?`<button class="navCount" data-list="${t.id}" aria-controls="list-${t.id}"
@@ -600,13 +600,13 @@ function showFavorites(){
 function chooseScope(){
   dialog('choose','复习范围',
     `<div class="scopeTools"><button data-all>全部内容</button><button id="multi">自选多篇</button></div>
-    <p class="typeNote">点篇首标签可查看同类论文。分类仅供选读参考。</p>
+    <p class="typeNote">[易] [中] [难] 表示原文阅读与理解难度。点篇首分类标签可查看同类论文。</p>
     <div id="chapterList">${groups.map((group,i)=>`
       <button class="group" data-route="group-${i+1}">${esc(group)}<small>整个专题 ${icon('arrow')}</small></button>
       ${chapters.filter(c=>c.group===group).map(c=>`<div>
       <button data-single="${c.id}" class="${state.ids.includes(c.id)?'chosen':''}">
-        <span data-chapter="${c.id}">${c.file?'第 '+c.id+' 篇':'延伸'}</span><b class="catalogName">${esc(c.name)}${paperTag(c)}</b><small>${mastered(questions(c))} / ${questions(c).length}</small></button>
-      <label hidden><input type="checkbox" name="chapter" value="${c.id}" ${state.ids.includes(c.id)?'checked':''}>${esc(chapterName(c))}${paperTag(c)}</label>
+        <span data-chapter="${c.id}">${c.file?'第 '+c.id+' 篇':'延伸'}</span><b class="catalogName">${esc(c.name)}${difficultyTag(c)}${paperTag(c)}</b><small>${mastered(questions(c))} / ${questions(c).length}</small></button>
+      <label hidden><input type="checkbox" name="chapter" value="${c.id}" ${state.ids.includes(c.id)?'checked':''}><b class="catalogName">${esc(chapterName(c))}${difficultyTag(c)}${paperTag(c)}</b></label>
       </div>`).join('')}`).join('')}</div>
     <div class="buttons" id="multiTools" hidden><button data-clear>清空选择</button><button class="primary" id="applyScope">应用范围</button></div>`);
 }

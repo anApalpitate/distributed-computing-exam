@@ -63,6 +63,13 @@ def catalog():
             papers[n]["paperType"] = dict(code=code, label=category["label"], focus=category["focus"])
     missing = [n for n in papers if "paperType" not in papers[n]]
     fail(not missing, f"缺少文献类别 {missing}")
+    levels = json.loads(read(ROOT / "guides/paper_difficulty.json"))
+    fail(set(levels) == {"易", "中", "难"} and
+         sorted(n for ids in levels.values() for n in ids) == sorted(papers),
+         "每篇论文须有且仅有一个阅读难度")
+    for level, ids in levels.items():
+        for n in ids:
+            papers[n]["difficulty"] = level
     return papers
 
 

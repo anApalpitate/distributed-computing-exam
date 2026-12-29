@@ -119,17 +119,29 @@ async function exercise(browser,phone){
     await tap('#learn');
     assert.equal(await p.locator('#chapterList button .paperTag').count(),22);
     assert.equal(await p.locator('[data-single=rpc] .paperTag,[data-single=more] .paperTag').count(),0);
+    const levels=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../guides/paper_difficulty.json'),'utf8'));
+    const expected=Object.fromEntries(Object.entries(levels).flatMap(([level,ids])=>ids.map(id=>[id,`[${level}]`])));
+    const checkLevels=async selector=>{
+      const tags=await p.locator(selector+' .difficultyTag').evaluateAll(nodes=>nodes.map(el=>[
+        el.closest('button')?.dataset.single||el.closest('label')?.querySelector('input').value,el.textContent
+      ]));
+      assert.deepEqual(Object.fromEntries(tags),expected);
+    };
+    await checkLevels('#chapterList [data-single]');
     await snap('types');
     await tap('#multi');
+    await checkLevels('#chapterList label');
     assert.equal(await p.locator('#chapterList label .paperTag:visible').count(),22);
     assert.ok(await first('#options').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
     await tap('#close');
     for(const {ids,label,focus} of Object.values(types)){
       await go(ids[0]);
       assert.equal(await p.innerText('.paperTag'),label);
+      assert.equal(await p.innerText('.paperHeading .difficultyTag'),expected[ids[0]]);
       await tap('[data-paper-type]');
       assert.equal(await p.inputValue('#searchTerms'),label);
       assert.equal(await p.innerText('#searchList .typeNote'),focus);
+      assert.deepEqual(await p.locator('.hit .difficultyTag').allTextContents(),ids.map(id=>expected[id]));
       assert.deepEqual((await p.locator('.hit strong').allTextContents()).map(s=>s.slice(0,2)),ids);
       await tap('[data-hit="1"]');
       assert.equal(await p.getAttribute('.chapter','id'),ids[1]);

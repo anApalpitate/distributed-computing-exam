@@ -134,6 +134,10 @@ button.solid:hover{color:white;background:#2143b3}
 
 /* Reading categories are separate from course topics and exercise sources. */
 .paperHeading,.catalogName{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;min-width:0}
+.difficultyTag{font:600 13px/1.5 system-ui,sans-serif;letter-spacing:.04em;white-space:nowrap;color:#14644f}
+.difficultyTag[data-level="中"]{color:#855000}
+.difficultyTag[data-level="难"]{color:#a22d42}
+.navChapter .difficultyTag,.hit .difficultyTag{margin-inline-start:6px}
 .paperHeading{margin:10px 0 8px}
 #paper .paperHeading h1{margin:0}
 .typeLink{min-height:44px}
