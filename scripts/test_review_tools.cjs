@@ -158,6 +158,7 @@ async function studyTools(browser,url,phone=false){
     assert.equal(await p.inputValue('#rpcText'),'第一步 <本地练习> & 画图');
     assert.equal(await count('#rpcPad polyline'),1);
     assert.equal(await p.innerText('#sheetProgress'),'已答 22 / 23');
+    assert.deepEqual((await get('')).marks,{});
     await modal('confirm');
     await layout();
     await click('[data-index="2"]');
@@ -165,6 +166,8 @@ async function studyTools(browser,url,phone=false){
     await modal('confirm');
     await modal('submit');
     assert.deepEqual(await find('.gradeLine b').allTextContents(),['20 / 22','1','1']);
+    const marked=Object.keys((await get('')).marks).sort();
+    assert.deepEqual(marked,choices.filter(q=>q!==blank&&q!==missed).map(q=>q.id).sort());
     assert.equal(await get(attemptKey(blank.id)),null);
     assert.equal((await get(attemptKey(missed.id))).errors,1);
     assert.equal(await get('.sheet.v1'),null);
@@ -209,6 +212,7 @@ async function studyTools(browser,url,phone=false){
     await click('[name=sheetPick][value="'+missed.correct+'"]');
     await modal('confirm');
     await modal('submit');
+    assert.ok(await p.isChecked('[data-mark="'+missed.id+'"]'));
     await modal('mistakes');
     assert.equal(await count('.missRow'),0);
     await click('[data-errors=fixed]');
@@ -220,7 +224,8 @@ async function studyTools(browser,url,phone=false){
     await click('[data-check="'+missed.id+'"]');
 
     assert.equal(await p.innerText('#mistakeCount'),'1');
-    assert.equal(await count('.mark input:checked'),0);
+    assert.equal(await count('.mark input:checked'),1);
+    await click('[data-mark="'+missed.id+'"]');
     assert.equal(await p.getAttribute('#mine','data-saved'),'1');
     await go('mistakes');
     assert.equal(await count('.missRow'),1);
@@ -231,6 +236,7 @@ async function studyTools(browser,url,phone=false){
     await modal('submit');
     assert.equal((await get('.picks.v3'))[missed.id],wrongPick);
     assert.equal((await get(attemptKey(missed.id))).pick,missed.correct);
+    assert.equal((await get('')).marks[missed.id],false);
     assert.equal(await p.textContent('#mistakeCount'),'');
     assert.equal(await p.getAttribute('#mine','data-notes'),'1');
     await layout();
@@ -255,6 +261,7 @@ async function transfer(browser,p,url,id,pick){
   assert.equal(backup.marks[id],true);
   assert.equal(backup.picks[id],pick);
   assert.equal(backup.results[id].errors,2);
+  assert.equal(backup.results[id].everCorrect,true);
   assert.ok(!body.toString().includes('本地练习'));
   await p.click('#close');
   const ctx=await browser.newContext({offline:true,viewport:{width:320,height:720},isMobile:true,hasTouch:true});

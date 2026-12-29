@@ -193,7 +193,7 @@ function priorResponse(id){
   }).join('');
   if(!rows) return '';
   return `<details class="evidence priorResponse"><summary>本题已修订 · 查看旧版作答</summary>
-    ${rows}<p>旧版选择单独保存，新版请重新作答。收藏、笔记和手动掌握仍保留。</p></details>`;
+    ${rows}<p>旧版选择单独保存，新版请重新作答。收藏、笔记和掌握状态仍保留。</p></details>`;
 }
 function question(q){
   const title=`<span class="number">${q.num}</span>${tags(q)}`;
@@ -280,12 +280,13 @@ function updateProgress(){
   const list=available();
   const count=mastered(list);
   $('navTitle').textContent=state.ids.length===1?'本篇目录':'复习目录';
-  $('progress').textContent=`手动掌握 ${count} / ${list.length}`;
+  $('progress').textContent=`已掌握 ${count} / ${list.length}`;
   const choices=list.filter(q=>q.choices);
   $('verified').textContent=choices.length?`单选已核对 ${choices.filter(q=>examRoom.outcome(q)!=='unseen').length} / ${choices.length}`:'';
   $('meter').max=list.length||1;
   $('meter').value=count;
   if(state.drill) $('navTitle').textContent='习题目录';
+  for(const box of all('[data-mark]',paper)) box.checked=!!state.marks[box.dataset.mark];
   for(const link of all('.qLink',nav)) syncQuestionLink(link);
 }
 function sidebar(){
@@ -621,6 +622,16 @@ function toggleFavorite(id){
   } catch { storageWarning(); }
 }
 window.addEventListener('storage',e=>{
+  if(e.key===storeKey&&e.newValue){
+    // Take only mastery updates from another tab, leaving this tab's page in place.
+    let marks;
+    try { marks=JSON.parse(e.newValue).marks; } catch { return; }
+    if(marks&&JSON.stringify(marks)!==JSON.stringify(state.marks)){
+      state.marks=marks;
+      updateProgress();
+    }
+    return;
+  }
   if(!e.key?.startsWith(favoritePrefix)) return;
   const id=e.key.slice(favoritePrefix.length);
   if(byId.has(id)) setFavorite(id,e.newValue==='1');

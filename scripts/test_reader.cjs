@@ -49,6 +49,7 @@ async function inventory(p){
       inputs.find(i=>i.value===q.correct).click();
       if(el.querySelector('.result')) errors.push(q.id+' before check');
       el.querySelector('[data-check]').click();
+      if(!el.querySelector('[data-mark]:checked')||!link.classList.contains('done'))errors.push(q.id+' mastery');
       if(!el.querySelector('.right')||!el.querySelector('.result.answer').textContent.endsWith(q.choices[q.correct])||
         !el.querySelector('.result.analysis').textContent.trim())errors.push(q.id+' grading');
       if(q.id==='01-q03'&&el.querySelectorAll('.result.analysis ul>li').length!==2) errors.push(q.id+' Reduce cases');
@@ -485,7 +486,7 @@ async function collections(browser,url,phone=false){
   await click('[data-check="01-q01"]');
   await note(q,'补记一个前提');
   assert.equal(await p.locator('[data-favorite="01-q01"][aria-pressed=true]').count(),1);
-  assert.ok(!await p.isChecked('[data-mark="01-q01"]'));
+  assert.ok(await p.isChecked('[data-mark="01-q01"]'));
   await p.goto(url+'#class-q15');
   await star(klass);
   await note(klass,'原图只到 C');
@@ -509,6 +510,8 @@ async function collections(browser,url,phone=false){
   assert.ok(await p.locator('[id="01-q01"] .prompt strong').isVisible());
   assert.equal(await p.locator('#toc [data-noted="01-k01"]:not([hidden])').count(),1);
   await marked(q,true);
+  assert.ok(await p.isChecked('[data-mark="01-q01"]'));
+  await click('[data-mark="01-q01"]'); // Return it to the unmastered filter.
   await p.goto(url+'#rpc');
   await star('rpc-q01');
   await p.goto(url+'#extra');
@@ -524,6 +527,7 @@ async function collections(browser,url,phone=false){
   await click('#filterForm .primary');
   assert.equal(await p.locator('.question').count(),1);
   await click('[data-check="01-q01"]');
+  assert.ok(!await p.isChecked('[data-mark="01-q01"]'));
   await click('[data-note="01-q01"]');
   const top=()=>p.locator('#reader').evaluate(el=>el.scrollTop);
   await p.locator('[data-favorite="01-q01"]').scrollIntoViewIfNeeded();

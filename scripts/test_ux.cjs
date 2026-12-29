@@ -240,6 +240,7 @@ async function exercise(browser,phone){
     await tap(q+' [data-pick][value=A]');
     assert.equal(await p.locator('.correctChoice').count(),0);
     await checkEntry('picked','note');
+    assert.ok(!await p.isChecked(q+' [data-mark]'));
     assert.equal(await p.innerText('#verified'),'单选已核对 0 / 4');
     await tap('[data-cards]');
     assert.equal(await p.getAttribute('.cardGrid [aria-pressed=true]','data-result'),'picked');
@@ -247,7 +248,8 @@ async function exercise(browser,phone){
     await tap(q+' [data-check]');
     assert.equal(await p.locator('.correctChoice').count(),1);
     await checkEntry('right','check');
-    assert.ok(!await p.isChecked(q+' [data-mark]'));
+    assert.ok(await p.isChecked(q+' [data-mark]'));
+    assert.equal(await p.textContent('#progress'),'已掌握 1 / 4');
     await tap(q+' [data-favorite]');
     await tap('[data-cards]');
     assert.ok(await p.isVisible('.cardGrid [aria-pressed=true] .savedIcon'));
@@ -265,7 +267,7 @@ async function exercise(browser,phone){
     await tap(q+' [data-check]');
     assert.ok(await p.isVisible('.wrongChoice'));
     await checkEntry('wrong','close');
-    await tap(q+' [data-mark]');
+    assert.ok(await p.isChecked(q+' [data-mark]'));
     if(phone) await tap('#toggle');
     assert.ok(await p.isVisible(entry+' .dot svg'));
     assert.ok(await p.isVisible(entry+' .mastery'));
@@ -279,6 +281,7 @@ async function exercise(browser,phone){
     await tap(q+' [data-pick][value=A]');
     await tap(q+' [data-check]');
     await checkEntry('right','check');
+    assert.ok(!await p.isChecked(q+' [data-mark]'));
     assert.ok(await p.isHidden(q+' .evidence p'));
     await tap(q+' .evidence summary');
     await tap(q+' [data-show=ref]');
@@ -300,6 +303,7 @@ async function exercise(browser,phone){
     assert.equal(await p.innerText('#verified'),'单选已核对 1 / 4');
     await p.reload();
     await checkEntry('right','check');
+    assert.ok(!await p.isChecked(q+' [data-mark]'));
     assert.equal(await p.locator('.result.answer').count(),0);
     await go('practice');await tap('[data-pool=all]');
     await tap('[data-quiz-range]');

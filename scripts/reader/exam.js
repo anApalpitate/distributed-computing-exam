@@ -1,4 +1,4 @@
-// An isolated answer sheet never reads regular practice picks or changes manual mastery.
+// Drafts are isolated. Only grading a current question can mark it as mastered.
 const examRoom=(()=>{
   const graded=bank.filter(q=>q.choices);
   const rpcQ=byId.get('rpc-q01');
@@ -61,13 +61,22 @@ const examRoom=(()=>{
   }
   updateTotal();
   function record(entries){
+    let marksChanged=false;
     for(const [id,pick] of entries){
       if(!isChoice(id,pick)) continue;
-      const errors=(attempts.get(id)?.errors||0)+Number(byId.get(id).correct!==pick);
-      const entry={pick,errors};
+      const prior=attempts.get(id);
+      const correct=byId.get(id).correct===pick;
+      const entry={pick,errors:(prior?.errors||0)+Number(!correct)};
+      // Keep the first success even after a later mistake or manual uncheck.
+      if(correct||prior?.everCorrect) entry.everCorrect=true;
+      if(correct&&!prior?.everCorrect&&!state.marks[id]){
+        state.marks[id]=true;
+        marksChanged=true;
+      }
       attempts.set(id,entry);
       writeLocal(historyFor(id),entry);
     }
+    if(marksChanged) save();
     updateTotal();
   }
   window.addEventListener('storage',e=>{
@@ -401,7 +410,7 @@ const examRoom=(()=>{
         <button data-test="confirm" class="${last?'studyPrimary':'studyLink'}">${last&&!q.choices?'交卷并自核':'交卷'}</button>
         ${last?'':`<button class="studySoft" data-test="next">下一题 ${icon('arrow')}</button>`}
       </div>${grid}
-      <p class="studyHint">关闭后可在「自测」中继续。交卷后才会记录单选结果，手动掌握和日常选项保持不变。</p>`,'takingTest');
+      <p class="studyHint">关闭后可在「自测」中继续。交卷后才记录单选结果，首次答对会自动勾选「已掌握」。日常选项保持不变。</p>`,'takingTest');
     if(!q.choices) enableDrawing();
     updateSheet();
     $('sheetPrompt').focus({preventScroll:true});
@@ -525,7 +534,7 @@ const examRoom=(()=>{
       <div><b>${todo.length}</b><span>待订正</span></div><div><b>${corrected.length}</b><span>已改对</span></div>
       <div><b>${graded.length-untried().length}<small> / ${graded.length}</small></b><span>已核对单选</span></div>
       </div>
-      <p class="studyHint">按最近一次核对或交卷记录。答对后移到「已改对」，再次答错会回到「待订正」。不影响手动掌握。</p>
+      <p class="studyHint">按最近一次核对或交卷记录。答对后移到「已改对」，再次答错会回到「待订正」。首次答对会自动勾选「已掌握」，之后可手动调整。</p>
       <div class="studyTabs"><button data-errors="wrong" aria-pressed="${tab==='wrong'}">待订正</button>
       <button data-errors="fixed" aria-pressed="${tab==='fixed'}">已改对</button></div>
       ${list.length?`<div class="studyRow errorTools"><button class="studyPrimary" data-retest="${tab}">闭卷重练 ${list.length} 题</button>

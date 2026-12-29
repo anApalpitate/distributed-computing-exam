@@ -55,8 +55,12 @@ const progressFile=(()=>{
         if(k==='oldPicks') return validPick(id,v);
       }
       if(k==='picks') return validPick(id,v);
-      if(k==='results'||k==='oldResults'||k==='v2Results') return object(v)&&size(v)===2&&validPick(id,v.pick)&&
-          Number.isSafeInteger(v.errors)&&v.errors>=Number(v.pick!==byId.get(id).correct);
+      if(k==='results'||k==='oldResults'||k==='v2Results'){
+        if(!object(v)||!validPick(id,v.pick)||!Number.isSafeInteger(v.errors)) return false;
+        // Older backups only stored the most recent pick and the mistake count.
+        const withSuccess=k==='results'&&v.everCorrect===true;
+        return size(v)===(withSuccess?3:2)&&v.errors>=Number(v.pick!==byId.get(id).correct);
+      }
       return byId.has(id)&&v===true;
     }));
   }
