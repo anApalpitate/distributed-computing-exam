@@ -7,7 +7,7 @@
 | 任务 | 直接可用的检查 | 结果边界 |
 | --- | --- | --- |
 | 混合来源、课程归属、题号变更 | [audit_bank.py](../scripts/audit_bank.py) | 发现数据块与字段差异，不能判定语义相同或答案正确 |
-| Exam 论文改稿 | [audit_narratives.py](../scripts/audit_narratives.py)、[check_reading.cjs](../scripts/check_reading.cjs) | 结构、默认可见内容、插图与自核，原文论证另查原件 |
+| Exam 论文改稿 | [audit_narratives.py](../scripts/audit_narratives.py)、[check_reading.cjs](../scripts/check_reading.cjs) | 按篇展开正文和关联项，检查页码与可见性。按[正文复核流程](paper-reading.md#逐篇复核正文)回查原文论证 |
 | Exam 组件图与流程图 | [audit_diagrams.py](../scripts/audit_diagrams.py) | 检查结构、步骤归属和原文页码，列出逐步核对材料。按[图解指南](diagrams.md)对照原件判断完整性与因果关系 |
 | Exam 单题版导航 | [check_navigation.cjs](../scripts/check_navigation.cjs) | 全量题目入口映射，按题源和作答方式抽样实点 |
 | 通用模板 | [build.py](../scripts/build.py)、[smoke.cjs](../scripts/smoke.cjs) | 参考[构建说明](build.md)，不能拿它检查 Exam |
@@ -39,6 +39,17 @@ $env:NODE_PATH = (Resolve-Path ./tmp/reader-qa/node_modules).Path
 - 讲稿脚本适用于带 chapters 的 Exam 数据。`--outline` 列出节号、页码与标题。`--lessons` 加验概览、分节层级与实验或架构依据。可拿旧版无讲稿的页面检查知识点换篇、题目换节和遗漏。发现不符返回 1，输入异常返回 2。
 - `--phrases` 标记学习标题中的疑问词、句末标点和笔记与讲稿标题不一致的情况。仅用于筛查，保留题干、复述提示和正文中的自然提问。另查标题能否区分相邻小节，删去套话后是否漏掉必要的条件或定义。
 - 查来源或答案时按 ID 和原件核实。不要把每个年份、倍率、相同句式都判为重复。课堂作答标准与论文论断分别列出处。
+
+## 正文与原文
+
+```powershell
+& $py "$skill/scripts/audit_narratives.py" ./index.html --lessons --phrases --outline --pdf-root .
+& $py "$skill/scripts/audit_narratives.py" ./index.html --review 03
+```
+
+- 用课程目录核对 `--outline` 的篇目与小节。按实际篇号逐篇执行 `--review`，按讲稿顺序查看概览、各节原文位置与正文、关联图解动作和题干、篇末证据。按题号回查选项与解析。指定篇号只限制展示内容，全课结构仍照常检查。
+- `--pdf-root` 指向包含 `essays/` 的课程根目录。用 PyMuPDF 比较登记页数和本地 PDF 实际页数，检查正文、篇末证据和「另见第 … 页」引用的范围。只有 HTML 时可省略该选项并注明缺少原件。脚本不能发现目录和讲稿共同遗漏的论文，也不能判定引用页是否支持结论。
+- 修订后加 `--before` 核对知识点和题目归属。只改正文时再用题库脚本严格比较，按[导航和版式](#导航和版式)检查默认正文、从题目进入讲解与返回。改到图解时另做下节检查。
 
 ## 图解与原文
 

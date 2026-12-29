@@ -26,6 +26,8 @@
 | 呈现和交互 | `scripts/reader/` 和 `scripts/build_html.py`，入口 `index.html`。检查 `#favorites`、`#practice`、按题定位和笔记金点。保留 `distributed-computing.exam.reader.v1` 下原键与按题号的 `.favorite.`、`.note.`。新增篇目、题型、图像或附件时查找目录匹配、固定总数、特殊题号、入口和测试基线的相应假设。按实际清单更新，勿直接删断言 |
 | 原始材料变动 | 保留 `essays/` 原件。仅在需重新提取时按维护说明运行提取、重排、图像与逐页复核流程。核对 `corrections.json` 依赖的块号。普通讲解改动不用重做英文阅读版 |
 
+逐篇核正文时，用 `essays/文献索引.md`、实际 PDF 和学习页目录核对篇目与版本。按[正文复核流程](paper-reading.md#逐篇复核正文)检查 `guides/narratives/NN.md`，把证据与结论更新到 `audit/讲稿核对.md`。从 `guides/NN.md`、图解步骤和关联题反查缺失的前提。同一结论还可能出现在 `supplement/NN.json`、`notes/` 和篇末证据中。只改讲解时保留题库与步骤 ID，核对生成的 `review/` 和 `index.html`。原文转写检查提示另查 `audit/README.md` 和原页。
+
 逐篇核图时，以 `essays/文献索引.md` 和实际 PDF 核对篇目，更新 `audit/图解核对.md` 的原文页、图节与读图要点。新版 `guides/diagrams/NN.txt` 的事件行按「知识点、步骤 ID、时序列号、路径、动作、说明、原文页码」排列，用 ` | ` 分隔。末列如 `8` 或 `6-8`，对应构建后的 `page` 和 `end`。按源稿行序检查真实先后，新增动作分配新 ID 后插到依赖它的动作之前。切换步骤时检查「本步依据」同步更新，本地项目应打开正确 PDF 的起始页，线上版只显示页码。
 
 在该项目目录选用已配置的 Python，下面以共用虚拟环境为例。先只读检查。若源稿已改，按影响范围重建后重新检查。

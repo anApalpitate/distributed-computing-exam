@@ -37,8 +37,40 @@ def check_phrases(chapter, note):
                 check(key + " 小标题", title)
 
 
-def audit(data, before=None, lessons=False, phrases=False):
+def review_paper(chapter):
+    """Group prompts for human comparison by reading order, not diagram order."""
+    topics = {t["id"]: t for t in chapter["topics"]}
+    events = (chapter.get("diagrams") or {}).get("events", [])
+    sections = []
+    for key in chapter["order"]:
+        topic = topics[key]
+        story = topic["story"]
+        sections.append(dict(
+            id=key, title=story["title"], section=story["section"],
+            page=story["page"], end=story["end"], paragraphs=story["paragraphs"],
+            actions=[{k: e.get(k) for k in ("id", "action", "detail", "page", "end")}
+                     for e in events if e.get("key") == key],
+            questions=[dict(id=q["id"], stem=q.get("name")) for q in topic.get("questions", [])],
+        ))
+    return dict(id=chapter["id"], title=chapter.get("title"), headline=chapter.get("headline"),
+                pdf=chapter.get("pdf"), overview=chapter.get("overview"),
+                sections=sections, evidence=chapter.get("evidence"))
+
+
+def check_cross_references(key, section, limit, note):
+    # Exam puts secondary physical pages in the section label, outside page/end.
+    for start, end in re.findall(r"另见第\s*(\d+)(?:\s*[-–—]\s*(\d+))?\s*页", section or ""):
+        if not 1 <= int(start) <= int(end or start) <= limit:
+            note(f"{key} 另见页码越界 {start}–{end or start}")
+
+
+def audit(data, before=None, lessons=False, phrases=False, *, pdf_root=None):
     problems, rows, identity = [], [], {}
+    if pdf_root is not None:
+        from audit_diagrams import pdf_pages
+        pdf_root = pdf_root.resolve()
+        if not pdf_root.is_dir():
+            raise ValueError("找不到课程目录")
 
     def note(message):
         problems.append(message)
@@ -58,16 +90,30 @@ def audit(data, before=None, lessons=False, phrases=False):
                 register(q["id"], topic["id"])
         if not (chapter.get("file") or "order" in chapter or "pages" in chapter):
             continue
+        limit = chapter.get("pages")
+        if type(limit) is not int or limit < 1:
+            note(f"{cid} 缺少有效的论文总页数")
+            limit = 0
+        if pdf_root is not None:
+            try:
+                actual = pdf_pages(pdf_root, chapter.get("pdf"))
+            except (OSError, RuntimeError, ValueError) as exc:
+                note(f"{cid} 原文读取失败 {exc}")
+            else:
+                if actual != limit:
+                    note(f"{cid} 登记页数 {limit} 与 PDF 实际页数 {actual} 不符")
+                limit = actual
         if phrases:
             check_phrases(chapter, note)
-        if lessons:
+        if lessons or pdf_root is not None:
             overview = chapter.get("overview")
             evidence = chapter.get("evidence") or {}
             if not isinstance(overview, str) or not overview.strip():
                 note(f"{cid} 缺概览")
             first, end = evidence.get("page"), evidence.get("end")
             paras = evidence.get("paragraphs")
-            if not (type(first) is int and type(end) is int and 1 <= first <= end <= chapter["pages"]
+            check_cross_references(cid + " 篇末", evidence.get("section"), limit, note)
+            if not (type(first) is int and type(end) is int and 1 <= first <= end <= limit
                     and all(isinstance(evidence.get(k), str) and evidence[k].strip()
                             for k in ("section", "title"))
                     and isinstance(paras, list) and paras and all(isinstance(p, str) and p.strip() for p in paras)):
@@ -86,7 +132,8 @@ def audit(data, before=None, lessons=False, phrases=False):
                 note(f'{key} 正文章节层级错误')
             p, end = story.get("page"), story.get("end")
             paragraphs = story.get("paragraphs")
-            if not (type(p) is int and type(end) is int and 1 <= p <= end <= chapter["pages"]):
+            check_cross_references(key, story.get("section"), limit, note)
+            if not (type(p) is int and type(end) is int and 1 <= p <= end <= limit):
                 note(f"{key} 页码越界")
             elif p < last:
                 note(f"{key} 起始页倒序，请核对原文")
@@ -118,15 +165,28 @@ def main():
     parser.add_argument("--lessons", action="store_true", help="check overview, grouping and evidence sections")
     parser.add_argument("--phrases", action="store_true", help="flag question-style learning headings and mismatched titles")
     parser.add_argument("--outline", action="store_true", help="print source order and citations")
+    parser.add_argument("--pdf-root", type=Path, help="check local PDF page counts and citation bounds with PyMuPDF")
+    parser.add_argument("--review", metavar="ID", help="show one paper's text, sources, diagram actions and question stems")
     args = parser.parse_args()
     try:
-        rows, errors = audit(load(args.reader), load(args.before) if args.before else None, args.lessons, args.phrases)
-    except (KeyError, ValueError, OSError, TypeError, AttributeError) as exc:
+        data = load(args.reader)
+        rows, errors = audit(data, load(args.before) if args.before else None,
+                             args.lessons, args.phrases, pdf_root=args.pdf_root)
+    except (ImportError, KeyError, ValueError, OSError, TypeError, AttributeError) as exc:
         print(f"无法读取讲稿数据 {exc}", file=sys.stderr)
         return 2
     report = {"sections": len(rows), "errors": errors}
     if args.outline:
         report["outline"] = rows
+    if args.review is not None:
+        chapter = next((c for c in data["chapters"] if c["id"] == args.review and c.get("order")), None)
+        if chapter is None:
+            errors.append(f"未找到论文正文 {args.review}")
+        else:
+            try:
+                report["review"] = review_paper(chapter)
+            except (KeyError, TypeError, AttributeError):
+                errors.append(f"{args.review} 无法展开正文，请先修复结构错误")
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return int(bool(errors))
 
