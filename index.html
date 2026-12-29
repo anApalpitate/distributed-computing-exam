@@ -1593,7 +1593,16 @@ button.solid:not(:disabled):hover{color:white;filter:brightness(.94)}
 /* Inline marks keep their shape as well as their color on both paper themes. */
 .readingKey{display:flex;flex-wrap:wrap;align-items:center;gap:6px clamp(10px,2vw,22px);font-size:14px;margin-top:12px}
 #paper [data-gloss],.termSample{color:#116c70;text-decoration:underline dotted #519591;text-underline-offset:.23em}
-#paper [data-gloss]:hover{background:#e2f6ef}
+#paper [data-gloss]:is(:hover,:focus-visible){background:#e2f6ef}
+.readingKey [data-gloss]{gap:0}
+@media (hover:none){.hoverHint{display:none}}
+#glossTip{
+  position:fixed;z-index:6;width:min(320px,100vw - 24px);
+  overflow:auto;padding:12px 16px;border:1px solid #beddd8;border-radius:12px;
+  background:#fff;color:var(--copy);font-size:14px;line-height:1.7;overflow-wrap:anywhere;
+  box-shadow:0 5px 22px #12344722,0 1px 3px #1234470d
+}
+#glossTip strong{display:block;color:#116c70;font-size:15px;margin-bottom:3px}
 .math,article :not(pre)>code,.markExamples code{display:inline-block;max-width:100%;overflow-wrap:anywhere}
 .concept{font-weight:700;color:var(--reading);background:linear-gradient(transparent 62%,#ffdf85a6 62%)}
 article :not(pre)>code,.markExamples code{
@@ -1991,6 +2000,7 @@ button.solid{border-radius:10px;box-shadow:0 3px 6px #3245c420}
   </footer>
 </aside>
 <main id="reader" tabindex="-1"><div id="paper"></div></main>
+<div id="glossTip" role="tooltip" hidden><strong aria-hidden="true"></strong><p></p></div>
 <dialog id="panel" aria-labelledby="panelTitle">
   <div class="panelHead"><h2 id="panelTitle"></h2><button class="icon" id="close" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
   <div id="options"></div>
@@ -2705,6 +2715,7 @@ function jump(id){
   scrollToPoint(compact.matches && el===anchors[0] && el.matches('.chapter') ? 0 : el.offsetTop-14);
 }
 function draw(point=null, refresh=true){
+  studyDesk.hideGloss();
   updatePath();
   if(refresh){
     visible=scope().map(c=>({...c,topics:(state.drill?readingOrder(c):c.topics).map(t=>({...t,
@@ -2747,6 +2758,7 @@ function setScope(ids){
 }
 
 function dialog(name,title,html){
+  studyDesk.hideGloss();
   closeDrawer();
   if(name!=='recitePanel') delete panel.dataset.chapter;
   panel.className=name;
@@ -2929,7 +2941,7 @@ function settings(){
       <dt><strong class="concept">写时复制</strong></dt><dd>重点概念</dd>
       <dt><code>getPrice(42)</code></dt><dd>代码、指令或示例数据</dd>
       <dt><span class="math">s = 108</span></dt><dd>变量或计算式</dd>
-      <dt><span class="termSample">缓存</span></dt><dd>点虚线词查看释义</dd>
+      <dt><span class="termSample">缓存</span></dt><dd><span class="hoverHint">悬停看释义，</span>点击虚线词打开术语表</dd>
     </dl>
     </div>`);
 }
@@ -3981,7 +3993,7 @@ const studyDesk=(()=>{
     const terms=value=>esc(value).replace(vocab,word=>{
       if(seen.has(word)) return word;
       seen.add(word);
-      return `<button data-gloss="${esc(word)}" title="${esc(glossary[word])}" aria-haspopup="dialog">${esc(word)}</button>`;
+      return `<button data-gloss="${esc(word)}" aria-haspopup="dialog">${esc(word)}</button>`;
     });
     let html='',start=0;
     for(const match of text.matchAll(inlineMark)){
@@ -3997,6 +4009,63 @@ const studyDesk=(()=>{
     }
     return html+terms(text.slice(start));
   }
+  // One preview outside the scrolling article, shared by all glossary buttons.
+  const tip=$('glossTip');
+  let anchor,leaveTimer;
+  function hideGloss(){
+    clearTimeout(leaveTimer);
+    anchor?.removeAttribute('aria-describedby');
+    anchor=null;
+    tip.hidden=true;
+  }
+  function showGloss(button){
+    if(!button||panel.open) return;
+    hideGloss();
+    anchor=button;
+    const word=button.dataset.gloss;
+    tip.querySelector('strong').textContent=word||'术语表';
+    tip.querySelector('p').textContent=word?glossary[word]:'鼠标悬停在虚线词上即可查看释义。点击这里打开全部术语。';
+    tip.hidden=false;
+    button.setAttribute('aria-describedby',tip.id);
+    placeGloss();
+  }
+  function placeGloss(){
+    const rect=anchor.getBoundingClientRect(),gap=8,margin=12;
+    const above=rect.top-gap-margin,below=innerHeight-rect.bottom-gap-margin;
+    tip.style.maxHeight=Math.max(above,below)+'px';
+    const left=rect.left+(rect.width-tip.offsetWidth)/2;
+    const top=above>=tip.offsetHeight?rect.top-gap-tip.offsetHeight:rect.bottom+gap;
+    tip.style.left=Math.max(margin,Math.min(left,innerWidth-tip.offsetWidth-margin))+'px';
+    tip.style.top=Math.max(margin,Math.min(top,innerHeight-tip.offsetHeight-margin))+'px';
+  }
+  // Allow the pointer to cross the gap and stay on the definition.
+  function leaveGloss(){
+    clearTimeout(leaveTimer);
+    leaveTimer=setTimeout(hideGloss,140);
+  }
+  paper.addEventListener('pointerover',e=>{
+    if(e.pointerType!=='touch') showGloss(e.target.closest('[data-gloss]'));
+  });
+  paper.addEventListener('pointerout',e=>{
+    if(anchor?.contains(e.target)&&!anchor.contains(e.relatedTarget)) leaveGloss();
+  });
+  tip.addEventListener('pointerenter',()=>clearTimeout(leaveTimer));
+  tip.addEventListener('pointerleave',leaveGloss);
+  paper.addEventListener('focusin',e=>{
+    if(e.target.matches('[data-gloss]:focus-visible')) showGloss(e.target);
+  });
+  paper.addEventListener('focusout',e=>{if(e.target===anchor) hideGloss();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape') hideGloss();});
+  reader.addEventListener('scroll',()=>{
+    if(!anchor) return;
+    // Tabbing to the next word can scroll it into view after focusin.
+    const rect=anchor.getBoundingClientRect();
+    if(anchor.matches(':focus-visible')&&rect.bottom>reader.getBoundingClientRect().top&&rect.top<innerHeight) placeGloss();
+    else hideGloss();
+  },{passive:true});
+  window.addEventListener('resize',hideGloss);
+  window.addEventListener('blur',hideGloss);
+
   function primer(c){
     const p=c.primer;
     function paragraphs(rows){
@@ -4263,7 +4332,7 @@ const studyDesk=(()=>{
     if(panel.open&&!panel.classList.contains('searchPanel')) return;
     e.preventDefault(); search();
   });
-  return {open,handles,supplement,primer,annotate,unmarked,lessonList};
+  return {open,handles,supplement,primer,annotate,unmarked,lessonList,hideGloss};
 })();
 
 // Reflow the existing content. Reading mode and all study data stay unchanged.
@@ -4565,7 +4634,7 @@ function articleView(c,index){
       ${c.overview?`<p class="paperOverview" id="${c.id}-overview" data-read-block>${studyDesk.annotate(c.overview)}</p>`:''}
       ${!index&&(c.file||c.id==='rpc')?`<div class="readingKey" role="group" aria-label="正文标记">
         <strong class="concept">重点概念</strong><code>代码与数据</code><span class="math">变量与公式</span>
-        <button data-gloss="" aria-haspopup="dialog" title="打开术语表">点虚线查词</button>
+        <button data-gloss="" aria-haspopup="dialog" aria-label="打开术语表"><span class="hoverHint">悬停或</span>点击虚线查词</button>
       </div>`:''}
       ${rpc?`<button class="rpcIntro" data-related="rpc-k01">${icon('map')}RPC 调用流程 ${icon('arrow')}</button>`:''}
     </div>

@@ -57,7 +57,7 @@ const studyDesk=(()=>{
     const terms=value=>esc(value).replace(vocab,word=>{
       if(seen.has(word)) return word;
       seen.add(word);
-      return `<button data-gloss="${esc(word)}" title="${esc(glossary[word])}" aria-haspopup="dialog">${esc(word)}</button>`;
+      return `<button data-gloss="${esc(word)}" aria-haspopup="dialog">${esc(word)}</button>`;
     });
     let html='',start=0;
     for(const match of text.matchAll(inlineMark)){
@@ -73,6 +73,63 @@ const studyDesk=(()=>{
     }
     return html+terms(text.slice(start));
   }
+  // One preview outside the scrolling article, shared by all glossary buttons.
+  const tip=$('glossTip');
+  let anchor,leaveTimer;
+  function hideGloss(){
+    clearTimeout(leaveTimer);
+    anchor?.removeAttribute('aria-describedby');
+    anchor=null;
+    tip.hidden=true;
+  }
+  function showGloss(button){
+    if(!button||panel.open) return;
+    hideGloss();
+    anchor=button;
+    const word=button.dataset.gloss;
+    tip.querySelector('strong').textContent=word||'术语表';
+    tip.querySelector('p').textContent=word?glossary[word]:'鼠标悬停在虚线词上即可查看释义。点击这里打开全部术语。';
+    tip.hidden=false;
+    button.setAttribute('aria-describedby',tip.id);
+    placeGloss();
+  }
+  function placeGloss(){
+    const rect=anchor.getBoundingClientRect(),gap=8,margin=12;
+    const above=rect.top-gap-margin,below=innerHeight-rect.bottom-gap-margin;
+    tip.style.maxHeight=Math.max(above,below)+'px';
+    const left=rect.left+(rect.width-tip.offsetWidth)/2;
+    const top=above>=tip.offsetHeight?rect.top-gap-tip.offsetHeight:rect.bottom+gap;
+    tip.style.left=Math.max(margin,Math.min(left,innerWidth-tip.offsetWidth-margin))+'px';
+    tip.style.top=Math.max(margin,Math.min(top,innerHeight-tip.offsetHeight-margin))+'px';
+  }
+  // Allow the pointer to cross the gap and stay on the definition.
+  function leaveGloss(){
+    clearTimeout(leaveTimer);
+    leaveTimer=setTimeout(hideGloss,140);
+  }
+  paper.addEventListener('pointerover',e=>{
+    if(e.pointerType!=='touch') showGloss(e.target.closest('[data-gloss]'));
+  });
+  paper.addEventListener('pointerout',e=>{
+    if(anchor?.contains(e.target)&&!anchor.contains(e.relatedTarget)) leaveGloss();
+  });
+  tip.addEventListener('pointerenter',()=>clearTimeout(leaveTimer));
+  tip.addEventListener('pointerleave',leaveGloss);
+  paper.addEventListener('focusin',e=>{
+    if(e.target.matches('[data-gloss]:focus-visible')) showGloss(e.target);
+  });
+  paper.addEventListener('focusout',e=>{if(e.target===anchor) hideGloss();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape') hideGloss();});
+  reader.addEventListener('scroll',()=>{
+    if(!anchor) return;
+    // Tabbing to the next word can scroll it into view after focusin.
+    const rect=anchor.getBoundingClientRect();
+    if(anchor.matches(':focus-visible')&&rect.bottom>reader.getBoundingClientRect().top&&rect.top<innerHeight) placeGloss();
+    else hideGloss();
+  },{passive:true});
+  window.addEventListener('resize',hideGloss);
+  window.addEventListener('blur',hideGloss);
+
   function primer(c){
     const p=c.primer;
     function paragraphs(rows){
@@ -339,5 +396,5 @@ const studyDesk=(()=>{
     if(panel.open&&!panel.classList.contains('searchPanel')) return;
     e.preventDefault(); search();
   });
-  return {open,handles,supplement,primer,annotate,unmarked,lessonList};
+  return {open,handles,supplement,primer,annotate,unmarked,lessonList,hideGloss};
 })();

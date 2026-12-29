@@ -28,8 +28,23 @@ async function check(browser,phone){
   await snap('definition');
   await click('#close');
   await go('02-k02');
+  const tip=p.getByRole('tooltip');
   for(const [word,meaning] of [['tablet',/连续行键/],['Chubby',/分布式锁/],['根 tablet',/元数据表/]]){
-    await click('[id="02-k02"] .prose [data-gloss="'+word+'"]');
+    const selector='[id="02-k02"] .prose [data-gloss="'+word+'"]';
+    if(!phone){
+      const button=p.locator(selector).first();
+      await button.hover();
+      assert.match(await tip.innerText(),meaning);
+      assert.equal(await button.getAttribute('aria-describedby'),'glossTip');
+      assert.equal(await button.getAttribute('title'),null);
+      assert.equal(await p.isVisible('#panel'),false);
+      const rect=await tip.boundingBox();
+      assert.ok(rect.x>=0&&rect.y>=0&&rect.x+rect.width<=1360&&rect.y+rect.height<=860);
+      await p.keyboard.press('Escape');
+      assert.equal(await tip.isVisible(),false);
+    }
+    await click(selector);
+    assert.equal(await tip.isVisible(),false);
     assert.equal((await p.innerText('.termEntry[open] summary')).trim(),word);
     assert.match(await p.innerText('.termEntry[open] p'),meaning);
     await fit();

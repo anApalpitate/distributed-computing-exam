@@ -168,7 +168,7 @@ function articleView(c,index){
       ${c.overview?`<p class="paperOverview" id="${c.id}-overview" data-read-block>${studyDesk.annotate(c.overview)}</p>`:''}
       ${!index&&(c.file||c.id==='rpc')?`<div class="readingKey" role="group" aria-label="正文标记">
         <strong class="concept">重点概念</strong><code>代码与数据</code><span class="math">变量与公式</span>
-        <button data-gloss="" aria-haspopup="dialog" title="打开术语表">点虚线查词</button>
+        <button data-gloss="" aria-haspopup="dialog" aria-label="打开术语表"><span class="hoverHint">悬停或</span>点击虚线查词</button>
       </div>`:''}
       ${rpc?`<button class="rpcIntro" data-related="rpc-k01">${icon('map')}RPC 调用流程 ${icon('arrow')}</button>`:''}
     </div>

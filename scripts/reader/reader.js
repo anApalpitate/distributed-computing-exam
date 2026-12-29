@@ -412,6 +412,7 @@ function jump(id){
   scrollToPoint(compact.matches && el===anchors[0] && el.matches('.chapter') ? 0 : el.offsetTop-14);
 }
 function draw(point=null, refresh=true){
+  studyDesk.hideGloss();
   updatePath();
   if(refresh){
     visible=scope().map(c=>({...c,topics:(state.drill?readingOrder(c):c.topics).map(t=>({...t,
@@ -454,6 +455,7 @@ function setScope(ids){
 }
 
 function dialog(name,title,html){
+  studyDesk.hideGloss();
   closeDrawer();
   if(name!=='recitePanel') delete panel.dataset.chapter;
   panel.className=name;
@@ -636,7 +638,7 @@ function settings(){
       <dt><strong class="concept">写时复制</strong></dt><dd>重点概念</dd>
       <dt><code>getPrice(42)</code></dt><dd>代码、指令或示例数据</dd>
       <dt><span class="math">s = 108</span></dt><dd>变量或计算式</dd>
-      <dt><span class="termSample">缓存</span></dt><dd>点虚线词查看释义</dd>
+      <dt><span class="termSample">缓存</span></dt><dd><span class="hoverHint">悬停看释义，</span>点击虚线词打开术语表</dd>
     </dl>
     </div>`);
 }
