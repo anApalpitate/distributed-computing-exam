@@ -83,11 +83,15 @@ nav button:hover,footer :is(a,button):hover{background:#eef1f8}
 .qLink[aria-current] .qNo{color:inherit}
 .qLink>svg,.plus{width:13px;height:13px;color:#cc8719;fill:#ffcd69;margin-left:auto;font-weight:700;line-height:1}
 .qLink .plus{color:var(--analysis)}
-.dot{height:8px;width:8px;border:1px solid #b4bfd2;flex:none;border-radius:50%;display:grid;place-items:center}
-.dot svg{display:none}
-.qLink[aria-current] .dot{background:var(--accent);border-color:var(--accent)}
-.done .dot,.done[aria-current] .dot{width:14px;height:14px;margin:0 -3px;background:#168568;border-color:#168568;color:white}
-.done .dot svg{display:block;stroke-width:3;width:11px;height:11px}
+.qLink .dot{height:16px;width:16px;margin:0 -4px;flex:none;border-radius:50%;display:grid;place-items:center;color:white}
+.qLink .dot:empty::before{content:"";width:7px;height:7px;border:1px solid #a9b6ca;border-radius:50%}
+.qLink .dot svg{stroke-width:3;width:12px;height:12px}
+.qLink[data-result=picked] .dot{background:var(--blue)}
+.qLink[data-result=picked] .dot svg{stroke-width:2;width:11px;height:11px}
+.qLink[data-result=right] .dot{background:#168568}
+.qLink[data-result=wrong] .dot{background:#bd3749}
+.qLink .mastery{display:none;flex:none;font-size:12px;color:var(--answer)}
+.qLink.done .mastery{display:inline}
 .navRecap{color:var(--muted)}
 footer{border-top:1px solid var(--line);padding:11px 14px;display:grid;grid-template-columns:1fr 1fr;color:#55657e;font-size:13px}
 footer a{border-radius:6px}
@@ -1625,7 +1629,9 @@ dialog::backdrop{background:#1426425c;backdrop-filter:blur(3px)}
 .cardKey span:first-child{color:var(--answer)}
 .cardKey span:nth-child(2){color:#b33243}
 .cardKey span:nth-child(3){color:var(--favorite)}
+.cardKey span:nth-child(4){color:var(--blue)}
 .cardGrid button{position:relative;font-weight:600;border:1px solid transparent;scroll-margin-block:62px}
+.cardGrid button[data-result=picked]{background:#e7efff;color:var(--blue)}
 .cardGrid button[data-result=right]{background:#e2f6ed;color:#116d54}
 .cardGrid button[data-result=wrong]{background:#ffedf0;color:#b02c43}
 .cardGrid button[aria-pressed=true]{outline:2px solid var(--blue);outline-offset:-2px}
@@ -2406,6 +2412,24 @@ function reread(id){
   $('reread').querySelector('button').focus({preventScroll:true});
 }
 function chapterName(c){ return (c.file?c.id+'　':'')+c.name; }
+// Both question indexes show the last verification. Picking alone never grades a question.
+const practiceLabels={unseen:'未作答',picked:'已选，待核对',right:'上次答对',wrong:'上次答错',manual:'自核'};
+const practiceIcons={picked:'note',right:'check',wrong:'close'};
+function practiceResult(q){
+  const result=examRoom.outcome(q);
+  return result==='unseen'&&Object.hasOwn(q.choices,picks[q.id])?'picked':result;
+}
+function syncQuestionLink(link){
+  const id=link.dataset.jump;
+  link.classList.toggle('done',!!state.marks[id]);
+  const result=practiceResult(byId.get(id));
+  if(link.dataset.result===result) return;
+  link.dataset.result=result;
+  const dot=link.querySelector('.dot');
+  dot.title=practiceLabels[result];
+  dot.setAttribute('aria-label',dot.title);
+  dot.innerHTML=practiceIcons[result]?icon(practiceIcons[result]):'';
+}
 function toc(c){
   // Number topics in the original reading order even when practice filters hide some.
   const order=c.order||chapters.find(ch=>ch.id===c.id).topics.map(t=>t.id);
@@ -2417,8 +2441,9 @@ function toc(c){
         aria-label="${esc(t.label||t.name)}，${t.questions.length} 道题" aria-expanded="${state.drill||filtered()||!c.file}">${t.questions.length} 题 ${icon('down')}</button>`:''}</div>
       <div id="list-${t.id}" class="navQuestions" ${state.drill||filtered()||!c.file?'':'hidden'}>
       ${t.questions.map(q=>`<button class="qLink" data-jump="${q.id}" title="${esc(q.name)}">
-        <span class="dot">${icon('check')}</span><span class="qNo">${q.num}</span>
+        <span class="dot" role="img"></span><span class="qNo">${q.num}</span>
         <span class="qName">${esc(q.name)}</span>
+        <span class="mastery">已掌握</span>
         ${noteDot(q.id)}${savedIcon(q.id)}
         ${q.source==='class'?icon('star'):q.source==='extra'?'<span class="plus">+</span>':''}</button>`).join('')}</div>
       </div>`).join('')}
@@ -2435,7 +2460,7 @@ function updateProgress(){
   $('meter').max=list.length||1;
   $('meter').value=count;
   if(state.drill) $('navTitle').textContent='习题目录';
-  for(const e of all('.qLink',nav)) e.classList.toggle('done',!!state.marks[e.dataset.jump]);
+  for(const link of all('.qLink',nav)) syncQuestionLink(link);
 }
 function sidebar(){
   const open=compact.matches ? drawerOpen : !state.collapsed;
@@ -2478,6 +2503,7 @@ function resetAttempt(id,clear){
   }
   try { localStorage.setItem(picksKey,JSON.stringify(picks)); }
   catch { storageWarning(); }
+  syncQuestionLink(nav.querySelector(`.qLink[data-jump="${id}"]`));
   renderResult(id);
 }
 function renderResult(id){
@@ -3123,6 +3149,7 @@ const examRoom=(()=>{
     if(e.key?.startsWith(historyKey)){
       readAttempt(e.key.slice(historyKey.length));
       updateTotal();
+      updateProgress();
     }
   });
   const fmt=i=>String(i).padStart(2,'0');
@@ -4513,13 +4540,12 @@ function practiceCard(id){
     ${q&&dynamic?'<div class="practiceFoot"><button data-refresh>刷新题目</button></div>':''}`;
 }
 function showCards(){
-  const labels={right:'答对',wrong:'答错',unseen:'未核对',manual:'自核'};
   const cells=available().map((q,i)=>{
-    const result=examRoom.outcome(q), saved=favorites.has(q.id), current=state.current===q.id;
-    return `<button data-go="${q.id}" data-result="${result}" aria-pressed="${current}" aria-label="第 ${i+1} 题 ${esc(q.num)}，${labels[result]}${saved?'，已收藏':''}">
-      ${i+1}${saved?savedIcon(q.id):''}${result==='right'?icon('check'):result==='wrong'?icon('close'):''}</button>`;
+    const result=practiceResult(q), saved=favorites.has(q.id), current=state.current===q.id;
+    return `<button data-go="${q.id}" data-result="${result}" aria-pressed="${current}" aria-label="第 ${i+1} 题 ${esc(q.num)}，${practiceLabels[result]}${saved?'，已收藏':''}">
+      ${i+1}${saved?savedIcon(q.id):''}${practiceIcons[result]?icon(practiceIcons[result]):''}</button>`;
   }).join('');
-  dialog('cardsPanel','选择题号',`<div class="cardKey"><span>${icon('check')}答对</span><span>${icon('close')}答错</span><span>${icon('bookmark')}收藏</span>按上次核对</div><div class="cardGrid">${cells}</div>`);
+  dialog('cardsPanel','选择题号',`<div class="cardKey"><span>${icon('check')}上次答对</span><span>${icon('close')}上次答错</span><span>${icon('bookmark')}收藏</span><span>${icon('note')}待核对</span></div><div class="cardGrid">${cells}</div>`);
   panel.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'center'});
 }
 function selectCard(id,point=null){
