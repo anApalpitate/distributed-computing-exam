@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 混合来源、课程归属、题号变更 | [audit_bank.py](../scripts/audit_bank.py) | 发现数据块与字段差异，不能判定语义相同或答案正确 |
 | Exam 论文改稿 | [audit_narratives.py](../scripts/audit_narratives.py)、[check_reading.cjs](../scripts/check_reading.cjs) | 结构、默认可见内容、插图与自核，原文论证另查原件 |
-| Exam 组件图与流程图 | [audit_diagrams.py](../scripts/audit_diagrams.py) | 逐篇检查结构、步骤归属与旧记录。按[图解指南](diagrams.md)对照原文核验职责和箭头 |
+| Exam 组件图与流程图 | [audit_diagrams.py](../scripts/audit_diagrams.py) | 检查结构、步骤归属和原文页码，列出逐步核对材料。按[图解指南](diagrams.md)对照原件判断完整性与因果关系 |
 | Exam 单题版导航 | [check_navigation.cjs](../scripts/check_navigation.cjs) | 全量题目入口映射，按题源和作答方式抽样实点 |
 | 通用模板 | [build.py](../scripts/build.py)、[smoke.cjs](../scripts/smoke.cjs) | 参考[构建说明](build.md)，不能拿它检查 Exam |
 | 手机布局和改版前后对照 | [audit_layout.cjs](../scripts/audit_layout.cjs) | 输出分尺寸截图与 metrics.json，仍要看图和实点 |
@@ -38,8 +38,20 @@ $env:NODE_PATH = (Resolve-Path ./tmp/reader-qa/node_modules).Path
 - 题库脚本读取通用源 JSON、course 和 Exam library 数据。`--inventory` 只列候选结构，不运行网页。`--expect N` 核对总量。`--strict` 遇重复题干候选、旧题消失或已比较的字段变化返回 1。检查范围包括归属、题型、来源、题干、选项和顺序、答案、等价组、引用。新增 ID 单列，不自动判错。输入异常返回 2。精简题库先普通比较，人工核对删除和改写清单。评语、解题过程和图表另查。
 - 讲稿脚本适用于带 chapters 的 Exam 数据。`--outline` 列出节号、页码与标题。`--lessons` 加验概览、分节层级与实验或架构依据。可拿旧版无讲稿的页面检查知识点换篇、题目换节和遗漏。发现不符返回 1，输入异常返回 2。
 - `--phrases` 标记学习标题中的疑问词、句末标点和笔记与讲稿标题不一致的情况。仅用于筛查，保留题干、复述提示和正文中的自然提问。另查标题能否区分相邻小节，删去套话后是否漏掉必要的条件或定义。
-- 图解脚本适配 Exam 的四列流程图和 a 至 l 组件槽位。检查职责说明、路径、未使用组件和未关联动作的知识点。`--before` 按篇核对步骤 ID 和知识点，旧版无 ID 时按从 0 开始的原下标比对。脚本无法发现原本就漏画的组件、方向画反的有效路径或同一知识点内调换了含义的步骤。结合本课 `node ./scripts/test_reader.cjs ./tmp/previous.html` 实测视图切换、组件定位、连线标签和旧进度。无旧版时省去末尾文件参数。
 - 查来源或答案时按 ID 和原件核实。不要把每个年份、倍率、相同句式都判为重复。课堂作答标准与论文论断分别列出处。
+
+## 图解与原文
+
+```powershell
+& $py "$skill/scripts/audit_diagrams.py" ./index.html --pages --outline
+& $py "$skill/scripts/audit_diagrams.py" ./index.html --pdf-root . --before ./tmp/previous.html
+& $py "$skill/scripts/audit_diagrams.py" ./index.html --review 04
+```
+
+- **结构和旧进度**　脚本适配 Exam 的四列流程图和 a 至 l 组件槽位。检查职责说明、路径、未使用组件和未关联动作的知识点。`--before` 按篇比对步骤 ID 与知识点，旧版无 ID 时按从 0 开始的原下标比对。
+- **原文页码**　当前或对照版本已有步骤页码时，自动检查当前每步的起止页及登记总页数。两版都没有步骤页码时兼容旧格式。新版验收用 `--pages` 防止整批漏填。`--pdf-root` 指向包含 `essays/` 的课程根目录，启用页码检查并用 PyMuPDF 比对实际页数，只读取目录内的本地 PDF。检查单文件时可省略该参数，另行说明未核验原件。
+- **逐篇比对**　`--review 04` 按显示顺序展开指定篇号的组件职责、动作、时序双方、路径和出处。把 04 换成实际篇号，逐项对照原图和正文。篇目清单须来自课程目录，脚本无法发现两版都漏掉的篇目、画反但连通的路径或同一知识点内调换了含义的步骤。
+- **页面回归**　本课运行 `node ./scripts/test_reader.cjs ./tmp/previous.html` 检查连线、标签、视图切换、步骤出处和旧记录，无旧版时省去末尾文件参数。若增删或重排步骤，另用同源测试页保存旧版中间动作，换新版刷新后核对动作和视图。单测旧 ID 仍存在不足以确认阅读位置正确。
 
 ## 导航和版式
 

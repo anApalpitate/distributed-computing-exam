@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import re
 import sys
+from urllib.parse import unquote, urlsplit
 
 from audit_bank import load
 
@@ -27,8 +28,51 @@ def index_steps(chapter, errors, *, legacy=False):
     return steps
 
 
-def audit(data, before=None):
+def pdf_pages(root, source):
+    """Only open local PDF files expressly covered by the supplied course root."""
+    if not text(source):
+        raise ValueError("缺少原文 PDF 路径")
+    url = urlsplit(source)
+    path = Path(unquote(url.path))
+    if url.scheme or url.netloc or path.is_absolute() or ".." in path.parts:
+        raise ValueError("原文须使用课程目录内的相对路径")
+    file = (root / path).resolve()
+    if not file.is_relative_to(root) or file.suffix.lower() != ".pdf" or not file.is_file():
+        raise ValueError(f"原文 PDF 缺失或超出课程目录 {source}")
+    import pymupdf
+    with pymupdf.open(file) as doc:
+        if not doc.is_pdf or doc.needs_pass:
+            raise ValueError("文件不是可读取的 PDF")
+        return len(doc)
+
+
+def review_steps(chapter):
+    """Expand the rendered order and endpoints for comparison with the original paper."""
+    diagram = chapter["diagrams"]
+    actors, graph = diagram["actors"], diagram["graph"]
+    steps = []
+    for i, event in enumerate(diagram["events"], 1):
+        paths = [dict(control=p.startswith("!"), nodes=[graph[k]["name"] for k in p.removeprefix("!")])
+                 for p in event["paths"]]
+        steps.append(dict(order=i, id=event["id"], topic=event["key"], action=event["action"],
+                          page=event.get("page"), end=event.get("end"),
+                          lane=[actors[int(k)-1] for k in event["lane"]],
+                          paths=paths, detail=event["detail"]))
+    return dict(id=chapter["id"], pdf=chapter.get("pdf"), components=graph, steps=steps)
+
+
+def audit(data, before=None, *, pages=False, pdf_root=None):
     errors, papers, current = [], [], {}
+    if pdf_root is not None:
+        pdf_root = pdf_root.resolve()
+        if not pdf_root.is_dir():
+            raise ValueError("找不到课程目录")
+    # Keep pre-citation readers usable, but catch missing citations in mixed or upgraded data.
+    check_pages = pages or pdf_root is not None or any(
+        "page" in event or "end" in event
+        for version in (data, before) if version
+        for chapter in version["chapters"]
+        for event in (chapter.get("diagrams") or {}).get("events", []))
     for chapter in data["chapters"]:
         if not (chapter.get("file") or "diagrams" in chapter):
             continue
@@ -41,6 +85,19 @@ def audit(data, before=None):
         actors = diagram.get("actors", [])
         graph = diagram.get("graph", {})
         events = diagram.get("events", [])
+        limit = chapter.get("pages")
+        if check_pages and (type(limit) is not int or limit < 1):
+            errors.append(f"{cid} 缺少有效的论文总页数")
+            limit = 0
+        if pdf_root is not None:
+            try:
+                actual = pdf_pages(pdf_root, chapter.get("pdf"))
+            except (OSError, RuntimeError, ValueError) as exc:
+                errors.append(f"{cid} 原文读取失败 {exc}")
+            else:
+                if actual != limit:
+                    errors.append(f"{cid} 登记页数 {limit} 与 PDF 实际页数 {actual} 不符")
+                limit = actual
         if not (graph and events and topics):
             errors.append(f"{cid} 缺组件、动作或知识点")
         if not (isinstance(actors, list) and len(actors) == 4 and all(map(text, actors))):
@@ -51,6 +108,10 @@ def audit(data, before=None):
         used, linked = set(), set()
         for i, event in enumerate(events, 1):
             label = f"{cid} 第 {i} 步"
+            if check_pages:
+                page, end = event.get("page"), event.get("end")
+                if type(page) is not int or type(end) is not int or not 1 <= page <= end <= limit:
+                    errors.append(f"{label} 原文页码缺失或无效 {page}–{end}")
             linked.add(event.get("key"))
             if event.get("key") not in topics:
                 errors.append(f"{label} 未关联本篇知识点")
@@ -90,16 +151,30 @@ def main():
     parser.add_argument("reader", type=Path)
     parser.add_argument("--before", type=Path, help="previous Exam HTML or JSON")
     parser.add_argument("--outline", action="store_true", help="include counts for each paper")
+    parser.add_argument("--pages", action="store_true", help="require step citations even in legacy data")
+    parser.add_argument("--pdf-root", type=Path, help="course root for checking local PDFs with PyMuPDF")
+    parser.add_argument("--review", metavar="ID", help="show one paper's steps, named paths and citations in display order")
     args = parser.parse_args()
     try:
-        papers, errors = audit(load(args.reader), load(args.before) if args.before else None)
-    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        data = load(args.reader)
+        papers, errors = audit(data, load(args.before) if args.before else None,
+                               pages=args.pages, pdf_root=args.pdf_root)
+    except (ImportError, OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         print(f"无法读取图解数据 {exc}", file=sys.stderr)
         return 2
     report = {k: sum(p[k] for p in papers) for k in ("topics", "components", "steps")}
     report.update(papers=len(papers), errors=errors)
     if args.outline:
         report["outline"] = papers
+    if args.review:
+        chapter = next((c for c in data["chapters"] if c.get("id") == args.review and c.get("diagrams")), None)
+        if chapter is None:
+            errors.append(f"未找到论文图解 {args.review}")
+        else:
+            try:
+                report["review"] = review_steps(chapter)
+            except (KeyError, TypeError, AttributeError, IndexError, ValueError):
+                errors.append(f"{args.review} 无法展开图解，请先修复结构错误")
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return int(bool(errors))
 

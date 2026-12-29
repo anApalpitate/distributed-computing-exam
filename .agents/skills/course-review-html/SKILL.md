@@ -1,6 +1,6 @@
 ---
 name: course-review-html
-description: 根据课程原件、考纲和题型制作、维护或评审离线复习 HTML 与复习网站。适合精简论文讲稿、补全关键概念和图解、复核自编题因果关系、筛选混合题库、改进读题往返和手机布局、迁移学习记录及核验交付。普通网页开发、单题解答和单纯翻译不触发。
+description: 根据课程原件、考纲和题型制作、维护或评审离线复习 HTML 与复习网站。适合对照论文原文逐篇复核图解完整性与因果关系、精简讲稿、补全关键概念、复核自编题、筛选混合题库、改进读题往返和手机布局、迁移学习记录及核验交付。普通网页开发、单题解答和单纯翻译不触发。
 ---
 
 # 课程复习网站
@@ -15,7 +15,7 @@ description: 根据课程原件、考纲和题型制作、维护或评审离线�
 | 新建离线页 | [数据格式与构建](references/build.md)。参考[可运行样例](assets/example.json)，用 [build.py](scripts/build.py) 校验、构建，再跑 [smoke.cjs](scripts/smoke.cjs) |
 | 处理 PDF、讲义、课件或图片 | [材料与位置](references/sources.md)、[extract.py](scripts/extract.py)。优先使用可回查的原件及可靠源稿 |
 | 决定详略、例子和练法 | [知识与题型](references/design.md)。论文另读[论文讲稿](references/paper-reading.md)，维护原文顺序、论据与案例执行顺序的对应关系 |
-| 绘制或检查组件图、流程图、实验图 | [课程图解](references/diagrams.md)。从原文和题目反查组件、箭头、条件与例子，检验跨视图定位和旧进度 |
+| 绘制或检查组件图、流程图、实验图 | [课程图解](references/diagrams.md)。逐篇对照原图、图注和正文，按步骤核查组件、触发条件、状态变化与原文依据。记录未核实项，修订后复查图文和旧进度 |
 | 导入网页、排除其他课程、选题、去重或组卷 | [题库与记录](references/curation.md)。先静态盘点，再抽查题义和答案，不运行来历不明的页面脚本 |
 | 精简页面、改手机体验或排查跳转 | [交互与验收](references/verification.md)。按实际入口比较改前改后。Exam 用 [check_navigation.cjs](scripts/check_navigation.cjs) 检查题目和讲解往返 |
 | 更新技能或核验发布 | [交付检查](references/verification.md#交付检查)。区分技能包、项目源码和公开网页，只处理对应目标 |
