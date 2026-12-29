@@ -51,7 +51,7 @@ async function exercise(browser,width,height){
               points:!!find('[data-revisit]')?.offsetWidth,clipped:clipped||!!row&&
                 (row.top<find('.laneNames').getBoundingClientRect().bottom-1||row.bottom>board.bottom+1)};
           });
-          assert.ok(frame.rate==='1.5'&&frame.track>0&&(phone||frame.overflow<=1)&&
+          assert.ok(frame.rate==='1'&&frame.track>0&&(phone||frame.overflow<=1)&&
             frame.step===step&&frame.mode==='playing'&&frame.view===view&&!frame.points&&
             !frame.clipped&&frame.play<=height+1&&Math.abs(frame.scroll-origin)<2,
             id+' '+view+' '+i+' '+JSON.stringify(frame));
@@ -66,15 +66,16 @@ async function exercise(browser,width,height){
     await p.goto(url+'#03-flow');
     await mode('playing');
     const speed='#paper [data-walk-rate]';
-    const normal=await p.evaluate(()=>2400+playingWalk.data.events[0].detail.length*105);
-    assert.equal(await p.evaluate(()=>playingWalk.duration),normal/1.5);
+    const normal=await p.evaluate(()=>(2400+playingWalk.data.events[0].detail.length*105)/1.5);
+    assert.equal(await p.evaluate(()=>playingWalk.duration),normal);
+    assert.equal(await p.getAttribute('#paper .walk animateMotion','dur'),'1s');
     await tick(1300);
     const progress=()=>p.evaluate(()=>playingWalk.elapsedTime/playingWalk.duration);
     const before=await progress();
     await p.selectOption(speed,'2');
     assert.ok(Math.abs(await progress()-before)<0.001);
     assert.equal(await p.evaluate(()=>playingWalk.duration),normal/2);
-    assert.equal(await p.getAttribute('#paper .walk animateMotion','dur'),'0.75s');
+    assert.equal(await p.getAttribute('#paper .walk animateMotion','dur'),'0.5s');
     await click('#paper [data-play]');
     await p.selectOption(speed,'1');
     await tick(18000);
@@ -121,6 +122,13 @@ async function exercise(browser,width,height){
     assert.equal(await p.inputValue(speed),'2.5');
     await p.reload({timeout:30000});
     assert.equal(await p.inputValue(speed),'2.5');
+    // Simulate an existing reader with the old default saved.
+    await p.evaluate(()=>{delete state.walkRateBase; state.walkRate=1.5; save();});
+    await p.reload({timeout:30000});
+    assert.equal(await p.inputValue(speed),'1');
+    await p.selectOption(speed,'1.5');
+    await p.reload({timeout:30000});
+    assert.equal(await p.inputValue(speed),'1.5');
     assert.deepEqual(errors,[]);
     console.log(width+'×'+height+' · 22 papers × both views, '+count+' frames, playback rate, resume, pause, revisit, zoom and replay passed');
   }finally{await ctx.close();}

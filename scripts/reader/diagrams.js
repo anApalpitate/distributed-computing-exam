@@ -147,7 +147,13 @@ function componentList(d,at){
 const narrowDiagram=matchMedia('(max-width:1000px) and (min-height:501px), (max-width:539px)');
 const desktopDiagram=matchMedia('(min-width:1001px) and (min-height:501px)');
 const walkRates=[0.5,1,1.25,1.5,1.75,2,2.5,3];
-if(!walkRates.includes(state.walkRate)) state.walkRate=1.5;
+// The previous default was saved as 1.5 even without a user selection.
+// Migrate once so a later explicit 1.5× choice survives a reload.
+if(state.walkRateBase!==1.5){
+  if(state.walkRate===1.5) state.walkRate=1;
+  state.walkRateBase=1.5;
+}
+if(!walkRates.includes(state.walkRate)) state.walkRate=1;
 function walkthrough(c,large=false){
   const experiment=['14','21'].includes(c.id);
   const {views}=c.diagrams;
@@ -224,7 +230,7 @@ class WalkPlayer {
   get duration(){
     const step=this.data.events[this.at];
     // Allow extra time for the TrueTime lower bound to pass the commit timestamp.
-    return (2400+step.detail.length*105+(this.chapter.id==='03'&&step.id===6?1800:0))/this.rate;
+    return (1600+step.detail.length*70+(this.chapter.id==='03'&&step.id===6?1200:0))/this.rate;
   }
   get elapsedTime(){
     return this.mode==='playing'?Math.min(this.duration,performance.now()-this.start):this.elapsed;
@@ -298,7 +304,7 @@ class WalkPlayer {
     track.setAttribute('aria-valuenow',at+1);
     box.querySelector('.walkCount').textContent=`${at+1} / ${total}`;
     for(const svg of all('.board svg',box)){
-      for(const motion of all('animateMotion,animate',svg)) motion.setAttribute('dur',1.5/this.rate+'s');
+      for(const motion of all('animateMotion,animate',svg)) motion.setAttribute('dur',1/this.rate+'s');
       svg.setCurrentTime(elapsed/1000);
       if(playing) svg.unpauseAnimations();
       else svg.pauseAnimations();
