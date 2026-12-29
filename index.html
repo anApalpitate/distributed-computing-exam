@@ -2067,6 +2067,84 @@ button.solid{border-radius:10px;box-shadow:0 3px 6px #3245c420}
 }
 @media(max-width:600px){.vPanel{padding:13px 10px;margin-block:15px}}
 @media print{.vPanel{break-inside:avoid}.vControls{display:none}}
+
+.rpcLinks{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#paper .rpcLinks .rpcIntro{margin:0}
+#paper .rpcLinks button{font-size:14px;font-weight:600;min-height:44px;padding:6px 12px;border-radius:10px;background:var(--lesson-bg);color:var(--lesson-fg)}
+#paper .rpcLinks button:first-child,#chapterList [data-rpc-summary]{color:var(--nav-fg);background:var(--nav-bg)}
+#chapterList [data-rpc-summary] svg{margin-left:auto}
+.rpcSummary{container-type:inline-size;color:var(--reading);--wire:#2665b4;--cxl:#6942ac}
+.rpcSummary h1{margin:4px 0 10px}
+#paper .rpcSummary p,.rpcSummary dl{font-size:var(--prose);line-height:var(--leading);color:var(--reading)}
+.rpcSummary h2{font-size:calc(var(--prose) + 5px);margin:36px 0 12px;color:var(--ink)}
+.rpcSummary dl,.rpcSummary dd{margin:0}
+.rpcSummary dl>div,.rpcWork{display:grid;grid-template-columns:176px 1fr;gap:12px;border-top:1px solid var(--rule);padding:12px 0}
+.rpcSummary dt,.rpcWork h3{font-weight:650;color:var(--ink)}
+.rpcWork h3{font-size:var(--prose);margin:5px 0 3px}
+.rpcWork{padding:16px 0}
+#rpc-papers>p{margin-bottom:18px}
+.rpcTag{display:inline-block;background:var(--tint);color:var(--accent);white-space:nowrap;border-radius:5px;font-size:13px;font-weight:650;padding:2px 7px;line-height:1.5}
+#paper .rpcWork button[data-related]{background:none;padding:0;justify-self:start;align-self:start;gap:4px}
+#paper .rpcWork button[data-related]:hover{color:var(--blue);text-decoration:underline}
+.rpcWork button .rpcTag{font-size:15px;padding:5px 8px}
+.rpcSummary .links{margin-top:20px;justify-content:space-between}
+.rpcModes{display:flex;flex-wrap:wrap;gap:4px;margin:20px 0 10px}
+.rpcModes button{min-height:44px;padding:6px 15px;border-radius:9px;color:var(--copy);font-size:14px;font-weight:600}
+.rpcModes button[aria-pressed=true]{background:var(--blue);color:white;box-shadow:0 2px 5px #334bc126}
+.rpcModes button[aria-pressed=false]:hover{background:var(--nav-bg)}
+#rpc-diagram{margin:0;border:1px solid var(--rule);border-radius:18px;overflow:hidden}
+#rpc-diagram figcaption{padding:13px 20px;font-size:calc(var(--prose) - 2px);line-height:1.75;text-align:left;color:var(--copy);background:var(--aside);border-top:1px solid var(--rule)}
+.rpcScene{display:grid;grid-template-columns:33% 34% 33%;padding:18px;isolation:isolate;
+  background:radial-gradient(circle,#b7cbe54d .85px,transparent 1px) 0 0/15px 15px,linear-gradient(170deg,#f9fbff,#f0f6fe);
+  font-size:15px;line-height:1.4;text-align:center;color:var(--ink)}
+.rpcHost,.rpcMiddle{display:grid;grid-template-rows:38px 98px 43px 90px 43px 98px;align-items:stretch}
+.rpcHost{--host:#3459af;--pale:#e5eeff;border-radius:13px;background:#fff;box-shadow:0 3px 9px #15356c0d,inset 0 0 0 1px #cedcf3;overflow:hidden}
+.rpcB{--host:#086e69;--pale:#d8f4ed}
+.rpcHost>b{display:grid;place-items:center;background:var(--pale);color:var(--host);font-weight:650}
+.rpcDevice,.rpcMiddle>div{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px}
+.rpcChip{display:block;width:58px;height:36px;color:var(--host)}
+.rpcScene small{font-size:13px;color:#53637b}
+.rpcBus{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:var(--host);background:linear-gradient(90deg,transparent,#f3f7fc,transparent)}
+.rpcBus::before{content:'↕';color:var(--wire);font:22px/1 Arial,sans-serif}
+.rpcMiddle{--host:var(--wire);position:relative;grid-template-columns:minmax(0,1fr)}
+.rpcMiddle .rpcChip{width:64px;height:40px}
+.rpcMiddle>div{position:relative}
+.rpcCxl{grid-row:2;--host:var(--cxl)}
+.rpcNet{grid-row:6}
+.rpcFeedback{grid-row:3/6;font-size:14px;line-height:1.6}
+.rpcQueue{height:16px;width:66px;margin:6px 0;border-radius:3px;background:repeating-linear-gradient(90deg,transparent 0 9px,#f6f9ff 9px 11px),linear-gradient(90deg,#c9d6ea 33%,#4976ba 33%)}
+.rpcNet::before,.rpcNet::after,.rpcCxl::before,.rpcCxl::after{content:'';position:absolute;top:17%;width:calc(50% - 35px);height:18px;color:var(--host);
+ background:currentColor;
+ clip-path:polygon(0 3px,calc(100% - 6px) 3px,calc(100% - 6px) 0,100% 4px,calc(100% - 6px) 8px,calc(100% - 6px) 5px,0 5px,0 14px,6px 10px,6px 13px,100% 13px,100% 15px,6px 15px,6px 18px,0 14px)}
+.rpcCxl::before,.rpcNet::before{left:0}
+.rpcCxl::after,.rpcNet::after{right:0}
+.rpcCxl::before,.rpcCxl::after{clip-path:none;background:repeating-linear-gradient(90deg,currentColor 0 6px,transparent 6px 10px) left center/100% 2px no-repeat}
+.rpcScene:is([data-mode=send],[data-mode=read]) .rpcCxl,.rpcScene[data-mode=cxl] .rpcNet{display:none}
+.rpcScene .rpcBus.inactive{visibility:hidden}
+.rpcScene .rpcDevice.inactive{filter:grayscale(1);color:#596780;background:#f6f8fa}
+.rpcScene .rpcDevice.inactive svg{opacity:.55}
+.rpcScene[data-mode=cxl] .rpcFeedback{grid-row:3/7;gap:12px}
+.rpcScene[data-mode=read] .rpcFeedback,.rpcScene[data-mode=send] .rpcFeedback{grid-row:2/6;gap:9px}
+@container (max-width:600px){
+  .rpcSummary dl>div,.rpcWork{grid-template-columns:1fr;gap:3px}
+  .rpcWork h3{margin-top:1px}
+  .rpcScene{padding:10px 6px;font-size:13px}
+  .rpcScene .rpcTag,.rpcScene small,.rpcBus{font-size:12px}
+  .rpcScene .rpcTag{padding-inline:3px}
+  .rpcMiddle .rpcChip{width:44px}
+  .rpcNet::before,.rpcNet::after,.rpcCxl::before,.rpcCxl::after{width:calc(50% - 24px)}
+  .rpcFeedback{font-size:13px}
+  .rpcModes button{flex:auto;padding-inline:6px;font-size:13px}
+  #rpc-diagram figcaption{padding:11px 13px}
+  .rpcBus{gap:2px}
+}
+@container (max-width:370px){
+  .rpcScene{font-size:12px;padding-inline:3px}
+  .rpcScene .rpcTag,.rpcScene small,.rpcBus,.rpcFeedback{font-size:11px}
+  .rpcScene .rpcChip{width:44px}
+  .rpcBus::before{font-size:16px}
+  .rpcModes button{padding:4px 2px;font-size:12px}
+}
 </style>
 </head>
 <body>
@@ -3178,7 +3256,9 @@ function draw(point=null, refresh=true){
       state.ids.length===keys.length?'全部内容':group||`自选 ${state.ids.length} 篇`;
   }
   resetWalks();
-  paper.innerHTML=state.shelf?sourceShelf():state.drill?practiceCard(state.current||point?.id):visible.map(articleView).join('');
+  const summary=!state.drill&&rpcSummary.inScope();
+  paper.innerHTML=state.shelf?sourceShelf():state.drill?practiceCard(state.current||point?.id):
+    (summary?rpcSummary.page():'')+visible.map(articleView).join('');
   if(state.drill&&!state.shelf) storePractice();
   all('details[id][open]',paper).forEach(d=>d.dataset.initialOpen='');
   all('.primer details[id],.finish>.map,.example',paper).forEach(fold=>{
@@ -3190,7 +3270,7 @@ function draw(point=null, refresh=true){
   all('.walk',paper).forEach(box=>new WalkPlayer(box));
   all('article',paper).forEach(linkSources);
   mobileLayout.tables(paper);
-  nav.innerHTML=state.shelf?scopeShortcuts():visible.map(toc).join('');
+  nav.innerHTML=state.shelf?scopeShortcuts():(summary?rpcSummary.toc():'')+visible.map(toc).join('');
   active='';
   anchors=all('[data-point]', paper);
   updateFavoriteCount();
@@ -3366,6 +3446,7 @@ function chooseScope(){
     <p class="typeNote">[易] [中] [难] 表示原文阅读与理解难度。点篇首分类标签可查看同类论文。</p>
     <div id="chapterList">${groups.map((group,i)=>`
       <button class="group" data-route="group-${i+1}">${esc(group)}<small>整个专题 ${icon('arrow')}</small></button>
+      ${!state.drill&&group===rpcSummary.group?rpcSummary.catalog():''}
       ${chapters.filter(c=>c.group===group).map(c=>`<div>
       <button data-single="${c.id}" class="${state.ids.includes(c.id)?'chosen':''}">
         <span data-chapter="${c.id}">${c.file?'第 '+c.id+' 篇':'延伸'}</span><b class="catalogName">${esc(c.name)}${difficultyTag(c)}${paperTag(c)}</b><small>${mastered(questions(c))} / ${questions(c).length}</small></button>
@@ -3458,6 +3539,7 @@ panel.addEventListener('click',e=>{
   else if(btn.id==='reviewSaved') visit('favorites');
   else if(btn.id==='exportNotes') exportNotes();
   else if(btn.classList.contains('zoom')) btn.classList.toggle('full');
+  else if(btn.hasAttribute('data-rpc-summary')) visit('rpc-summary');
   else if(btn.dataset.route) setScope(routes.get(btn.dataset.route).ids);
   else if(btn.hasAttribute('data-all')) setScope([...keys]);
   else if(btn.dataset.single) setScope([btn.dataset.single]);
@@ -3466,6 +3548,7 @@ panel.addEventListener('click',e=>{
     $('multiTools').hidden=!multi;
     btn.textContent=multi?'单篇选择':'自选多篇';
     all('[data-single]',panel).forEach(item=>item.hidden=multi);
+    all('[data-rpc-summary]',panel).forEach(item=>item.hidden=multi);
     all('#chapterList label',panel).forEach(item=>item.hidden=!multi);
   }else if(btn.hasAttribute('data-clear')){
     all('input[name=chapter]',panel).forEach(el=>el.checked=false);
@@ -3565,6 +3648,7 @@ paper.addEventListener('click',e=>{
   if(btn.closest('.walk')) return;
   const d=btn.dataset;
   if('catalog' in d) chooseScope();
+  else if(d.rpcMode) rpcSummary.switchMode(d.rpcMode);
   else if(d.paperMark) togglePaperMark(d.paperMark);
   else if(d.paperType) studyDesk.open('paperType',d.paperType);
   else if(d.rpcFold){
@@ -4489,6 +4573,110 @@ const progressFile=(()=>{
   return {open};
 })();
 
+// The summary opens the continuous reading view without creating a paper or a question.
+const rpcSummary=(()=>{
+  const papers=[
+    ['04-k02','eRPC','两端软件 ↔ 普通网卡','把短请求交给另一个线程，可能比查表还慢。eRPC 让收包线程直接处理短请求，发送时让网卡直接取数，省去额外复制。'],
+    ['05-k01','FaSST','事务协调者 ↔ 数据节点','沿指针远程读取可能需要多次往返。FaSST 用双边 RDMA 数据报把键发给远端 CPU，让它在本机查完再回复。批量通知网卡还能减少 PCIe 写入。'],
+    ['06-k03','Breakwater','服务端队列 → 客户端','请求来得太快，服务端排队时间就会变长。服务端据此调整请求许可，随响应发回客户端，限制新请求。'],
+    ['07-k03','NEBULA','网卡 → 缓存 → CPU 核','请求到达后还可能等待读内存。让接收缓冲区尽量留在 LLC，再把请求预取到目标核的 L1，减少主存争用和启动等待。'],
+    ['08-k01','HydraRPC','两端 CPU ↔ CXL 共享区','两端直接读写共享对象，减少复制和序列化。发送方要保证接收方看到就绪标志时，数据已经可见。'],
+    ['09-k01','NetRPC','客户端 → 交换机 → 服务器','多台机器同时上报数据，容易挤满通往服务器的链路。应用通过 RPC 接口指定求和等操作，让可编程交换机先聚合。']
+  ];
+  const terms=[
+    ['CPU 与缓存','CPU 执行查表等指令。L1 是靠近核心的一级缓存，LLC 是末级缓存。缓存未命中时，可能要去主存取数据。'],
+    ['内存 / 主存','这组论文里，主机内存通常指由 DRAM 构成的主存，存放索引、记录和收发缓冲区。缓冲区是暂存消息的一段内存。'],
+    ['网卡 NIC 与 PCIe','网卡负责收发包，PCIe 是它连接主机的常用通道。CPU 可经 PCIe 写网卡的门铃寄存器，通知它有新任务。'],
+    ['DMA 与 RDMA','直接内存访问（DMA）让网卡读写本机缓冲区，无需 CPU 逐字节复制。支持远程直接内存访问（RDMA）的网卡叫 RNIC，既能单边读写已授权的远端内存，也能双边收发消息。'],
+    ['RPC 与 RTT','远程过程调用（RPC）让对方执行函数。一次请求发出到应答返回算一次往返，往返时间常写作 RTT。'],
+    ['CXL 与 HDM','CXL 是处理器和设备之间的互连标准。HydraRPC 让两台主机通过 CXL 访问同一块主机管理的设备内存（HDM）。'],
+    ['分布式事务','跨节点的多次操作要一起提交或一起放弃。例如下单要检查价格、扣库存。FaSST 用多次 RPC 完成读写、验证和复制。']
+  ];
+  const group=papers.every(([id])=>owner.has(id))?chapters.find(c=>c.id==='04').group:null;
+  const ids=group?inGroup(group):[];
+  const inScope=()=>!!group&&state.ids.join()===ids.join();
+  const sections=[['rpc-summary','专题总结 · 通信路径'],['rpc-terms','高频术语'],['rpc-papers','六篇论文的关注点']];
+  if(group) for(const [point] of sections) routes.set(point,{ids,point});
+  const modes={
+    all:['全图','蓝色实线经过网卡和交换机，紫色虚线经过 CXL 共享区。两条路径都能实现 RPC。图中编号对应六篇论文。'],
+    send:['双边 RPC','A 发送商品编号 42，B 的 CPU 在本机查索引、取库存，再返回 3 件。FaSST 用一次往返完成这次查找，提交整笔事务还需要其他操作。'],
+    read:['单边 RDMA','假设 A 只知道索引桶的位置，先读桶拿到记录地址（指针），再按地址读库存，需要两次往返。若已知记录地址，一次即可。B 的 CPU 无需逐次处理读取。'],
+    cxl:['CXL 共享','A 在共享区写入请求，再发布就绪标志。B 读出请求并查库存，向共享区写回结果。这里仍有远程调用，传递请求和响应不需要网卡收发包。']
+  };
+  let mode='all';
+  function chip(kind){
+    const faces={
+      cpu:'<path d="M8 10 31 2l25 9v17l-23 9-25-9Z" fill="currentColor"/><path d="M8 10 33 19l23-8v13l-23 9-25-9Z" fill="#fff" opacity=".34"/><path d="M8 10 31 2l25 9-23 9Z" fill="#e1ecff"/><path d="m16 10 15-5 17 6-15 5Z" fill="currentColor"/><path d="m23 8 16 6m-14 0 15-6M12 17l17 6m-17-2 17 6m8-4 15-6m-15 10 15-6" stroke="#fff" fill="none"/>',
+      ram:'<path d="m3 16 48-12 10 17L13 34Z" fill="currentColor"/><path d="m13 31 46-12" stroke="#e5b461" stroke-width="3"/><path d="m3 16 48-12 9 14-48 12Z" fill="#fff" opacity=".38"/>'+[0,1,2,3,4].map(i=>`<path transform="translate(${9*i} ${-2.25*i})" d="m8 17 7-2 5 9-7 2Z" fill="currentColor"/>`).join(''),
+      nic:'<path d="M5 12 41 2l18 11v13L23 37 5 25Z" fill="currentColor"/><path d="M5 12 41 2l18 11-36 11Z" fill="#fff" opacity=".55"/><path d="m18 12 17-5 11 6-17 5Z" fill="currentColor"/><path d="m25 30 31-10" stroke="#ffd281" stroke-width="4"/><path d="m7 17 13 8v8L7 24Z" fill="#233956"/><path d="m10 21 7 4" stroke="#92f9d8" stroke-width="2"/>',
+      hub:'<path d="M2 12 21 3l41 10v13l-20 10L2 25Z" fill="currentColor"/><path d="M2 12 21 3l41 10-20 10Z" fill="#fff" opacity=".53"/><path d="M42 23v13l20-10V13Z" fill="#152a48" opacity=".45"/><path d="m18 11 18 4-4-4m14 4-19-4 4 4" fill="none" stroke="currentColor" stroke-width="1.6"/>'+[0,1,2,3,4].map(i=>`<path transform="translate(${7*i} ${1.9*i})" d="m5 17 5 1v5l-5-1Z" fill="#eef5ff"/>`).join('')
+    };
+    return `<svg class="rpcChip" viewBox="0 0 64 40" aria-hidden="true">${faces[kind]}</svg>`;
+  }
+  const tag=i=>`<span class="rpcTag" data-chapter="${papers[i][0].slice(0,2)}">${papers[i][0].slice(0,2)} ${papers[i][1]}</span>`;
+  function host(remote){
+    const skip=remote&&mode==='read',shared=mode==='cxl',overview=mode==='all';
+    return `<div class="rpcHost ${remote?'rpcB':'rpcA'}">
+      <b>${remote?'B　数据节点':'A　发起端'}</b>
+      <div class="rpcDevice ${skip?'inactive':''}">${chip('cpu')}<strong>CPU</strong>
+        ${overview?tag(remote?1:0):`<small>${remote?(skip?'无需逐次处理':'本地查表'):mode==='read'?'按地址读取':'查商品 42'}</small>`}</div>
+      <div class="rpcBus ${skip?'inactive':''}">${remote&&overview?tag(3):'L1 ↔ LLC'}</div>
+      <div class="rpcDevice">${chip('ram')}<strong>主存 DRAM</strong><small>${remote?'索引与库存':'本地缓冲区'}</small></div>
+      <div class="rpcBus ${shared?'inactive':''}">PCIe · DMA</div>
+      <div class="rpcDevice ${shared?'inactive':''}">${chip('nic')}<strong>${mode==='read'||mode==='send'?'网卡 RNIC':'网卡 NIC'}</strong><small>${shared?'未用于传输':remote?'收请求 · 回包':'发请求 · 收包'}</small></div>
+    </div>`;
+  }
+  function diagram(){
+    const middle={
+      all:`${tag(2)}<div class="rpcQueue" aria-hidden="true"></div>服务端排队<small>← 返回许可</small>`,
+      send:'<strong>一次往返</strong><span>查库存 →</span><span>← 返回 3 件</span>',
+      read:'<strong>两次往返</strong><span>读索引桶 →</span><span>← 返回指针</span><span>读记录 →</span><span>← 返回 3 件</span>',
+      cxl:'<strong>共享区读写</strong><span>A 写入请求</span><span>B 读取并执行</span><span>B 写回结果</span><span>A 读取结果</span>'
+    };
+    return `<div class="rpcScene" data-mode="${mode}">${host(false)}
+      <div class="rpcMiddle">
+        <div class="rpcCxl">${chip('ram')}<strong>CXL 共享区</strong>${tag(4)}</div>
+        <div class="rpcFeedback">${middle[mode]}</div>
+        <div class="rpcNet">${chip('hub')}<strong>交换机</strong>${mode==='all'?tag(5):'<small>转发数据包</small>'}</div>
+      </div>${host(true)}</div><figcaption>${modes[mode][1]}</figcaption>`;
+  }
+  function switchMode(next){
+    if(!Object.hasOwn(modes,next)) return;
+    mode=next;
+    for(const btn of all('[data-rpc-mode]',paper)) btn.setAttribute('aria-pressed',String(btn.dataset.rpcMode===mode));
+    $('rpc-diagram').innerHTML=diagram();
+  }
+  function page(){
+    return `<article class="rpcSummary" data-chapter="rpc-summary">
+      <div class="chapter" id="rpc-summary" data-point>
+        <div class="breadcrumb"><button data-catalog>${icon('book')}专题总结　/　论文 04–09 ${icon('down')}</button></div>
+        <h1>RPC 与分布式事务</h1>
+        <p>查一次商品库存，消息怎么传、谁来查表、请求会在哪里排队？</p>
+        <div class="rpcModes" role="group" aria-label="通信路径">${Object.entries(modes).map(([key,[label]])=>
+          `<button data-rpc-mode="${key}" aria-pressed="${key===mode}">${label}</button>`).join('')}</div>
+        <figure id="rpc-diagram" aria-live="polite" data-read-block>${diagram()}</figure>
+      </div>
+      <section id="rpc-terms" data-point><h2>高频术语</h2>
+        <dl>${terms.map(([name,text],i)=>`<div data-read-block id="rpc-term-${i}"><dt>${name}</dt><dd>${text}</dd></div>`).join('')}</dl>
+      </section>
+      <section id="rpc-papers" data-point><h2>六篇论文的关注点</h2>
+        <p>eRPC 和 FaSST 关注一次调用要做多少工作。请求多了，Breakwater 管发送量，NEBULA 管到达后的分派和取数。HydraRPC 改变传递方式，NetRPC 改变计算位置。</p>
+        ${papers.map(([id,name,where,how],i)=>`<div class="rpcWork" id="rpc-work-${id.slice(0,2)}" data-read-block>
+          <button data-related="${id}" aria-label="阅读 ${name} 对应讲解">${tag(i)}${icon('arrow')}</button>
+          <div><h3>${where}</h3><p>${how}</p></div></div>`).join('')}
+      </section>
+      <div class="links"><button data-jump="rpc-summary">回到参考图</button><button data-jump="04">开始读 eRPC ${icon('arrow')}</button></div>
+    </article>`;
+  }
+  const toc=()=>`<div class="tocGroup" data-chapter="rpc-summary">${sections.map(([id,title],i)=>
+    `<button class="navRecap" data-jump="${id}">${icon(['map','book','compare'][i])}${title}</button>`).join('')}</div>`;
+  const catalog=()=>`<button data-rpc-summary><span data-chapter="rpc-summary">总结</span>通信路径与六篇论文对照 ${icon('arrow')}</button>`;
+  const link=()=>group?`<button ${inScope()?'data-jump':'data-related'}="rpc-summary">${icon('compare')}专题总结 ${icon('arrow')}</button>`:'';
+  const searchEntry=()=>({id:'rpc-summary',type:'topic',label:'专题总结',title:group+' · 通信路径与六篇论文对照',
+    body:['专题总结','高频术语',...terms.flat(),...papers.flat()].join(' ')});
+  return {group,inScope,page,toc,catalog,link,switchMode,searchEntry};
+})();
+
 // Course-wide navigation only uses the content bundled with this page.
 const studyDesk=(()=>{
   const contrasts=JSON.parse($('contrasts').textContent);
@@ -4650,6 +4838,7 @@ const studyDesk=(()=>{
     const entries=Object.entries(glossary).map(([title,body],i)=>({
       id:'term-'+i,type:'gloss',label:'术语',title,body
     }));
+    if(rpcSummary.group) entries.push(rpcSummary.searchEntry());
     for(const c of chapters){
       const label=chapterName(c);
       if(c.file) entries.push({id:c.id,type:'paper',label:c.group+' · '+c.paperType.label,title:label,
@@ -5396,7 +5585,7 @@ function articleView(c,index){
         <strong class="concept">重点概念</strong><code>代码与数据</code><span class="math">变量与公式</span>
         <button data-gloss="" aria-haspopup="dialog" aria-label="打开术语表"><span class="hoverHint">悬停或</span>点击虚线查词</button>
       </div>`:''}
-      ${rpc?`<button class="rpcIntro" data-related="rpc-k01">${icon('map')}RPC 调用流程 ${icon('arrow')}</button>`:''}
+      ${rpc?`<div class="rpcLinks">${rpcSummary.link()}<button class="rpcIntro" data-related="rpc-k01">${icon('map')}RPC 调用流程 ${icon('arrow')}</button></div>`:''}
     </div>
     ${readingOrder(c).map(printStory).join('')}${c.evidence?findings(c):''}
     ${c.file?`<section class="finish" id="${c.id}-finish" data-point>
