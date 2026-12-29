@@ -3,9 +3,26 @@
 .walkTabs{padding:7px 10px;gap:6px;border-bottom:1px solid var(--line)}
 .walk button{font-size:14px;font-weight:600;padding:7px 12px;color:#536780}
 .walkTabs button:last-child{margin-left:auto;font-size:13px}
-.walk button:not(:disabled,[aria-pressed=true]):hover,.unit:hover rect:first-of-type,.event:hover rect:first-of-type{background:#edf3ff;fill:#edf3ff}
+.walk button:not(:disabled,[aria-pressed=true]):hover,.event:hover rect:first-of-type{background:#edf3ff;fill:#edf3ff}
+.unit:hover>rect{stroke:#173f99;stroke-width:3}
 .walkTabs button[aria-pressed=true]{color:#1749bd;background:#e9f0ff}
-.board{overflow:auto;background:radial-gradient(#dfe7f6 .9px,transparent .95px) 0 0 / 14px 14px,#f8faff}
+.board{overflow:auto;background:#f6f8fc}
+.mapPicker{display:grid;grid-template-columns:repeat(var(--maps),minmax(0,1fr));gap:6px;padding:12px 14px 0}
+.walk .mapPicker button{background:#f3f5f9;color:#435472;min-height:44px;padding:6px 3px;gap:6px;flex-wrap:wrap;line-height:1.25}
+.mapPicker span{font-size:12px;font-variant-numeric:tabular-nums;font-weight:500}
+.walk .mapPicker [aria-pressed=true]{background:#264db7;color:white}
+.walk .mapNote{padding:10px 15px 12px;line-height:1.65;color:#2d4162;font-size:15px}
+.walk:not([data-view=arch]) :is(.mapPicker,.mapNote){display:none}
+.walk .drawing.componentMap{max-width:var(--map-width);margin:auto}
+.walk[data-view=arch] :is(.walkTitle,.legend){background:#f6f8fc}
+.unit:focus-visible>rect{stroke:#102552;stroke-width:4}
+.unit:focus-visible{outline:none}
+@media(max-width:1000px){
+  .walk[data-view=seq] .drawing{max-width:430px;margin:auto}
+  .mapPicker{grid-template-columns:repeat(2,minmax(0,1fr));padding:8px 8px 0;gap:4px}
+  .walk .mapPicker button{font-size:13px;gap:4px}
+  .walk .mapNote{padding:9px 11px}
+}
 .drawing{display:block;width:100%;font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
 .unit,.event{cursor:pointer}
 .legend{padding:6px 14px;gap:14px;color:#5b6e89;font-size:12px;background:#f8faff;flex-wrap:wrap}
@@ -74,7 +91,6 @@ details.map .quickFlow>summary{padding:4px}
 .walk .stepText{padding-top:7px}
 .walk .legend button{color:#214fb4;border:1px solid #c4d4ef;padding:5px 9px;font-size:13px}
 .walk .legend button[aria-pressed=true]{color:white;background:#315ccb}
-.walk.focusOnly .unit:not(.on){opacity:.52}
 .walk:not([data-view=arch]) [data-focus-links],
 .walk[data-view=roles] .legend span,
 .walk[data-view=roles] [data-magnify]{display:none}

@@ -1,10 +1,56 @@
-"""Compile the two linked views of each worked example, keyed by stable note IDs."""
+"""Compile linked component maps, timelines and descriptions for each example."""
 import re
 
 from study import ROOT, fail, read
 
 KINDS = {"cpu", "disk", "file", "hub", "user", "queue", "cache", "clock",
          "matrix", "key", "net", "code", "chart", "model", "sum", "memory"}
+
+
+def component_views(number, graph, steps):
+    blocks = read(ROOT / "guides/diagram-views.txt").strip().split("\n\n")
+    matches = [block for block in blocks if block.startswith(number + " ")]
+    fail(len(matches) == 1, number + " 图解分组缺失或重复")
+    head, *lines = matches[0].splitlines()
+    for group in head.split()[1:]:
+        label, keys = group.split(":")
+        fail(re.fullmatch("[0-3].+", label) and keys, group)
+        for key in keys:
+            fail(key in graph and "category" not in graph[key], number + " 分类重复或未知 " + key)
+            graph[key].update(category=label[1:], color=int(label[0]))
+    fail(all("category" in node for node in graph.values()), number + " 组件缺少分类")
+
+    views, start = [], 0
+    for line in lines:
+        spec, note = line.split(" | ")
+        sequence, grid, title = spec.split()
+        keys = [item.split(":") for item in sequence.split(",")]
+        ids = [int(i) for i, primary in keys]
+        events = steps[start:start + len(ids)]
+        fail([s["id"] for s in events] == ids and note, number + " 分图步骤不符 " + line)
+        rows = grid.split("/")
+        fail(len(rows) <= 2 and 2 <= len(rows[0]) <= 4 and len(set(map(len, rows))) == 1, line)
+        nodes = [k for s in events for p in s["paths"] for k in p.lstrip("!")]
+        fail(sorted(set(nodes)) == sorted(grid.replace("/", "").replace(".", "")), number + " 分图组件不符 " + line)
+        # Adjacent cells stay adjacent when transposed. Only opposite diagonals can cross.
+        pos = {k: (x, y) for y, row in enumerate(rows) for x, k in enumerate(row)}
+        for event, (_, primary) in zip(events, keys):
+            fail(primary and set(primary) <= set("".join(event["paths"]).replace("!", "")),
+                 f"{number} {title} 重点组件未参加本步 {primary}")
+            event["primary"] = primary
+            centers = {}
+            for path in event["paths"]:
+                route = path.lstrip("!")
+                for a, b in zip(route, route[1:]):
+                    x, y = pos[a]
+                    u, v = pos[b]
+                    fail(max(abs(x-u), abs(y-v)) == 1, f"{number} {title} 非相邻连线 {a}{b}")
+                    center = (x+u, y+v)
+                    fail(centers.setdefault(center, {a, b}) == {a, b}, f"{number} {title} 交叉连线 {a}{b}")
+        views.append(dict(start=start, rows=rows, title=title, note=note))
+        start += len(ids)
+    fail(start == len(steps), number + " 分图未覆盖全部步骤")
+    return views
 
 
 def diagrams(number, topics, pages):
@@ -35,10 +81,10 @@ def diagrams(number, topics, pages):
             points = route.removeprefix("!")
             fail(points and set(points) <= graph.keys(), line)
             used.update(points)
-            # Long links use row and column gaps. Browser tests check the rendered paths.
             fail(all(a != b for a, b in zip(points, points[1:])), line)
         steps.append(dict(key=key, id=int(step_id), lane=lane, paths=parts, action=action,
                           detail=detail, page=page, end=end))
     fail(used == graph.keys(), f"{number} 孤立节点 {used ^ graph.keys()}")
     fail({s["key"] for s in steps} == set(topics), number + " 图解与知识点不匹配")
-    return dict(actors=actors.split(), graph=graph, events=steps)
+    views = component_views(number, graph, steps)
+    return dict(actors=actors.split(), graph=graph, events=steps, views=views)

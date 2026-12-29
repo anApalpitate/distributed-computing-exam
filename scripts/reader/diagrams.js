@@ -18,107 +18,73 @@ const drawIcons={
   memory:'M2 7h28v17H2zM7 12h3v7H7zM15 12h3v7h-3zM23 12h3v7h-3zM6 24v3m5-3v3m10-3v3m5-3v3'
 };
 const pigments=['#345cc5','#00786e','#7547b7','#ad570e'];
-function tint(kind){
-  return pigments[['disk cache memory key','code matrix model sum','hub net queue clock'].findIndex(x=>x.split(' ').includes(kind))+1];
-}
 const measure=document.createElement('canvas').getContext('2d');
 function ink(x,y,value,width,size=16,color='#203353',weight=600){
   measure.font=weight+' '+size+'px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
   const font=Math.min(size,size*width/Math.max(1,measure.measureText(value).width));
   return `<text text-anchor="middle" x="${x}" y="${y}" font-size="${font.toFixed(2)}" font-weight="${weight}" fill="${color}">${esc(value)}</text>`;
 }
-function pathMark(d,angle,x,y,color,active,dash){
+function pathMark(d,angle,x,y,color,active,dash,animate=false){
   return `<path d="${d}" stroke="${color}" stroke-width="${active?3:2}" fill="none" stroke-linejoin="round" ${dash?'stroke-dasharray="6 4"':''}/>
   <path transform="translate(${x} ${y}) rotate(${angle})" d="M0 0l-9-5v10Z" fill="${color}"/>
-  ${active&&!matchMedia('(prefers-reduced-motion: reduce)').matches?`<circle r="5" fill="${color}" stroke="white" stroke-width="1.5" opacity="0"><animateMotion path="${d}" dur="1.5s" repeatCount="2"/><animate attributeName="opacity" values="0;1;1;0" dur="1.5s" repeatCount="2"/></circle>`:''}`;
+  ${animate&&active&&!matchMedia('(prefers-reduced-motion: reduce)').matches?`<circle r="5" fill="${color}" stroke="white" stroke-width="1.5" opacity="0"><animateMotion path="${d}" dur="1.5s" repeatCount="2"/><animate attributeName="opacity" values="0;1;1;0" dur="1.5s" repeatCount="2"/></circle>`:''}`;
 }
-function connection(a,b,reverse,lit,control,layout){
-  const [x,y]=a, [u,v]=b, dx=u-x, dy=v-y;
-  const {col,row,columns}=layout, w=layout.width/2+1,h=layout.height/2+1;
-  let points;
-  if(Math.abs(dx)>1.5*col && Math.abs(dy)>1.5*row){
-    // Cross two or more rows AND columns using the gaps next to both endpoints.
-    const sx=Math.sign(dx),sy=Math.sign(dy);
-    const mx=u-sx*col/2,my=y+sy*row/2;
-    points=[[x,y+sy*h],[x,my],[mx,my],[mx,v],[u-sx*w,v]];
-  }else if(!dy && Math.abs(dx)>1.5*col){
-    const sign=y>1.8*row?-1:1,mid=y+sign*(row/2-Math.sign(dx)*6);
-    const inset=Math.sign(dx)*w*.47;
-    points=[[x+inset,y+sign*h],[x+inset,mid],[u-inset,mid],[u-inset,v+sign*h]];
-  }else if(!dx && Math.abs(dy)>1.5*row){
-    const sign=x>(columns-1)*col?-1:1,mid=x+sign*(col/2-Math.sign(dy)*5);
-    const inset=Math.sign(dy)*h*.53;
-    points=[[x+sign*w,y+inset],[mid,y+inset],[mid,v-inset],[u+sign*w,v-inset]];
-  }else if(Math.abs(dx)>1.5*col && dy){
-    const mid=(y+v)/2+(reverse?Math.sign(dx)*4:0);
-    points=[[x,y+Math.sign(dy)*h],[x,mid],[u,mid],[u,v-Math.sign(dy)*h]];
-  }else if(Math.abs(dy)>1.5*row && dx){
-    const mid=(x+u)/2+(reverse?Math.sign(dy)*4:0);
-    points=[[x+Math.sign(dx)*w,y],[mid,y],[mid,v],[u-Math.sign(dx)*w,v]];
-  }else{
-    const side=Math.abs(dx)*h>Math.abs(dy)*w;
-    const px=reverse&&!side?-Math.sign(dy)*9:0,py=reverse&&side?Math.sign(dx)*9:0;
-    const length=Math.max(Math.abs(dx)/w,Math.abs(dy)/h);
-    points=[[x+dx/length+px,y+dy/length+py],[u-dx/length+px,v-dy/length+py]];
-  }
-  const [tx,ty]=points.at(-1), [sx,sy]=points.at(-2);
+// Only draw this event. The compiler checks adjacency and crossings in each map.
+function connection(from,to,reverse,control,layout){
+  const [x,y]=from,[u,v]=to;
+  const dx=Math.sign(u-x),dy=Math.sign(v-y);
+  const {w,h}=layout;
+  const shift=reverse?9:0;
+  // Separate the ports of opposite arrows. Leave the rounded corners clear.
+  const rx=dx*(w/2+(dy?-11:3)),ry=dy*(h/2+3);
+  const sx=x+rx-dy*shift,sy=y+ry+(dy?0:dx*shift);
+  const tx=u-rx-dy*shift,ty=v-ry+(dy?0:dx*shift);
   const angle=Math.atan2(ty-sy,tx-sx)*180/Math.PI;
-  return pathMark('M'+points.map(p=>p.join(' ')).join(' L'),angle,tx,ty,
-    lit?(control?'#b95207':'#225eef'):(control?'#d0aa80':'#acbfd7'),lit,control);
+  const color=control?'#ae510b':'#235ed6';
+  return `<circle cx="${sx}" cy="${sy}" r="3.7" fill="${color}"/>`+
+    pathMark(`M${sx} ${sy}L${tx} ${ty}`,angle,tx,ty,color,true,control);
 }
-function nodeLabels(node,color,w,small){
-  if(!small) return ink(20,-4,node.name,110,17)+ink(20,17,node.value,110,15.5,color,500);
-  const text=node.value,room=w-8;
-  measure.font='500 16px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
-  if(measure.measureText(text).width<=room+4)
-    return ink(0,8,node.name,room,17)+ink(0,29,text,room,16,color,500);
-  // Split a long caption at the most balanced break, avoiding partial words/numbers.
-  const split=[...text].map((_,i)=>i).slice(1).sort((a,b)=>cost(a)-cost(b))[0];
-  function cost(i){
-    const left=text.slice(0,i),right=text.slice(i);
-    const penalty=/[a-z0-9]$/i.test(left)&&/^[a-z0-9]/i.test(right)||/^[、·・，]/.test(right)?80:0;
-    return Math.abs(measure.measureText(left).width-measure.measureText(right).width)+penalty;
+function architecture(d,at,small,focusOnly,view){
+  const transpose=small && view.rows[0].length>view.rows.length;
+  const rows=transpose?[...view.rows[0]].map((_,i)=>view.rows.map(r=>r[i]).join('')):view.rows;
+  const layout=small?{col:166,row:128,w:130,h:90}:{col:188,row:142,w:144,h:96};
+  const {col,row,w,h}=layout;
+  const s=d.events[at],edges=new Map(),focus=new Set();
+  for(const path of s.paths){
+    const route=path.replace('!','');
+    for(const k of route) focus.add(k);
+    for(let j=1;j<route.length;j++) edges.set(route.slice(j-1,j+1),path.startsWith('!'));
   }
-  return ink(0,-2,node.name,room,17)+ink(0,17,text.slice(0,split).trim(),room,16,color,500)
-    +ink(0,35,text.slice(split).trim(),room,16,color,500);
-}
-function architecture(d,at,small,focusOnly){
-  // Transpose the original four-column grid for phones. IDs and paths never change.
-  const bands=Object.keys(d.graph).some(k=>k>='i')?3:2;
-  const layout=small?{col:354/bands,row:112,columns:bands,width:354/bands-24,height:88}:
-    {col:206,row:132,columns:4,width:166,height:74};
-  const {col,row,width:w,height:h}=layout;
-  const pos=k=>{
-    const i=k.charCodeAt(0)-97,x=i%4+.5,y=Math.floor(i/4)+.5;
-    return small?[col*y,row*x]:[col*x,row*y];
-  };
-  const edges=new Map(),focus=new Set();
-  d.events.forEach((s,i)=>s.paths.forEach(path=>{
-    const control=path[0]==='!',route=path.replace('!','');
-    if(at===i) for(const k of route) focus.add(k);
-    for(let j=1;j<route.length;j++){
-      const key=route.slice(j-1,j+1);
-      if(!edges.has(key)||at===i) edges.set(key,{control,lit:at===i});
-    }
+  const pos=new Map();
+  rows.forEach((line,y)=>[...line].forEach((key,x)=>{
+    if(key!=='.'&&(!focusOnly||focus.has(key))) pos.set(key,[col*(x+.5),row*(y+.5)]);
   }));
-  const links=[...edges].filter(([,s])=>!focusOnly||s.lit)
-    .sort((a,b)=>Number(a[1].lit)-Number(b[1].lit)).map(([[a,b],s])=>
-    connection(pos(a),pos(b),edges.has(b+a),s.lit,s.control,layout)).join('');
-  const nodes=Object.entries(d.graph).map(([key,n])=>{
-    const [x,y]=pos(key),color=tint(n.kind),on=focus.has(key);
-    return `<g transform="translate(${x} ${y})" data-node="${key}" class="unit ${on?'on':''}" color="${color}">
+  const xs=[...pos.values()].map(p=>p[0]),ys=[...pos.values()].map(p=>p[1]);
+  const width=Math.max(...xs)-Math.min(...xs)+col,height=Math.max(...ys)-Math.min(...ys)+row;
+  const left=Math.min(...xs)-col/2,top=Math.min(...ys)-row/2;
+  const links=[...edges].map(([[a,b],control])=>
+    connection(pos.get(a),pos.get(b),edges.has(b+a),control,layout)).join('');
+  const nodes=[...pos].map(([key,[x,y]])=>{
+    const n=d.graph[key],color=pigments[n.color],on=focus.has(key);
+    const label=n.category,room=w-10,primary=s.primary.includes(key);
+    return `<g transform="translate(${x} ${y})" data-node="${key}" class="unit${on?' on':''}${primary?' keyNode':''}"
+        role="button" tabindex="0" aria-label="${esc(label+'，'+n.name+'，'+n.value+(primary?'，本步重点':on?'，参与本步':'')+'。切换相关步骤')}">
       <title>${esc(n.name)} · ${esc(n.role)}</title>
-      ${on?`<rect x="${-w/2-4}" y="${-h/2-4}" width="${w+8}" height="${h+8}" rx="15" fill="currentColor" opacity=".16"/>`:''}
-      <rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="11" stroke="${on?color:'#c9d7e9'}" stroke-width="${on?2.5:1.3}" fill="${on?'#f0f6ff':'white'}"/>
-      <g transform="translate(${small?-9:-73} ${small?-38:-16}) scale(${small ? .56 : 1})">
-        <rect x="-4" y="-4" width="40" height="40" rx="9" fill="currentColor" opacity=".09"/>
-        <path d="${drawIcons[n.kind]}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="11" stroke="${on?'#285bd3':'#ccd7e5'}"
+        stroke-width="${on?2.4:1.3}" fill="${primary?'#254db3':on?'#f1f6ff':'white'}"/>
+      <g transform="translate(0 ${small?-26:-29})" color="${color}">
+        <rect x="-51" y="-12" width="102" height="24" rx="7" fill="${primary?'white':'currentColor'}" opacity="${primary?1:.09}"/>
+        <path transform="translate(-43 -9) scale(.56)" d="${drawIcons[n.kind]}" stroke="currentColor"
+          stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        ${ink(10,5,label,72,15,color)}
       </g>
-      ${nodeLabels(n,color,w,small)}
+      ${ink(0,9,n.name,room,small?18:19,primary?'white':on?'#133e9c':'#354863',650)}
+      ${ink(0,small?32:34,n.value,room,16,primary?'#eff5ff':on?'#234575':'#546780',500)}
     </g>`;
   }).join('');
-  const height=small?row*4:row*bands+(bands===2?24:0);
-  return `<svg class="drawing" viewBox="0 0 ${col*layout.columns} ${height}" role="img" aria-label="组件关系图，${esc(d.events[at].action)}">${links}${nodes}</svg>`;
+  const paths=s.paths.map(p=>[...p.replace('!','')].map(k=>d.graph[k].name).join(' → '));
+  return `<svg class="drawing componentMap" style="--map-width:${width}px" viewBox="${left} ${top} ${width} ${height}"
+    role="group" aria-label="${esc(view.title+'，'+s.action+'。'+paths.join('，'))}">${links}${nodes}</svg>`;
 }
 function sequence(d,at,small){
   const width=small?360:824,pitch=small?60:55,height=10+pitch*d.events.length;
@@ -143,7 +109,7 @@ function sequence(d,at,small){
       <rect y="${y}" width="${width}" height="${pitch-2}" rx="8" fill="${on?'#e9f1ff':'transparent'}"/>
       <circle cx="16" cy="${cy+7}" r="12" fill="${on?color:'#dce6f2'}"/>
       ${ink(16,cy+12,String(i+1),21,14,on?'white':color)}
-      ${pathMark(path,angle,to,py,color,on,control)}
+      ${pathMark(path,angle,to,py,color,on,control,true)}
       <circle cx="${from}" cy="${same?py-16:py}" r="4.5" fill="${color}"/>
       <rect x="${cx-labelWidth/2}" y="${cy-12}" width="${labelWidth}" height="23" rx="6" fill="${on?'#e9f1ff':'#f8faff'}"/>
       ${ink(cx,cy+5,s.action,labelWidth-6,small?17:16,color)}
@@ -153,18 +119,26 @@ function sequence(d,at,small){
     <svg class="drawing timeline" viewBox="0 0 ${width} ${height}" role="img" aria-label="执行流程图，从上往下阅读">${lines}${steps}</svg>`;
 }
 function componentList(d,at){
-  return Object.entries(d.graph).map(([key,n])=>{
+  const categories=[...new Set(Object.values(d.graph).map(n=>n.category))];
+  return Object.entries(d.graph).sort(([,a],[,b])=>categories.indexOf(a.category)-categories.indexOf(b.category)).map(([key,n])=>{
     const related=d.events.flatMap((s,i)=>s.paths.some(path=>path.includes(key))?[i]:[]);
     const buttons=related.map(i=>`<button data-show-step="${i}" aria-current="${i===at?'step':'false'}" aria-label="${esc(n.name)}，第 ${i+1} 步 ${esc(d.events[i].action)}" title="${esc(d.events[i].action)}">${i+1}</button>`).join('');
     return `<div class="componentRow${related.includes(at)?' on':''}" data-component="${key}">
-      <div><strong style="color:${tint(n.kind)}">${esc(n.name)}</strong> ${esc(n.value)}</div>
+      <div><strong style="color:${pigments[n.color]}">${esc(n.category)} · ${esc(n.name)}</strong> ${esc(n.value)}</div>
       <div>${esc(n.role)}</div><div class="relatedSteps">图中步骤 ${buttons}</div></div>`;
   }).join('');
 }
 
-const narrowDiagram=matchMedia('(max-width:680px)');
+// Allow for the sidebar and article padding before squeezing a four-column map.
+const narrowDiagram=matchMedia('(max-width:1000px)');
 function walkthrough(c,at=0,view='arch',large=false){
   const experiment=['14','21'].includes(c.id);
+  const {views,events}=c.diagrams;
+  const maps=views.map(({title,start},i)=>{
+    const end=views[i+1]?.start??events.length;
+    const label=start+1===end?start+1:`${start+1}–${end}`;
+    return `<button data-map="${start}" aria-label="${esc(title)}，第 ${label} 步">${esc(title)}<span>${label}</span></button>`;
+  }).join('');
   const buttons=c.diagrams.events.map((s,i)=>`<button data-pick-step="${i}" title="${esc(s.action)}" aria-label="第 ${i+1} 步 ${esc(s.action)}">${i+1}</button>`).join('');
   return `<div class="walk" data-id="${c.id}" data-view="${view}" data-at="${at}">
     <div class="walkTabs">
@@ -173,6 +147,8 @@ function walkthrough(c,at=0,view='arch',large=false){
       <button data-view-name="roles">组件说明</button>
       ${large?'<button data-magnify>原尺寸</button>':`<button data-expand>${icon('zoom')}放大</button>`}
     </div>
+    <div class="mapPicker" role="group" aria-label="按图跳转" style="--maps:${views.length}">${maps}</div>
+    <div class="mapNote"></div>
     <div class="walkTitle" aria-live="polite"></div>
     <div class="board" tabindex="0"></div>
     <div class="legend"><span>${experiment?'测试 / 观测':'数据 / 处理'}</span><span>${experiment?'条件 / 对照':'控制 / 反馈'}</span><button data-focus-links aria-pressed="false">只看本步</button><small></small></div>
@@ -188,7 +164,10 @@ function paintWalk(box){
   box.dataset.stepId=s.id;
   const small=narrowDiagram.matches && !box.classList.contains('magnified');
   const board=box.querySelector('.board');
-  board.innerHTML=roles?componentList(d,at):isArch?architecture(d,at,small,focusOnly):sequence(d,at,small);
+  const view=d.views.findLast(v=>v.start<=at);
+  box.querySelector('.mapNote').textContent=view.note;
+  for(const btn of all('[data-map]',box)) btn.setAttribute('aria-pressed',+btn.dataset.map===view.start);
+  board.innerHTML=roles?componentList(d,at):isArch?architecture(d,at,small,focusOnly,view):sequence(d,at,small);
   if(roles){
     const row=board.querySelector('.on');
     board.scrollTop+=row.getBoundingClientRect().top-board.getBoundingClientRect().top;
@@ -222,7 +201,9 @@ function paintWalk(box){
   box.querySelector('small').textContent=roles?'点编号在图中定位组件':isArch?'点组件切换相关步骤':'点箭头选步骤';
   const topic=c.topics.find(t=>t.id===s.key);
   const [sender,receiver]=[...s.lane].map(i=>d.actors[+i-1]);
-  const direction=sender===receiver?sender+' · 内部处理':sender+' → '+receiver;
+  const lane=sender===receiver?sender+' · 内部处理':sender+' → '+receiver;
+  const keyNames=[...s.primary].map(k=>d.graph[k].name).join('、');
+  const direction=isArch?'重点 · '+keyNames:lane;
   box.querySelector('.walkTitle').innerHTML=`<strong>${at+1} / ${d.events.length}　${esc(s.action)}</strong><span class="laneHint">${esc(direction)}</span>`;
   const {title}=topic.story;
   const {page,end}=s;
@@ -247,6 +228,8 @@ function handleWalk(e){
   const hit=e.target.closest('button,[data-node],[data-event]');
   if(!hit) return;
   const el=hit.dataset, c=chapters.find(ch=>ch.id===box.dataset.id), at=+box.dataset.at;
+  const anchor=el.delta||el.pickStep!==undefined||'focusLinks' in el;
+  const before=anchor?hit.getBoundingClientRect().top:0;
   if('expand' in el){
     dialog('walkPanel',c.name+' · 案例图解',walkthrough(c,at,box.dataset.view,true));
     const expanded=panel.querySelector('.walk');
@@ -261,6 +244,9 @@ function handleWalk(e){
   }
   if('focusLinks' in el){
     box.classList.toggle('focusOnly');
+  }else if(el.map!==undefined){
+    if(hit.getAttribute('aria-pressed')==='true') return;
+    box.dataset.at=el.map;
   }else if(el.showStep!==undefined){
     box.dataset.at=el.showStep;
     box.dataset.view='arch';
@@ -276,6 +262,14 @@ function handleWalk(e){
     box.dataset.at=ids.find(i=>i>at)??ids[0];
   }else return;
   paintWalk(box);
+  // Keep the tapped control under the finger when the next map changes height.
+  if(anchor && box.dataset.view==='arch'){
+    const scroller=panel.contains(box)?$('options'):reader;
+    scroller.scrollTop+=hit.getBoundingClientRect().top-before;
+  }
+  if(el.node && e.type==='keydown'){
+    box.querySelector(`[data-node="${el.node}"]`)?.focus({preventScroll:true});
+  }
   if(!panel.contains(box) && (el.viewName || el.node || el.event!==undefined || el.showStep!==undefined)){
     const area=box.getBoundingClientRect();
     if(area.bottom>reader.getBoundingClientRect().bottom) box.scrollIntoView({block:'start'});
@@ -288,5 +282,12 @@ function handleWalk(e){
     paintWalk(other);
   }
 }
-for(const root of [paper,panel]) root.addEventListener('click',handleWalk);
+for(const root of [paper,panel]){
+  root.addEventListener('click',handleWalk);
+  root.addEventListener('keydown',e=>{
+    if(!e.target.closest('.walk [data-node]')||!['Enter',' '].includes(e.key)) return;
+    e.preventDefault();
+    handleWalk(e);
+  });
+}
 narrowDiagram.addEventListener('change',()=>all('.walk').forEach(paintWalk));

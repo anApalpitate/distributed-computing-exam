@@ -89,7 +89,7 @@ async function readingLayout(p){
       if(el.clientWidth) check(el.scrollWidth<=el.clientWidth+1,el.className+' overflow');
     }
     const labels=all('.drawing .unit text').map(n=>parseFloat(n.getAttribute('font-size'))*n.getScreenCTM().a);
-    check(labels.length>350&&Math.min(...labels)>=12,'architecture label too small');
+    check(labels.length===3*all('.drawing .unit').length&&labels.length>0&&Math.min(...labels)>=12,'architecture label too small');
     const body=document.querySelector('.prose');
     check(parseFloat(getComputedStyle(body).fontSize)>=17,'body type too small');
     const art=all('.preview .phoneArt');
@@ -225,25 +225,57 @@ async function illustrations(p,mobile){
       const root=document.querySelector('#reader .walk[data-id="'+c.id+'"]');
       const find=s=>root.querySelector(s);
       const list=s=>Array.from(root.querySelectorAll(s));
-      const {graph,events}=c.diagrams;
-      check(list('.unit').length===Object.keys(graph).length,c.id+' components');
-      for(const n of list('.unit')){
-        const r=n.querySelector('rect[stroke]').getBoundingClientRect();
-        for(const row of n.querySelectorAll('text')){
-          const t=row.getBoundingClientRect();
-          check(t.left>=r.left-1 && t.right<=r.right+1 && t.bottom<=r.bottom+1,c.id+' label '+row.textContent);
-        }
-      }
-      const rects=list('.unit rect[stroke]').map(n=>n.getBoundingClientRect());
-      for(const route of list('svg.drawing>path[stroke]')){
-        const length=route.getTotalLength(),ctm=route.getScreenCTM();
-        for(let i=0;i<length;i+=4){
-          const pt=route.getPointAtLength(i).matrixTransform(ctm);
-          check(!rects.some(r=>pt.x>r.left+2 && pt.x<r.right-2 && pt.y>r.top+2 && pt.y<r.bottom-2),c.id+' connector');
-        }
+      const {graph,events,views}=c.diagrams,seen=new Set();
+      check(list('[data-map]').length===views.length,c.id+' maps');
+      for(const v of views){
+        find('[data-map="'+v.start+'"]').click();
+        check(+root.dataset.at===v.start&&find('.mapNote').textContent===v.note,c.id+' map '+v.title);
       }
       for(const [i,evt] of events.entries()){
         find('[data-pick-step="'+i+'"]').click();
+        const view=views.findLast(v=>v.start<=i);
+        const keys=view.rows.join('').replaceAll('.','').split('').sort();
+        const nodes=list('.unit'),id=c.id+' step '+i;
+        check(+find('[data-map][aria-pressed=true]').dataset.map===view.start,id+' active map');
+        check(nodes.map(n=>n.dataset.node).sort().join()===keys.join(),id+' map members');
+        check(list('.keyNode.on').map(n=>n.dataset.node).sort().join()===[...evt.primary].sort().join(),id+' primary');
+        check([...evt.primary].every(k=>find('.walkTitle').textContent.includes(graph[k].name)),id+' focus label');
+        const rects=nodes.map(node=>{
+          const key=node.dataset.node,n=graph[key];
+          seen.add(key);
+          const r=node.querySelector('rect[stroke]').getBoundingClientRect();
+          check(node.querySelector('text').textContent===n.category,id+' category '+key);
+          for(const row of node.querySelectorAll('text')){
+            const t=row.getBoundingClientRect();
+            check(t.left>=r.left-1 && t.right<=r.right+1 && t.top>=r.top-1 && t.bottom<=r.bottom+1,id+' label '+row.textContent);
+            check(parseFloat(row.getAttribute('font-size'))*row.getScreenCTM().a>=12,id+' small label '+row.textContent);
+          }
+          return r;
+        });
+        const edges=new Set();
+        for(const path of evt.paths){
+          const way=path.replace('!','');
+          for(let j=1;j<way.length;j++) edges.add(way.slice(j-1,j+1));
+        }
+        const paths=list('.componentMap>path[stroke]');
+        check(paths.length===edges.size,id+' arrow count');
+        const segments=[];
+        const side=(a,b,p)=>Math.sign((b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x));
+        for(const [j,route] of paths.entries()){
+          const length=route.getTotalLength(),ctm=route.getScreenCTM();
+          const at=d=>route.getPointAtLength(d).matrixTransform(ctm);
+          const near=({x,y})=>rects.map((r,i)=>[Math.hypot(Math.max(0,r.left-x,x-r.right),Math.max(0,r.top-y,y-r.bottom)),nodes[i].dataset.node]).sort((a,b)=>a[0]-b[0])[0][1];
+          const a=at(0),b=at(length);
+          check(near(a)+near(b)===[...edges][j],id+' arrow direction '+j);
+          for(const [u,v] of segments){
+            check(!(side(a,b,u)*side(a,b,v)<0 && side(u,v,a)*side(u,v,b)<0),id+' crossing');
+          }
+          segments.push([a,b]);
+          for(let k=0;k<=length;k+=4){
+            const pt=at(k);
+            check(!rects.some(r=>pt.x>r.left+2 && pt.x<r.right-2 && pt.y>r.top+2 && pt.y<r.bottom-2),id+' connector');
+          }
+        }
         check(Number(root.dataset.stepId)===evt.id&&find('.walkTitle').textContent.includes(evt.action),c.id+' action '+i);
         for(const node of list('.unit')){
           check(node.classList.contains('on')===evt.paths.some(v=>v.includes(node.dataset.node)),c.id+' highlight '+i);
@@ -254,8 +286,9 @@ async function illustrations(p,mobile){
         check((find('.walkPages a')?.getAttribute('href')??null)===(location.protocol==='file:'?c.pdf+'#page='+evt.page:null),c.id+' PDF '+i);
         cases++;
       }
+      check([...seen].sort().join()===Object.keys(graph).sort().join(),c.id+' all components');
       find('[data-focus-links]').click();
-      check(!find('.drawing>path[stroke-width="2"]'),c.id+' inactive connector');
+      check(!find('.unit:not(.on)')&&find('.unit.on'),c.id+' only active components');
       find('[data-focus-links]').click();
       find('[data-view-name="seq"]').click();
       check(list('.event').length===events.length && find('.event.on').dataset.event==events.length-1,c.id+' lanes');
