@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 324" width="760" height="324" font-family="Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" text-anchor="middle" font-size="16" fill="#233455">
-  <title>提交等待 · 最早可能时间何时越过 108？</title>
+  <title>提交等待 · 时间下界与提交时间戳</title>
   <rect width="760" height="324" rx="12" fill="white"/>
-  <text x="380" y="34" font-size="20" font-weight="bold">提交等待 · 最早可能时间何时越过 108？</text>
+  <text x="380" y="34" font-size="20" font-weight="bold">提交等待 · 时间下界与提交时间戳</text>
   <path d="M190 70H740 M190 63V77 M390 63V77 M590 63V77 M690 63V77" stroke="#8b99b4" stroke-width="2"/>
   <text x="190" y="91" fill="#394f73" font-weight="600">100</text>
   <text x="390" y="91" fill="#394f73" font-weight="600">104</text>

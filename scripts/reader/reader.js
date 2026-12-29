@@ -38,6 +38,7 @@ function retiredPeer(id){
 const local=location.protocol==='file:';
 const routes = new Map([
   ...keys.map(id=>[id,{ids:[id]}]),
+  ...chapters.filter(c=>c.diagrams).map(c=>[c.id+'-flow',{ids:[c.id],point:c.id+'-flow'}]),
   ...chapters.filter(c=>c.evidence).map(c=>[c.id+'-evidence',{ids:[c.id],point:c.id+'-evidence'}]),
   ['practice',{ids:keys,drill:true,shelf:true}],['rpc',{ids:['rpc'],drill:true,source:'rpc'}],
   ['favorites',{ids:keys,drill:true,collection:'saved'}],
@@ -342,7 +343,7 @@ function position(){
   }
   point.folds=all('details[id]',article).filter(d=>d.open!==d.hasAttribute('data-initial-open')).map(d=>[d.id,d.open]);
   const walk=article.querySelector('.walk');
-  if(walk) point.diagram=[walk.dataset.view,Number(walk.dataset.at)];
+  if(walk) point.diagram=[walk.dataset.view,Number(walk.dataset.stepId)];
   return point;
 }
 function scrollToPoint(top){
@@ -371,8 +372,9 @@ function restore(point){
     }
     const walk=el.closest('article').querySelector('.walk');
     if(walk&&point.diagram){
-      const [view,i]=point.diagram;
-      if(['arch','seq'].includes(view)&&Number.isInteger(i)&&walk.querySelector('[data-pick-step="'+i+'"]')){
+      const [view,stepId]=point.diagram;
+      const i=chapters.find(c=>c.id===walk.dataset.id).diagrams.events.findIndex(s=>s.id===stepId);
+      if(['arch','seq','roles'].includes(view)&&i>=0){
         walk.dataset.at=i;walk.dataset.view=view;paintWalk(walk);
       }
     }

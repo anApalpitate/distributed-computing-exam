@@ -243,20 +243,37 @@ async function illustrations(p,mobile){
       }
       for(const [i,evt] of events.entries()){
         find('[data-pick-step="'+i+'"]').click();
+        check(Number(root.dataset.stepId)===evt.id&&find('.walkTitle').textContent.includes(evt.action),c.id+' action '+i);
         for(const node of list('.unit')){
           check(node.classList.contains('on')===evt.paths.some(v=>v.includes(node.dataset.node)),c.id+' highlight '+i);
         }
         check(find('.stepText p').textContent===evt.detail && find('[data-to-text]').dataset.toText===evt.key,c.id+' detail '+i);
         cases++;
       }
+      find('[data-focus-links]').click();
+      check(!find('.drawing>path[stroke-width="2"]'),c.id+' inactive connector');
+      find('[data-focus-links]').click();
       find('[data-view-name="seq"]').click();
       check(list('.event').length===events.length && find('.event.on').dataset.event==events.length-1,c.id+' lanes');
       for(const [i,evt] of events.entries()){
         find('[data-event="'+i+'"]').dispatchEvent(new MouseEvent('click',{bubbles:true}));
         check(find('.event.on').dataset.event==i && find('.stepText p').textContent===evt.detail,c.id+' step '+i);
+        const row=find('.event.on > rect').getBoundingClientRect();
+        check(row.top>=find('.laneNames').getBoundingClientRect().bottom-1 &&
+              row.bottom<=find('.board').getBoundingClientRect().bottom+1,c.id+' hidden step '+i);
       }
       check(find('[data-delta="1"]').disabled,c.id+' last');
-      find('[data-view-name="arch"]').click();
+      find('[data-view-name="roles"]').click();
+      for(const [key,n] of Object.entries(graph)){
+        const row=find('[data-component="'+key+'"]');
+        const ids=events.flatMap((evt,i)=>evt.paths.some(path=>path.includes(key))?[i]:[]);
+        check(row?.textContent.includes(n.role)&&row.classList.contains('on')===ids.includes(events.length-1),
+          c.id+' role '+key);
+        check([...row.querySelectorAll('[data-show-step]')].map(x=>x.dataset.showStep).join()===ids.join(),
+          c.id+' related steps '+key);
+      }
+      find('.componentRow.on [data-show-step="'+(events.length-1)+'"]').click();
+      check(root.dataset.view==='arch'&&find('.unit.on'),c.id+' component jump');
       check(find('[data-pick-step][aria-pressed=true]').dataset.pickStep==events.length-1,c.id+' sync');
       find('[data-pick-step="0"]').click();
       check(root.scrollWidth<=root.clientWidth+1,c.id+' overflow');
