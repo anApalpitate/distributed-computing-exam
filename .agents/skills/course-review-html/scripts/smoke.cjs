@@ -85,6 +85,28 @@ async function exercise(browser, phone) {
       await use('[data-graph=seq]');
       assert.equal(await page.locator('.step-tabs [aria-pressed=true]').getAttribute('data-step'),String(i));
       assert.equal(await page.locator('.event p').textContent(),u.trace[i].detail);
+      if(u.roles){
+        await use('#board .roles summary');
+        const roles=page.locator('#board .roles');
+        const entries=await roles.locator(':scope > div').evaluateAll(rows=>rows.map(r=>({
+          name:r.querySelector('b').textContent, text:r.textContent,
+          steps:[...r.querySelectorAll('button')].map(b=>Number(b.dataset.step))
+        })));
+        assert.equal(entries.length,Object.keys(u.roles).length);
+        for(const [name,description] of Object.entries(u.roles)){
+          const entry=entries.find(row=>row.name===name);
+          assert.ok(entry?.text.includes(description),name+' role missing');
+          assert.deepEqual(entry.steps,u.trace.flatMap((e,j)=>e.from===name||e.to===name?[j]:[]));
+        }
+        await use('.role-steps [data-step="0"]');
+        assert.equal(await page.locator('.event p').textContent(),u.trace[0].detail);
+        await use(`.step-tabs [data-step="${i}"]`);
+      }
+      if(u.trace[i].id){
+        await page.reload();
+        assert.equal(await page.getAttribute('[data-graph=seq]','aria-pressed'),'true');
+        assert.equal(await page.locator('.event p').textContent(),u.trace[i].detail);
+      }
       await use('#board [data-read]');
       await layout();
     }

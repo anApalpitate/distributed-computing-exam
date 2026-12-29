@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | 混合来源、课程归属、题号变更 | [audit_bank.py](../scripts/audit_bank.py) | 发现数据块与字段差异，不能判定语义相同或答案正确 |
 | Exam 论文改稿 | [audit_narratives.py](../scripts/audit_narratives.py)、[check_reading.cjs](../scripts/check_reading.cjs) | 结构、默认可见内容、插图与自核，原文论证另查原件 |
+| Exam 组件图与流程图 | [audit_diagrams.py](../scripts/audit_diagrams.py) | 逐篇检查结构、步骤归属与旧记录。按[图解指南](diagrams.md)对照原文核验职责和箭头 |
 | Exam 单题版导航 | [check_navigation.cjs](../scripts/check_navigation.cjs) | 全量题目入口映射，按题源和作答方式抽样实点 |
 | 通用模板 | [build.py](../scripts/build.py)、[smoke.cjs](../scripts/smoke.cjs) | 参考[构建说明](build.md)，不能拿它检查 Exam |
 | 手机布局和改版前后对照 | [audit_layout.cjs](../scripts/audit_layout.cjs) | 输出分尺寸截图与 metrics.json，仍要看图和实点 |
@@ -30,11 +31,14 @@ $env:NODE_PATH = (Resolve-Path ./tmp/reader-qa/node_modules).Path
 & $py "$skill/scripts/audit_bank.py" ./incoming.html --inventory
 & $py "$skill/scripts/audit_bank.py" ./index.html --before ./tmp/previous.html
 & $py "$skill/scripts/audit_bank.py" ./index.html --before ./tmp/previous.html --strict
-& $py "$skill/scripts/audit_narratives.py" ./index.html --lessons --before ./tmp/previous.html
+& $py "$skill/scripts/audit_narratives.py" ./index.html --lessons --phrases --before ./tmp/previous.html
+& $py "$skill/scripts/audit_diagrams.py" ./index.html --before ./tmp/previous.html --outline
 ```
 
 - 题库脚本读取通用源 JSON、course 和 Exam library 数据。`--inventory` 只列候选结构，不运行网页。`--expect N` 核对总量。`--strict` 遇重复题干候选、旧题消失或已比较的字段变化返回 1。检查范围包括归属、题型、来源、题干、选项和顺序、答案、等价组、引用。新增 ID 单列，不自动判错。输入异常返回 2。精简题库先普通比较，人工核对删除和改写清单。评语、解题过程和图表另查。
 - 讲稿脚本适用于带 chapters 的 Exam 数据。`--outline` 列出节号、页码与标题。`--lessons` 加验概览、分节层级与实验或架构依据。可拿旧版无讲稿的页面检查知识点换篇、题目换节和遗漏。发现不符返回 1，输入异常返回 2。
+- `--phrases` 标记学习标题中的疑问词、句末标点和笔记与讲稿标题不一致的情况。仅用于筛查，保留题干、复述提示和正文中的自然提问。另查标题能否区分相邻小节，删去套话后是否漏掉必要的条件或定义。
+- 图解脚本适配 Exam 的四列流程图和 a 至 l 组件槽位。检查职责说明、路径、未使用组件和未关联动作的知识点。`--before` 按篇核对步骤 ID 和知识点，旧版无 ID 时按从 0 开始的原下标比对。脚本无法发现原本就漏画的组件、方向画反的有效路径或同一知识点内调换了含义的步骤。结合本课 `node ./scripts/test_reader.cjs ./tmp/previous.html` 实测视图切换、组件定位、连线标签和旧进度。无旧版时省去末尾文件参数。
 - 查来源或答案时按 ID 和原件核实。不要把每个年份、倍率、相同句式都判为重复。课堂作答标准与论文论断分别列出处。
 
 ## 导航和版式
@@ -48,6 +52,7 @@ node "$skill/scripts/check_exam.cjs" ./index.html full 12 mock,basic,applied,cla
 
 - **阅读**　检查全课可见段落、表格、正文与证据、唯一锚点。带篇首插图的版本检查图形是否有内容、长标题和标签是否压到图形。RPC 检查请求与应答的分步展开和自核。
 - **导航**　仅适用于有 #practice、单题卡和 data-theory 的 Exam 版。按课程数据核对每题在目录中的唯一入口、讲解目标、正文节号和核对前遮答。按来源和是否客观题各取一例，实际点击或触摸。单选在选错后和核对后各走一次，核对落点未被返回栏遮住、返回原题时的选择、出处、解析与滚动位置。测量点击发生时的题卡坐标，固定按钮自身位置不足以证明正文没有跳动。另跑项目的 test_ux.cjs 测来源筛选、只剩一道题、笔记和搜索、答卷返回。
+- **作答标记**　目录应区分已选、答错和答对。改选后收起解析，保留上次核对结果，重新核对后再更新。刷新并打开题号面板，确认与目录一致。仅测试未实现作答标记的旧版时，在导航命令末尾加 `--legacy` 跳过这组断言。
 - **布局**　每个尺寸和入口用新会话。入口名按实际页面调整，通用模板用 home、单元 ID、知识点或题目 ID。脚本对这两类阅读器检查片段是否被消费，部分 Exam 入口还查目标控件。溢出、脚本错误、未处理的片段或意外网络请求会返回非零。自定义阅读器的路由语义需另验。改版前后用不同输出目录，比较首段、首题、首选项、查看讲解与返回控件的位置。数值是页面纵坐标，可能在屏外，缺失或隐藏为 null。控件数只能辅助判断。
 - **组卷**　现有 Exam 支持 full 和 quick。核对来源组合、卷长、同组去重、课堂轮换、简答位置和相邻卷重合。课堂单选不足完整卷长时不要单独指定 class。先确认本课来源与卷长约定适用。测试只用合成草稿，不向真实系统交卷。
 

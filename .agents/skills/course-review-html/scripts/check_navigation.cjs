@@ -3,9 +3,12 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require(require.resolve('playwright-core', {paths:[process.cwd(),__dirname]}));
-const [file, sizes='1366x768,390x844,320x568,568x320'] = process.argv.slice(2);
-if(!file || !/^\d{3,4}x\d{3,4}(,\d{3,4}x\d{3,4})*$/.test(sizes))
-  throw Error('node check_navigation.cjs FILE [1366x768,390x844,320x568,568x320]');
+const args = process.argv.slice(2);
+const legacy = args.at(-1)==='--legacy';
+if(legacy) args.pop();
+const [file, sizes='1366x768,390x844,320x568,568x320'] = args;
+if(!file || args.length>2 || !/^\d{3,4}x\d{3,4}(,\d{3,4}x\d{3,4})*$/.test(sizes))
+  throw Error('node check_navigation.cjs FILE [1366x768,390x844,320x568,568x320] [--legacy]');
 const url = pathToFileURL(path.resolve(file)).href;
 
 async function run(browser,size){
@@ -24,7 +27,7 @@ async function run(browser,size){
       const {chapters}=JSON.parse(document.getElementById('library').textContent);
       const rows=chapters.flatMap(c=>c.topics.flatMap(t=>t.questions.map(q=>({
         id:q.id,topic:t.id,source:q.source,number:c.order?c.order.indexOf(t.id)+1:null,
-        choice:!!q.choices,wrong:q.choices&&Object.keys(q.choices).find(k=>k!==q.correct)
+        choice:!!q.choices,correct:q.correct,wrong:q.choices&&Object.keys(q.choices).find(k=>k!==q.correct)
       }))));
       const all=sel=>Array.from(document.querySelectorAll(sel));
       const links=new Map(all('#toc .qLink').map(b=>[b.dataset.jump,b]));
@@ -51,16 +54,26 @@ async function run(browser,size){
       return {total:rows.length,bad,samples:[...samples.values()]};
     });
     assert.equal(inventory.bad.length,0,size+' '+JSON.stringify(inventory.bad.slice(0,10)));
+    const marker=async(id,result)=>{
+      if(legacy) return;
+      const item=p.locator('#toc .qLink[data-jump="'+id+'"]');
+      assert.equal(await item.getAttribute('data-result'),result,id+' directory status');
+      assert.equal(await item.locator('.dot svg').count(),1,id+' missing status icon');
+    };
     // Actual pointer/touch round trips on one item per source and grading method.
     let trips=0;
     for(const row of inventory.samples){
       await p.goto(url+'#'+row.id);
       assert.equal(await p.getAttribute('.question','id'),row.id);
       const link=p.locator('.pageTurn [data-theory]');
-      if(row.choice) await tap('[data-pick][value="'+row.wrong+'"]');
+      if(row.choice){
+        await tap('[data-pick][value="'+row.wrong+'"]');
+        await marker(row.id,'picked');
+      }
       for(const graded of row.choice?[false,true]:[false]){
         if(graded){
           await tap('[data-check]');
+          await marker(row.id,'wrong');
           assert.ok(await p.isVisible('.wrongChoice'));
           if(await p.locator('[data-show=ref]').count()) await tap('[data-show=ref]');
           assert.equal(await p.locator('.question a[href="#'+row.topic+'"]').filter({hasText:'回看原理'}).count(),0);
@@ -87,6 +100,7 @@ async function run(browser,size){
         await tap('#theoryReturn');
         assert.equal(await p.getAttribute('.question','id'),row.id);
         if(row.choice){
+          await marker(row.id,graded?'wrong':'picked');
           assert.equal(await p.inputValue('.question [data-pick]:checked'),row.wrong);
           assert.equal(await p.isVisible('.question .result.analysis'),graded);
           if(graded&&await p.locator('[data-show=ref]').count()) assert.ok(await p.isVisible('.result.ref'));
@@ -95,6 +109,23 @@ async function run(browser,size){
           Number(document.documentElement.dataset.departure));
         assert.ok(Math.abs(dy)<=4,size+' '+row.id+' position lost: '+dy);
         trips++;
+      }
+    }
+    const sample=inventory.samples.find(row=>row.choice);
+    if(sample && !legacy){
+      await p.goto(url+'#'+sample.id);
+      await tap('[data-pick][value="'+sample.correct+'"]');
+      // Changing a pick hides the solution but keeps the last verified result.
+      await marker(sample.id,'wrong');
+      assert.equal(await p.isVisible('.question .result.analysis'),false);
+      await tap('[data-check]');
+      await marker(sample.id,'right');
+      await p.reload();
+      await marker(sample.id,'right');
+      if(inventory.total>1){
+        await tap('[data-cards]');
+        assert.equal(await p.getAttribute('.cardGrid [data-go="'+sample.id+'"]','data-result'),'right');
+        await tap('#close');
       }
     }
     // Removing earlier sections from the directory must not renumber the remaining ones.

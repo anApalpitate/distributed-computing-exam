@@ -138,6 +138,10 @@ math {min-width:max-content}
 .step-tabs {display:flex; align-items:center; overflow:auto; gap:7px; position:relative; padding:4px 0 9px}
 .step-tabs button {padding:4px; border-radius:50%; min-width:32px; min-height:32px; font-size:13px; flex:none}
 .step-tabs button[aria-pressed=true] {background:var(--green); color:white}
+.roles>div {padding:10px 0; overflow-wrap:anywhere}
+.role-steps {display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:6px; font-size:14px}
+.role-steps button {min-width:38px; min-height:38px; padding:5px}
+.role-steps button[aria-pressed=true] {background:var(--green); color:white}
 .event {font-size:.95em; padding:15px 18px; border-radius:9px; background:#f1f8f6; flex-wrap:wrap; gap:5px 16px}
 .event b {color:var(--green)}
 .event span {font-size:13px; color:var(--muted)}

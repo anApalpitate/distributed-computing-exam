@@ -237,7 +237,7 @@ def validate(course, root, output):
     for i, u in enumerate(units):
         if isinstance(u, str):
             units[i] = u = load(local(root, u, "units"))
-        fields(u, "id title group case summary topics trace", f"单元 {i+1}")
+        fields(u, "id title group case summary topics trace roles", f"单元 {i+1}")
         uid = identify(u, seen, "单元")
         for attr in ("title", "group", "case", "summary"):
             if attr in u or attr == "title":
@@ -261,12 +261,24 @@ def validate(course, root, output):
             for q in array(t.get("questions", []), tid + ".questions", True):
                 validate_question(q, seen, root, course["sources"], tid)
                 bank.append({"unit": uid, "topic": tid, "type": q["type"], "origin": q["origin"]})
-        for event in array(u.get("trace", []), uid + ".trace", True):
-            fields(event, "topic from to action detail feedback", uid + ".trace")
+        trace = array(u.get("trace", []), uid + ".trace", True)
+        actors, steps = set(), set()
+        for event in trace:
+            fields(event, "id topic from to action detail feedback", uid + ".trace")
+            if "id" in event:
+                identify(event, steps, uid + ".trace")
             for attr in ("topic", "from", "to", "action", "detail"):
                 string(event.get(attr), uid + ".trace." + attr)
+            actors.update((event["from"], event["to"]))
             require(event["topic"] in members, f"{uid} 流程引用的知识点不在本单元 {event['topic']}")
             require(type(event.get("feedback", False)) is bool, uid + " feedback 需为布尔值")
+        require(not steps or len(steps) == len(trace), f"{uid} 流程的步骤 ID 需全部提供或全部省略")
+        if "roles" in u:
+            roles = u["roles"]
+            require(isinstance(roles, dict) and actors and roles.keys() == actors,
+                    f"{uid} roles 应覆盖流程中的全部参与方 {sorted(actors)}")
+            for name, role in roles.items():
+                string(role, uid + ".roles." + name)
     require(start != "practice" or bank, "练习入口需要题目")
     require(start != "recap" or briefs, "速记入口需要 brief")
     require(start != "recall" or cues, "复述入口需要 cue 和 key")

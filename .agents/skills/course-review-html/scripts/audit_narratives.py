@@ -3,12 +3,41 @@ import argparse
 from collections import Counter
 import json
 from pathlib import Path
+import re
 import sys
 
 from audit_bank import load
 
 
-def audit(data, before=None, lessons=False):
+def check_phrases(chapter, note):
+    """Inspect learning headings only. Stems, recall prompts and body text may ask questions."""
+    def check(key, title):
+        if title and re.search(r"[?？。]|为什么|怎么|如何|怎样|什么|哪些|是否|能否|[吗呢]$", title):
+            note(f"{key} 请复核短语标题 {title}")
+
+    cid = chapter["id"]
+    for field in ("headline", "caseTitle"):
+        check(f"{cid} {field}", chapter.get(field))
+    check(f"{cid} 证据", (chapter.get("evidence") or {}).get("title"))
+    primer = chapter.get("primer") or {}
+    check(f"{cid} 补充讲解", primer.get("title"))
+    for field in ("tutorial", "points"):
+        for title, _ in primer.get(field, []):
+            check(f"{cid} {field}", title)
+    for topic in chapter["topics"]:
+        key = topic["id"]
+        story = topic.get("story") or {}
+        check(key, story.get("title"))
+        check(key + " 案例", topic.get("label"))
+        check(key + " 插图", topic.get("figure"))
+        if topic.get("name") != story.get("title"):
+            note(f"{key} 笔记与讲稿标题不一致")
+        for paragraph in story.get("paragraphs") or []:
+            for title in re.findall(r"^####\s+(.+)$", paragraph, re.M):
+                check(key + " 小标题", title)
+
+
+def audit(data, before=None, lessons=False, phrases=False):
     problems, rows, identity = [], [], {}
 
     def note(message):
@@ -29,6 +58,8 @@ def audit(data, before=None, lessons=False):
                 register(q["id"], topic["id"])
         if not (chapter.get("file") or "order" in chapter or "pages" in chapter):
             continue
+        if phrases:
+            check_phrases(chapter, note)
         if lessons:
             overview = chapter.get("overview")
             evidence = chapter.get("evidence") or {}
@@ -85,10 +116,11 @@ def main():
     parser.add_argument("reader", type=Path)
     parser.add_argument("--before", type=Path)
     parser.add_argument("--lessons", action="store_true", help="check overview, grouping and evidence sections")
+    parser.add_argument("--phrases", action="store_true", help="flag question-style learning headings and mismatched titles")
     parser.add_argument("--outline", action="store_true", help="print source order and citations")
     args = parser.parse_args()
     try:
-        rows, errors = audit(load(args.reader), load(args.before) if args.before else None, args.lessons)
+        rows, errors = audit(load(args.reader), load(args.before) if args.before else None, args.lessons, args.phrases)
     except (KeyError, ValueError, OSError, TypeError, AttributeError) as exc:
         print(f"无法读取讲稿数据 {exc}", file=sys.stderr)
         return 2

@@ -44,7 +44,9 @@ try {
   }
   last = Number(saved.top)||0;
   if(saved.place?.unit===state.unit&&saved.place.mode===state.mode) state.place=saved.place;
-  if(Number.isInteger(saved.step)&&C.units.find(u=>u.id===state.unit)?.trace?.[saved.step]) board=saved.step;
+  const trace=C.units.find(u=>u.id===state.unit)?.trace||[];
+  if(saved.stepId) board=Math.max(0,trace.findIndex(e=>e.id===saved.stepId));
+  else if(Number.isInteger(saved.step)&&trace[saved.step]) board=saved.step;
   if(saved.graph==='seq') graph='seq';
   for(const q of bank) if(localStorage.getItem(favoritePrefix+q.id)==='1') favorites.add(q.id);
 } catch { $('warning').hidden=false; }
@@ -65,7 +67,8 @@ function save(){
     place.returnTo={question:back.question,mode:back.mode,unit:back.unit,offset:back.offset,
       ids:back.mode==='practice'?selectedQuestions.map(q=>q.id):undefined};
   }
-  try { localStorage.setItem(storage, JSON.stringify({...state,place,step:board,graph,top:reader.scrollTop})); }
+  const stepId=current().trace?.[board]?.id;
+  try { localStorage.setItem(storage, JSON.stringify({...state,place,step:board,stepId,graph,top:reader.scrollTop})); }
   catch { $('warning').hidden=false; }
 }
 function refs(list){
@@ -233,6 +236,11 @@ function diagram(u){
        </g>`;
   }
   const edges=events.map((e,i)=>board===i?'':edge(e,i)).join('')+edge(step,board);
+  const roles=u.roles?names.map(name=>{
+    const buttons=events.map((e,i)=>[e.from,e.to].includes(name)
+      ?`<button data-step="${i}" aria-pressed="${i===board}" aria-label="${esc(name)}，第 ${i+1} 步 ${esc(e.action)}">${i+1}</button>`:'').join('');
+    return `<div><b>${esc(name)}</b>　${esc(u.roles[name])}<div class="role-steps">相关步骤 ${buttons}</div></div>`;
+  }).join(''):'';
   return `<div class="board-head"><b>${icon('trace')}分步图解</b><div class="switch">
     <button data-graph="map" aria-pressed="${!seq}">组件关系</button><button data-graph="seq" aria-pressed="${seq}">执行顺序</button></div></div>
     <div class="diagram overflow" tabindex="0"><svg viewBox="0 0 ${width} ${height}" style="min-width:${Math.floor(width*.91)}px" role="img" aria-label="${esc(step.from+' 到 '+step.to+'，'+step.action)}">
@@ -241,7 +249,8 @@ function diagram(u){
     <div class="event"><b>${pad(board+1)}　${esc(step.action)}</b><span>${esc(step.from)} → ${esc(step.to)}${step.feedback?' · 反馈':''}</span>
     <p>${esc(step.detail)}</p></div>
     <div class="actions"><button data-step="${board-1}" ${board===0?'disabled':''}>上一步</button>
-    <button class="solid" data-step="${board+1}" ${board===events.length-1?'disabled':''}>下一步</button>${readLink(step.topic)}</div>`;
+    <button class="solid" data-step="${board+1}" ${board===events.length-1?'disabled':''}>下一步</button>${readLink(step.topic)}</div>
+    ${roles?`<details class="roles"><summary>组件说明</summary>${roles}</details>`:''}`;
 }
 function traceStep(i,center=false){
   const box=$('board');
@@ -249,6 +258,12 @@ function traceStep(i,center=false){
   const old=box.getBoundingClientRect().top;
   board=i;
   box.innerHTML=diagram(current());
+  alignDiagram(box);
+  if(center) box.scrollIntoView({block:'start'});
+  else reader.scrollTop+=box.getBoundingClientRect().top-old;
+  save();
+}
+function alignDiagram(box){
   const tab=box.querySelector('button[data-step][aria-pressed="true"]');
   const area=box.querySelector('.diagram');
   const edge=area.querySelector(`[data-step="${board}"] path`);
@@ -258,9 +273,6 @@ function traceStep(i,center=false){
     area.scrollTop+=(r.top+r.bottom-a.top-a.bottom)/2;
   }
   tab.parentElement.scrollLeft=tab.offsetLeft-tab.parentElement.clientWidth/2;
-  if(center) box.scrollIntoView({block:'start'});
-  else reader.scrollTop+=box.getBoundingClientRect().top-old;
-  save();
 }
 function lesson(t){
   const u=current(), recap=state.mode==='recap';
@@ -407,6 +419,7 @@ function draw({id='',top=0,keep=false}={}){
   const target=back?.question?'原题 · '+pad(member.get(back.question).q.n):modes[back?.mode];
   page.innerHTML=(back?`<div class="return"><button data-back>← 返回${target}</button></div>`:'')+(m==='practice'?practice(keep):chapter());
   progress(); toc(); closeMenu();
+  if($('board')) alignDiagram($('board'));
   if(id) jump(id);
   else reader.scrollTop=top;
   save();
@@ -567,7 +580,11 @@ document.addEventListener('click',e=>{
     }else reader.scrollTop=p.top;
     save();
   }else if(d.graph){ graph=d.graph; traceStep(board); }
-  else if(d.step!==undefined) traceStep(Number(d.step));
+  else if(d.step!==undefined){
+    const fromRoles=!!b.closest('.roles');
+    traceStep(Number(d.step),fromRoles);
+    if(fromRoles) $('board').querySelector('.step-tabs [aria-pressed=true]').focus({preventScroll:true});
+  }
   else if(d.trace!==undefined){
     const first=Number(d.trace), events=current().trace;
     traceStep(events[board].topic===events[first].topic?board:first,true);

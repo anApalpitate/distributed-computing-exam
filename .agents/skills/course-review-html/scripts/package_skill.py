@@ -11,9 +11,9 @@ NAME = "course-review-html"
 FILES = set("""
 SKILL.md agents/openai.yaml
 assets/example.json assets/reader.css assets/reader.html assets/reader.js
-references/build.md references/curation.md references/design.md references/existing.md
+references/build.md references/diagrams.md references/curation.md references/design.md references/existing.md
 references/paper-reading.md references/sources.md references/verification.md
-scripts/audit_bank.py scripts/audit_layout.cjs scripts/audit_narratives.py scripts/build.py
+scripts/audit_bank.py scripts/audit_diagrams.py scripts/audit_layout.cjs scripts/audit_narratives.py scripts/build.py
 scripts/check_exam.cjs scripts/check_navigation.cjs scripts/check_reading.cjs scripts/extract.py
 scripts/package_skill.py scripts/smoke.cjs scripts/verify_release.py
 """.split())
