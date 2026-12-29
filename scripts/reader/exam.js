@@ -4,24 +4,23 @@ const examRoom=(()=>{
   const rpcQ=byId.get('rpc-q01');
   const chapterOf=q=>chapters.find(c=>c.id===owner.get(q.id));
   const topicOf=q=>chapterOf(q).topics.find(t=>t.questions.some(x=>x.id===q.id));
-  const oldHistoryKey=storeKey+'.attempt.', historyKey=oldHistoryKey+'v2.';
-  const newestKey=oldHistoryKey+'v3.';
-  const archiveKey=version=>version===2?historyKey:oldHistoryKey;
-  const historyFor=id=>(revisedAgain(id)?newestKey:revised(id)?historyKey:oldHistoryKey)+id;
-  function previousAttempt(id,version=1){
-    const a=(version===2?revisedAgain(id):revised(id))&&readLocal(archiveKey(version)+id);
+  const oldHistoryKey=storeKey+'.attempt.';
+  const archiveKey=version=>oldHistoryKey+(version===1?'':'v'+version+'.');
+  // Each question keeps its own attempt key until its choices change.
+  const historyFor=id=>archiveKey((archiveVersions.find(v=>revisedAt(v,id))||0)+1)+id;
+  function previousAttempt(id,version){
+    const a=revisedAt(version,id)&&readLocal(archiveKey(version)+id);
     if(a&&isChoice(id,a.pick)&&Number.isSafeInteger(a.errors)&&a.errors>=0) return a;
   }
   function oldVersion(sheet,id){
-    if(sheet.revision===3) return 0;
-    if(sheet.revision===2) return revisedAgain(id)?2:0;
-    return revised(id)?1:0;
+    const version=sheet.revision??1;
+    return archiveVersions.includes(version)&&revisedAt(version,id)?version:0;
   }
   function sheetQuestion(sheet,id){
     const q=byId.get(id);
     const version=oldVersion(sheet,id);
     if(!version) return q;
-    const old=(version===2?priorV2:previous)[id];
+    const old=archives[version][id];
     return {...q,...old,analysis:'<p>'+esc(old.explanation)+'</p>'};
   }
   const sheetKey=storeKey+'.sheet.v1', reportKey=storeKey+'.report.v1';
@@ -250,7 +249,7 @@ const examRoom=(()=>{
   function askStart(items,title,extra={}){
     const ids=[...new Set(items.map(q=>q.id))];
     if(!ids.length) return home();
-    pending={...extra,revision:3,ids,title,index:0,picks:{},flags:[],text:'',ink:[],onPaper:false,steps:[]};
+    pending={...extra,revision:currentEdition,ids,title,index:0,picks:{},flags:[],text:'',ink:[],onPaper:false,steps:[]};
     if(!draft) return start();
     show('已有未交卷的练习',`<div class="examConfirm"><h3>${esc(draft.title)} · 已答 ${answered(draft)} / ${draft.ids.length}</h3>
       <p>开始「${esc(title)}」会替换当前草稿。收藏、笔记和已核对的结果都会保留。</p>
@@ -507,8 +506,11 @@ const examRoom=(()=>{
       const pick=report.picks[id];
       const version=oldVersion(report,id);
       if(!version||!isChoice(id,pick)) continue;
-      const errors=(previousAttempt(id,version)?.errors||0)+Number(pick!==byId.get(id).correct);
-      if(!writeLocal(archiveKey(version)+id,{pick,errors})) storageWarning();
+      const prior=previousAttempt(id,version);
+      const correct=pick===byId.get(id).correct;
+      const entry={pick,errors:(prior?.errors||0)+Number(!correct)};
+      if(version>=3&&(correct||prior?.everCorrect)) entry.everCorrect=true;
+      if(!writeLocal(archiveKey(version)+id,entry)) storageWarning();
     }
     updateProgress();
     writeLocal(sheetKey,null);
@@ -518,8 +520,8 @@ const examRoom=(()=>{
     if(!saved) $('options').insertAdjacentHTML('afterbegin','<p role="alert">本次答卷未能保存，刷新前请先完成复盘。</p>');
   }
   function mistakes(tab='wrong'){
-    const oldPicks={...previousPicks(),...previousPicks(2)};
-    const archived=graded.filter(q=>oldPicks[q.id]||previousAttempt(q.id)||previousAttempt(q.id,2));
+    const oldPicks=Object.assign({},...archiveVersions.map(previousPicks));
+    const archived=graded.filter(q=>oldPicks[q.id]||archiveVersions.some(v=>previousAttempt(q.id,v)));
     const todo=wrong(), corrected=graded.filter(q=>outcome(q)==='right'&&attempts.get(q.id).errors);
     const list=tab==='wrong'?todo:corrected;
     const sections=chapters.map(c=>{

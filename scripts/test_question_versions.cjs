@@ -1,4 +1,4 @@
-// Synthetic v1/v2/v3 data only. Each run uses an isolated, offline Chrome profile.
+// Synthetic v1/v2/v3/v4 data only. Each run uses an isolated, offline Chrome profile.
 const assert = require('node:assert/strict');
 const {chromium}=require('playwright-core');
 const path=require('node:path');
@@ -98,21 +98,21 @@ async function check(browser){
   await p.click('[data-check="'+id+'"]');
   assert.equal((await get('.attempt.v3.'+id)).pick,'B');
   await go('backup');
-  const download3=p.waitForEvent('download');
+  const download4=p.waitForEvent('download');
   await p.click('[data-download-records]');
-  const copy3=JSON.parse(fs.readFileSync(await (await download3).path(),'utf8'));
-  assert.equal(copy3.format,'distributed-computing.exam.records.v3');
-  assert.deepEqual(copy3.v2Picks,backup2.picks);
-  assert.equal(copy3.v2Results[id].errors,2);
-  assert.equal(copy3.oldResults[id].errors,1);
-  assert.equal(copy3.results[id].errors,0);
+  const copy4=JSON.parse(fs.readFileSync(await (await download4).path(),'utf8'));
+  assert.equal(copy4.format,'distributed-computing.exam.records.v4');
+  assert.deepEqual(copy4.v2Picks,backup2.picks);
+  assert.equal(copy4.v2Results[id].errors,2);
+  assert.equal(copy4.oldResults[id].errors,1);
+  assert.equal(copy4.results[id].errors,0);
   for(const k of revised.filter(k=>k!==id)){
-    assert.equal(copy3.picks[k],undefined);
-    assert.equal(copy3.results[k],undefined);
-    assert.deepEqual(copy3.v2Results[k],backup2.results[k]);
+    assert.equal(copy4.picks[k],undefined);
+    assert.equal(copy4.results[k],undefined);
+    assert.deepEqual(copy4.v2Results[k],backup2.results[k]);
   }
   await p.evaluate(()=>localStorage.clear());
-  await p.reload();await go('backup');await upload(copy3);
+  await p.reload();await go('backup');await upload(copy4);
   await p.click('[data-import-records]');await p.click('[data-finish]');
   await p.reload();await go(id);
   assert.ok(await p.isChecked('[data-pick="'+id+'"][value=B]'));
@@ -120,11 +120,58 @@ async function check(browser){
   assert.equal((await get('.attempt.'+id)).pick,'C');
   assert.equal((await get('.attempt.v2.'+id)).pick,'D');
   assert.equal((await get('.attempt.v3.'+id)).pick,'B');
+  // The AQM correction replaces only one v3 prompt. Keep the old draft and
+  // its grading history separate, including the everCorrect field added in v3.
+  const aqm='06-q05';
+  const {priorV3}=JSON.parse(await p.textContent('#library'));
+  const sheet3={...draft,ids:[aqm],revision:3,picks:{[aqm]:'B'},flags:[]};
+  const backup3={format:'distributed-computing.exam.records.v3',
+    picks:{[aqm]:'D',[id]:'B'},results:{[aqm]:{pick:'A',errors:1,everCorrect:true}},
+    oldPicks:{},oldResults:{},v2Picks:{},v2Results:{},notes:{},marks:{},favorites:{}};
+  await p.evaluate(({prefix,backup3,sheet3,aqm})=>{
+    localStorage.clear();
+    localStorage.setItem(prefix+'.picks.v3',JSON.stringify(backup3.picks));
+    localStorage.setItem(prefix+'.attempt.v3.'+aqm,JSON.stringify(backup3.results[aqm]));
+    localStorage.setItem(prefix+'.sheet.v1',JSON.stringify(sheet3));
+  },{prefix,backup3,sheet3,aqm});
+  await p.reload();await go(id);
+  assert.ok(await p.isChecked('[data-pick="'+id+'"][value=B]'));
+  await go(aqm);
+  assert.equal(await p.locator('[data-pick]:checked').count(),0);
+  assert.ok((await p.textContent('.priorResponse')).includes(priorV3[aqm].choices.D));
+  await go('exam');await act('resume');
+  assert.equal(await p.innerText('#sheetPrompt'),priorV3[aqm].name);
+  await act('confirm');await act('submit');await p.click('.solution summary');
+  assert.match(await p.innerText('.solution .copy'),/旧题对丢弃对象/);
+  assert.deepEqual(await get('.attempt.v3.'+aqm),{pick:'B',errors:2,everCorrect:true});
+  assert.equal(await get('.attempt.v4.'+aqm),null);
+  await p.evaluate(()=>localStorage.clear());
+  await p.reload();await go('backup');await upload(backup3);
+  await p.click('[data-import-records]');await p.click('[data-finish]');
+  await go(aqm);
+  assert.equal(await p.locator('[data-pick]:checked').count(),0);
+  assert.deepEqual(await get('.attempt.v3.'+aqm),backup3.results[aqm]);
+  await p.click('[data-pick="'+aqm+'"][value=A]');
+  await p.click('[data-check="'+aqm+'"]');
+  assert.deepEqual(await get('.attempt.v4.'+aqm),{pick:'A',errors:0,everCorrect:true});
+  await go('backup');
+  const transfer=p.waitForEvent('download');
+  await p.click('[data-download-records]');
+  const updated=JSON.parse(fs.readFileSync(await (await transfer).path(),'utf8'));
+  assert.deepEqual(updated.v3Results,backup3.results);
+  assert.deepEqual(updated.v3Picks,{[aqm]:'D'});
+  assert.deepEqual(updated.picks,{[aqm]:'A',[id]:'B'});
+  await p.evaluate(()=>localStorage.clear());
+  await p.reload();await go('backup');await upload(updated);
+  await p.click('[data-import-records]');await p.click('[data-finish]');
+  await p.reload();await go(aqm);
+  assert.ok(await p.isChecked('[data-pick="'+aqm+'"][value=A]'));
+  assert.ok((await p.textContent('.priorResponse')).includes(priorV3[aqm].choices.D));
   assert.deepEqual(errors,[]);
   await ctx.close();
 }
 (async()=>{
   const browser=await chromium.launch({channel:'chrome'});
-  try{await check(browser);console.log('Old backup, draft, report, revised pick, v1/v2 import and v3 round trip passed');}
+  try{await check(browser);console.log('Old backup, draft, report, revised pick, v1/v2/v3 import and v4 round trip passed');}
   finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

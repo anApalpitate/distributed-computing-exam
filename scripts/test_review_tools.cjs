@@ -28,8 +28,8 @@ async function studyTools(browser,url,phone=false){
   }
   try{
     await go('01');
-    const {chapters,previous,priorV2}=JSON.parse(await find('#library').textContent());
-    const attemptKey=id=>(priorV2[id]?'.attempt.v3.':previous[id]?'.attempt.v2.':'.attempt.')+id;
+    const {chapters,previous,priorV2,priorV3}=JSON.parse(await find('#library').textContent());
+    const attemptKey=id=>(priorV3[id]?'.attempt.v4.':priorV2[id]?'.attempt.v3.':previous[id]?'.attempt.v2.':'.attempt.')+id;
     const question=new Map(chapters.flatMap(c=>c.topics.flatMap(t=>
       t.questions.map(q=>[q.id,{...q,group:c.group}]))));
     if(phone) await click('[data-study=search]');
@@ -171,7 +171,7 @@ async function studyTools(browser,url,phone=false){
     assert.equal(await get(attemptKey(blank.id)),null);
     assert.equal((await get(attemptKey(missed.id))).errors,1);
     assert.equal(await get('.sheet.v1'),null);
-    assert.equal(await get('.picks.v3'),null);
+    assert.equal(await get('.picks.v4'),null);
     assert.equal(await count('#options .solution'),22);
     assert.equal(await count('.solution .reasonKey'),22);
     assert.equal(await count('.solution .reasonMiss'),1);
@@ -240,7 +240,7 @@ async function studyTools(browser,url,phone=false){
     await click('[name=sheetPick][value="'+missed.correct+'"]');
     await modal('confirm');
     await modal('submit');
-    assert.equal((await get('.picks.v3'))[missed.id],wrongPick);
+    assert.equal((await get('.picks.v4'))[missed.id],wrongPick);
     assert.equal((await get(attemptKey(missed.id))).pick,missed.correct);
     assert.equal((await get('')).marks[missed.id],false);
     assert.equal(await p.textContent('#mistakeCount'),'');

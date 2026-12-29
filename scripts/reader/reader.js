@@ -1,5 +1,5 @@
 'use strict';
-const {chapters, images, glossary, previous = {}, priorV2 = {}, visuals = {}} = JSON.parse(document.getElementById('library').textContent);
+const {chapters, images, glossary, previous = {}, priorV2 = {}, priorV3 = {}, visuals = {}} = JSON.parse(document.getElementById('library').textContent);
 const $ = id => document.getElementById(id);
 const all = (selector, root=document) => [...root.querySelectorAll(selector)];
 const icon = name => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
@@ -48,24 +48,26 @@ const routes = new Map([
 // Persist only the selected letters. Verification and individual folds last for this view.
 const checked=new Set();
 // Old letters can only be reused if the four alternatives still mean the same thing.
-const revised=id=>Object.hasOwn(previous,id);
-const revisedAgain=id=>Object.hasOwn(priorV2,id);
-const picksKey=storeKey+'.picks.v3', v2PicksKey=storeKey+'.picks.v2', oldPicksKey=storeKey+'.picks';
+const archives={1:previous,2:priorV2,3:priorV3};
+const archiveVersions=[3,2,1];
+const currentEdition=4;
+const revisedAt=(version,id)=>Object.hasOwn(archives[version],id);
+const picksFor=version=>storeKey+'.picks'+(version===1?'':'.v'+version);
+const picksKey=picksFor(currentEdition);
 function readPicks(){
-  const current=localStorage.getItem(picksKey);
-  if(current!==null) return JSON.parse(current);
-  const second=localStorage.getItem(v2PicksKey);
-  const saved=second??localStorage.getItem(oldPicksKey)??'{}';
-  const changed=second===null?revised:revisedAgain;
-  return Object.fromEntries(Object.entries(JSON.parse(saved))
-    .filter(([id,v])=>!changed(id)&&byId.get(id)?.choices?.[v]));
+  for(const version of [currentEdition,...archiveVersions]){
+    const saved=localStorage.getItem(picksFor(version));
+    if(saved===null) continue;
+    if(version===currentEdition) return JSON.parse(saved);
+    return Object.fromEntries(Object.entries(JSON.parse(saved))
+      .filter(([id,v])=>!revisedAt(version,id)&&byId.get(id)?.choices?.[v]));
+  }
+  return {};
 }
-function previousPicks(version=1){
-  const key=version===2?v2PicksKey:oldPicksKey;
-  const changed=version===2?revisedAgain:revised;
+function previousPicks(version){
   try{
-    return Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(key)||'{}'))
-      .filter(([id,v])=>changed(id)&&typeof v==='string'&&/^[A-D]$/.test(v)));
+    return Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(picksFor(version))||'{}'))
+      .filter(([id,v])=>revisedAt(version,id)&&typeof v==='string'&&/^[A-D]$/.test(v)));
   }catch{ return {}; }
 }
 let picks={};
@@ -190,9 +192,9 @@ function results(q){
   return `<div class="actions">${check}${feedback}${actions}${favoriteButton(q)}${noteButton(id)}</div>${noteBox(id)}${bodies}${tested&&picked!==q.correct?inlineCompare(topicOfQuestion.get(id),false):''}`;
 }
 function priorResponse(id){
-  if(!revised(id)) return '';
-  const rows=[2,1].map(version=>{
-    const old=(version===2?priorV2:previous)[id];
+  if(!revisedAt(1,id)) return '';
+  const rows=archiveVersions.map(version=>{
+    const old=archives[version][id];
     if(!old) return '';
     const pick=previousPicks(version)[id], attempt=examRoom.previousAttempt(id,version);
     if(!pick&&!attempt) return '';
