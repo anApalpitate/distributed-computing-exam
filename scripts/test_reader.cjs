@@ -77,6 +77,7 @@ async function desktop(browser,url){
 async function expand(p){
   await p.evaluate(()=>document.querySelectorAll('#paper details').forEach(el=>el.open=true));
 }
+const workedTopics=['01-k02','03-k04','10-k02','13-k03'];
 async function readingLayout(p){
   // Check the rendered layout and data at phone sizes. A tablet can use the wide table.
   const result=await p.evaluate(()=>{
@@ -115,7 +116,7 @@ async function readingLayout(p){
     return {bad,tables:grids.length};
   });
   assert.deepEqual(result.bad,[]);
-  assert.equal(result.tables,35); // Original 32 + three in-body worked tables.
+  assert.equal(result.tables,32+workedTopics.length); // Include each in-body worked table.
 }
 async function mobile(browser,url){
   const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
@@ -343,7 +344,13 @@ async function lessons(browser,url,mobile=false){
   assert.equal(await p.locator('.finish').count(),22);
   assert.equal(await p.locator('.paperOverview').count(),22);
   assert.equal(await p.locator('.paperEvidence').count(),22);
-  assert.equal(await p.locator('.prose .worked table').count(),3);
+  assert.deepEqual(await p.locator('.prose .worked table').evaluateAll(tables=>
+    tables.map(table=>table.closest('.story').id)),workedTopics);
+  const transfer=p.locator('[id="03-k04"]');
+  assert.ok(await transfer.evaluate(t=>t.querySelector('.vPanel').compareDocumentPosition(
+    t.querySelector('h4')) & Node.DOCUMENT_POSITION_FOLLOWING));
+  assert.deepEqual(await transfer.locator('.worked tbody tr:last-child td').allTextContents(),['4','','写入 800']);
+  assert.match(await p.locator('[id="03-k05"] .prose').innerText(),/安全时间达到 112/);
   assert.equal(await p.locator('.question').count(),0);
   await noOverflow(p);
   const problems=await p.evaluate(()=>{

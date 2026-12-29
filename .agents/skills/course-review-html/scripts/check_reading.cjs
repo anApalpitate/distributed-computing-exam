@@ -25,7 +25,23 @@ if(!file||extra||!/^\d{3,4}(,\d{3,4})*$/.test(widths)) throw Error('node check_r
         const byPaper=[];
         const ids=all('[id]').map(x=>x.id);
         if(new Set(ids).size!==ids.length) bad.push('duplicate DOM id');
-        let visible=0;
+        let visible=0,blocks=0;
+        // Compare the unexpanded article to its bundled manuscript, including list items and tables.
+        const compact=s=>s.replace(/\s+/g,'');
+        function checkBlocks(id,section){
+          const parent=document.getElementById(id);
+          for(const [i,raw] of (section?.paragraphs||[]).entries()){
+            const key=id+'-body-'+i, el=document.getElementById(key);
+            if(!shown(el)||!parent?.querySelector('.prose')?.contains(el)){
+              bad.push(key+' missing, hidden or misplaced');
+              continue;
+            }
+            const text=raw.startsWith('|')?raw.split('\n').filter((_,n)=>n!==1).join('').replaceAll('|',''):raw;
+            const expected=text.replace(/^(?:####|-|\d+\.) /gm,'').replace(/(`{1,2}|\*\*|\$)([^\n]+?)\1/g,'$2');
+            if(compact(el.innerText)!==compact(expected)) bad.push(key+' visible text differs from source');
+            else blocks++;
+          }
+        }
         for(const c of papers){
           const root=document.getElementById(c.id).closest('article');
           const row={id:c.id,figures:[],tables:[],panels:[],withoutVisual:[]};
@@ -42,7 +58,10 @@ if(!file||extra||!/^\d{3,4}(,\d{3,4})*$/.test(widths)) throw Error('node check_r
                 bad.push(c.id+' overlaps illustration: '+el.className);
             }
           }
+          checkBlocks(c.id+'-evidence',c.evidence);
+          const stories=new Map(c.topics.map(t=>[t.id,t.story]));
           for(const key of c.order){
+            checkBlocks(key,stories.get(key));
             const t=document.getElementById(key);
             if(!t?.querySelector('.prose p')?.offsetHeight) bad.push(key+' hidden');
             else visible++;
@@ -83,7 +102,7 @@ if(!file||extra||!/^\d{3,4}(,\d{3,4})*$/.test(widths)) throw Error('node check_r
         const coverage={topics:covered.size,topicPanels:idsWithPanels.size,
           evidencePanels:evidence.length,extraPanels:extras.length};
         if(listVisuals) Object.assign(coverage,{byPaper,evidence,extras});
-        return {papers:papers.length,visible,coverage,bad,rpc:lib.chapters.some(c=>c.id==='rpc')};
+        return {papers:papers.length,visible,blocks,coverage,bad,rpc:lib.chapters.some(c=>c.id==='rpc')};
       },listVisuals);
       assert.ok(result.papers&&result.visible);
       assert.deepEqual(result.bad,[]);
