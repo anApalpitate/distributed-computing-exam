@@ -27,10 +27,17 @@ async function check(browser,phone){
   await fit();
   await snap('definition');
   await click('#close');
+  await go('02-k02');
+  for(const [word,meaning] of [['tablet',/连续行键/],['Chubby',/分布式锁/],['根 tablet',/元数据表/]]){
+    await click('[id="02-k02"] .prose [data-gloss="'+word+'"]');
+    assert.equal((await p.innerText('.termEntry[open] summary')).trim(),word);
+    assert.match(await p.innerText('.termEntry[open] p'),meaning);
+    await fit();
+    await click('#close');
+  }
   await go('glossary');
-  await click('[data-show-more]');
-  await click('[data-show-more]');
-  assert.equal(await count('.termEntry'),100);
+  for(let i=0;i<4;i++) await click('[data-show-more]');
+  assert.equal(await count('.termEntry'),175);
   if(phone) await p.selectOption('#searchCategory','primer');
   else await click('[data-kind-search=primer]');
   await p.fill('#searchTerms','平均各组均值');

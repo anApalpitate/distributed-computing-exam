@@ -30,7 +30,10 @@
 
 ### 02-q04　**答案 C**
 
-位置已知时直接联系 tablet 服务器。Master 管分配，Chubby 管协调，两者都不逐条转发业务读取。
+客户端已缓存正确的地址，可以直接向负责该 tablet 的服务器发起读取。三个组件的职责各不相同。
+- **Tablet 服务器**处理所负责行区间的读写请求。
+- **Master** 分配和迁移 tablet，不逐条转发读取请求。
+- **Chubby** 提供根 tablet 的位置等协调信息，不负责读取单元格。
 
 [原文第 4–5 页，§5.1](../markdown/02-Bigtable.md#p4) · [回看原理](../notes/02-Bigtable.md#02-k03) · [重答本题](../questions/02-Bigtable.md#02-q04)
 

@@ -79,8 +79,9 @@ def check():
         fail(any(q.get("choices") for k in ids for q in topics[k]["questions"]), group["id"] + " 本组无练习")
     fail(all(any(t["id"] in used for t in c["topics"]) for c in papers), "有论文未参与跨篇辨析")
     fail(sum(len(c["topics"]) for c in papers) == 105, "知识点总数异常")
-    fail(len(data["glossary"]) == 100 and all(
-        f"| {term} | {meaning} |" in read(ROOT / "notes/术语表.md")
+    glossary_source = read(ROOT / "notes/术语表.md")
+    fail(len(data["glossary"]) == 175 and all(
+        f"| {term} | {meaning} |" in glossary_source
         for term, meaning in data["glossary"].items()), "术语表不符")
     peer_ids = set()
     total = 0

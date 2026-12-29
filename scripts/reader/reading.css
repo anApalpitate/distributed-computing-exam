@@ -73,6 +73,14 @@ button.solid:not(:disabled):hover{color:white;filter:brightness(.94)}
 #paper .paperOverview,#paper .prose p{text-wrap:pretty}
 #paper .prose,.finish .digest{line-height:var(--leading);color:var(--reading)}
 .prose p{margin:0 0 .85em}
+.lessonList{margin-bottom:.85em}
+.lessonList>p{margin-bottom:.28em}
+.lessonList :is(ul,ol),.copy.analysis ul,.solutionBody .copy ul{margin-block:.32em;padding-inline-start:1.35em}
+.lessonList ol>li::marker{font-weight:650}
+.lessonList li,.copy.analysis li,.solutionBody .copy li{padding-inline-start:.12em;text-wrap:pretty}
+.lessonList li+li{margin-top:.32em}
+.lessonList li::marker{color:var(--accent)}
+.copy.analysis li::marker,.solutionBody .copy li::marker{color:var(--analysis)}
 /* Inline marks keep their shape as well as their color on both paper themes. */
 .readingKey{display:flex;flex-wrap:wrap;align-items:center;gap:6px clamp(10px,2vw,22px);font-size:14px;margin-top:12px}
 #paper [data-gloss],.termSample{color:#116c70;text-decoration:underline dotted #519591;text-underline-offset:.23em}

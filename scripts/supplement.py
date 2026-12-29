@@ -9,9 +9,15 @@ BASE = Path(__file__).resolve().parents[1]
 
 def glossary():
     source = (BASE / "notes/术语表.md").read_text("utf8")
-    rows = re.findall(r"^\| ([^|\n]+) \| ([^|\n]+) \|$", source, re.M)
-    rows = [(k, v) for k, v in rows if k not in ("术语", "---")]
-    if len(rows) != 100 or len(dict(rows)) != 100:
+    basic, _, papers = source.partition("\n## 论文术语\n")
+    rows = []
+    for section, size in ((basic, 100), (papers, 75)):
+        pairs = re.findall(r"^\| ([^|\n]+) \| ([^|\n]+) \|$", section, re.M)
+        terms = [(k, v) for k, v in pairs if k not in ("术语", "---")]
+        if len(terms) != size:
+            raise ValueError(f"术语表应有 {size} 条，实际 {len(terms)} 条")
+        rows.extend(terms)
+    if len(dict(rows)) != len(rows):
         raise ValueError("术语表缺项或重复")
     return dict(rows)
 

@@ -51,6 +51,7 @@ async function inventory(p){
       el.querySelector('[data-check]').click();
       if(!el.querySelector('.right')||!el.querySelector('.result.answer').textContent.endsWith(q.choices[q.correct])||
         !el.querySelector('.result.analysis').textContent.trim())errors.push(q.id+' grading');
+      if(q.id==='01-q03'&&el.querySelectorAll('.result.analysis ul>li').length!==2) errors.push(q.id+' Reduce cases');
       count++;
     }
     return {errors,count,total:qs.length};
@@ -293,6 +294,16 @@ async function lessons(browser,url,mobile=false){
   assert.equal(await p.locator('.walk').count(),22);
   assert.equal(await p.locator('.digest').count(),22);
   assert.equal(await p.locator('.readingKey').count(),1);
+  const limits=p.locator('[id="03-k03"] .lessonList');
+  assert.equal(await limits.locator('ul>li').count(),3);
+  assert.equal(await limits.locator('[data-gloss="时间戳"]').count(),1);
+  assert.equal(await limits.locator('li code').textContent(),'TT.now().latest');
+  assert.equal(await limits.locator('li .math').count(),3);
+  const lookup=p.locator('[id="02-k02"] .lessonList ol>li');
+  assert.deepEqual(await lookup.locator('strong').allTextContents(),
+    ['读 Chubby 文件','查根 tablet','查元数据分片','读新闻行']);
+  assert.match(await p.locator('[id="02-k03"] .prose p').first().innerText(),/直接发给负责该分片的 tablet 服务器/);
+  assert.equal(await p.locator('.lessonList:not([data-read-block][id])').count(),0);
   assert.equal(await p.locator('article:has(.paperOverview):has(.story .concept)').count(),22);
   assert.equal(await p.locator('[id="18-k04"] code').filter({hasText:'__syncthreads()'}).first().textContent(),'__syncthreads()');
   assert.ok((await p.locator('[id="03-k03"] .math').allTextContents()).includes('s = 108'));

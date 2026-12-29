@@ -47,6 +47,9 @@ async function exercise(browser,phone){
     assert.match(await p.innerText('.termEntry[open]'),/独立机器/);
     await tap('#close');
     await go('search');
+    await p.fill('#searchTerms','03-k03 最大准备时间戳');
+    assert.match(await first('.hit').innerText(),/最大准备时间戳/);
+    assert.doesNotMatch(await first('.hit').innerText(),/- s |\x60|\*\*|\$/);
     await p.fill('#searchTerms','18-k04 __syncthreads()');
     assert.match(await first('.hit').innerText(),/__syncthreads\(\)/);
     assert.doesNotMatch(await first('.hit').innerText(),/\x60|\*\*|\$/);

@@ -38,9 +38,18 @@ const studyDesk=(()=>{
     .map(key=>/^[A-Za-z]/.test(key)?'(?<![a-zA-Z])'+key+'(?![a-zA-Z])':key).join('|'),'g');
   // Only these non-nested marks are used in lesson prose. Code and math stay literal.
   const inlineMark=/(`{1,2}|\*\*|\$)([^\n]+?)\1/g;
-  const unmarked=text=>text.replace(inlineMark,'$2');
-  function annotate(text){
+  const listMarker=/^(?:-|\d+\.) /gm;
+  const unmarked=text=>text.replace(listMarker,'').replace(/\n/g,' ').replace(inlineMark,'$2');
+  function lessonList(text){
+    const [lead,...items]=text.split(listMarker);
+    if(!items.length) return '';
+    const tag=text.startsWith('- ',lead.length)?'ul':'ol';
     const seen=new Set();
+    const intro=lead?`<p>${annotate(lead.trimEnd(),seen)}</p>`:'';
+    const rows=items.map(item=>`<li>${annotate(item.trimEnd(),seen)}</li>`).join('');
+    return `${intro}<${tag}>${rows}</${tag}>`;
+  }
+  function annotate(text,seen=new Set()){
     const terms=value=>esc(value).replace(vocab,word=>{
       if(seen.has(word)) return word;
       seen.add(word);
@@ -83,7 +92,7 @@ const studyDesk=(()=>{
   }
   function buildIndex(){
     const entries=Object.entries(glossary).map(([title,body],i)=>({
-      id:'term-'+i,type:'gloss',label:'基础术语',title,body
+      id:'term-'+i,type:'gloss',label:'术语',title,body
     }));
     for(const c of chapters){
       const label=chapterName(c);
@@ -142,7 +151,8 @@ const studyDesk=(()=>{
     return kind==='paper'&&papers.find(c=>c.paperType.label===term.trim())?.paperType;
   }
   function results(){
-    const words=[...new Set(foldText(term).trim().split(/\s+/).filter(Boolean))];
+    const query=foldText(term).trim();
+    const words=[...new Set(query.split(/\s+/).filter(Boolean))];
     const box=$('searchList');
     if(!words.length&&kind==='all'){
       matches=[];
@@ -161,7 +171,7 @@ const studyDesk=(()=>{
       if(category&&chaptersById.get(x.id).paperType.code!==category.code) continue;
       const title=foldText(x.title), label=foldText(x.label), body=foldText(x.body), id=foldText(x.id);
       if(!words.every(w=>[title,body,id,label].some(v=>v.includes(w)))) continue;
-      let rank=0;
+      let rank=x.type==='gloss'&&title===query?100:0;
       for(const w of words){
         rank+=w===id?100:w===title?80:title.includes(w)?40:body.includes(w)?12:label.includes(w)?5:1;
       }
@@ -170,7 +180,7 @@ const studyDesk=(()=>{
     matches.sort((a,b)=>b.rank-a.rank);
     const hint=category?`<p class="typeNote">${esc(category.focus)}</p>`:'';
     const rows=matches.slice(0,maxResults).map((x,i)=>{
-      if(x.type==='gloss') return `<details class="termEntry"><summary data-hit="${i}">${highlighted(x.title,words,80)}${icon('down')}</summary><p>${highlighted(x.body,words,500)}</p></details>`;
+      if(x.type==='gloss') return `<details class="termEntry"><summary data-hit="${i}"><span>${highlighted(x.title,words,80)}</span>${icon('down')}</summary><p>${highlighted(x.body,words,500)}</p></details>`;
       const preview=words.some(w=>foldText(x.body).includes(w))||x.type==='notes';
       return `<button class="hit" data-hit="${i}">
         <small>${esc(searchKinds[x.type])}　${esc(x.label)}${x.type==='topic'?' · '+x.id:''}</small>
@@ -325,5 +335,5 @@ const studyDesk=(()=>{
     if(panel.open&&!panel.classList.contains('searchPanel')) return;
     e.preventDefault(); search();
   });
-  return {open,handles,supplement,primer,annotate,unmarked};
+  return {open,handles,supplement,primer,annotate,unmarked,lessonList};
 })();

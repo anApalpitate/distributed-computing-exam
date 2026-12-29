@@ -93,6 +93,9 @@ function textBlocks(id,s){
     const attr=`id="${id}-body-${i}" data-read-block`;
     if(s.tables?.[i]) return `<div ${attr} class="copy worked">${s.tables[i]}</div>`;
     if(p.startsWith('#### ')) return `<h4 ${attr}>${studyDesk.annotate(p.slice(5))}</h4>`;
+    // Keep the lead and its list at the original paragraph's reading anchor.
+    const list=studyDesk.lessonList(p);
+    if(list) return `<div ${attr} class="lessonList">${list}</div>`;
     return `<p ${attr}>${studyDesk.annotate(p)}</p>`;
   }).join('');
 }
