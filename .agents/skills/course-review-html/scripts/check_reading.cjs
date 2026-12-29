@@ -28,6 +28,10 @@ if(!file||extra||!/^\d{3,4}(,\d{3,4})*$/.test(widths)) throw Error('node check_r
         let visible=0,blocks=0;
         // Compare the unexpanded article to its bundled manuscript, including list items and tables.
         const compact=s=>s.replace(/\s+/g,'');
+        function manuscriptText(raw){
+          const text=raw.startsWith('|')?raw.split('\n').filter((_,n)=>n!==1).join('').replaceAll('|',''):raw;
+          return compact(text.replace(/^(?:####|-|\d+\.) /gm,'').replace(/(`{1,2}|\*\*|\$)([^\n]+?)\1/g,'$2'));
+        }
         function checkBlocks(id,section){
           const parent=document.getElementById(id);
           for(const [i,raw] of (section?.paragraphs||[]).entries()){
@@ -36,9 +40,7 @@ if(!file||extra||!/^\d{3,4}(,\d{3,4})*$/.test(widths)) throw Error('node check_r
               bad.push(key+' missing, hidden or misplaced');
               continue;
             }
-            const text=raw.startsWith('|')?raw.split('\n').filter((_,n)=>n!==1).join('').replaceAll('|',''):raw;
-            const expected=text.replace(/^(?:####|-|\d+\.) /gm,'').replace(/(`{1,2}|\*\*|\$)([^\n]+?)\1/g,'$2');
-            if(compact(el.innerText)!==compact(expected)) bad.push(key+' visible text differs from source');
+            if(compact(el.innerText)!==manuscriptText(raw)) bad.push(key+' visible text differs from source');
             else blocks++;
           }
         }
@@ -46,10 +48,12 @@ if(!file||extra||!/^\d{3,4}(,\d{3,4})*$/.test(widths)) throw Error('node check_r
           const root=document.getElementById(c.id).closest('article');
           const row={id:c.id,figures:[],tables:[],panels:[],withoutVisual:[]};
           byPaper.push(row);
-          for(const [sel,source] of [['.paperOverview',c.overview],['.paperEvidence',c.evidence?.paragraphs[0]]]){
-            const area=root.querySelector(sel);
-            if(!source||!area?.offsetHeight||!area.textContent.includes(source)) bad.push(c.id+sel);
-          }
+          const lead=root.querySelector('.paperOverview');
+          if(!c.overview||!shown(lead)||compact(lead.innerText)!==manuscriptText(c.overview))
+            bad.push(c.id+'.paperOverview');
+          // checkBlocks compares the text of every evidence paragraph, including the first.
+          if(!c.evidence?.paragraphs?.[0]||!shown(root.querySelector('.paperEvidence')))
+            bad.push(c.id+'.paperEvidence');
           if(document.querySelector('#quickType')){
             const art=root.querySelector('.folio .coverArt');
             if(!art?.getBBox().width||!art.getBoundingClientRect().width) bad.push(c.id+' missing illustration');
