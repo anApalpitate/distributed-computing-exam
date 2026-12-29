@@ -8,6 +8,71 @@ const target=process.argv[2]||pathToFileURL(file).href;
 const folder=path.resolve(__dirname,'../tmp/reader-qa/output/playwright');
 fs.mkdirSync(folder,{recursive:true});
 
+async function paperMastery(browser,phone){
+  const ctx=await browser.newContext({offline:target.startsWith('file:'),hasTouch:phone,isMobile:phone,
+    viewport:phone?{width:320,height:568}:{width:1366,height:768}});
+  try{
+    const p=await ctx.newPage(),errors=[];
+    p.on('pageerror',e=>errors.push(e.message));
+    p.setDefaultTimeout(6500);
+    const go=id=>p.goto(target+'#'+id);
+    const tap=sel=>phone?p.tap(sel):p.click(sel);
+    const button=id=>'[data-paper-mark="'+id+'"]';
+    const count=async(id,n,total)=>{
+      assert.match(await p.innerText(button(id)),n?/一键恢复/:/一键标记/);
+      assert.equal(await p.innerText(button(id)+' small'),n+'/'+total);
+    };
+    await go('all');
+    const papers=await p.evaluate(()=>JSON.parse(document.getElementById('library').textContent)
+      .chapters.filter(c=>c.file).map(c=>[c.id,c.topics.flatMap(t=>t.questions.map(q=>q.id))]));
+    assert.deepEqual(await p.locator('[data-paper-mark]').evaluateAll(nodes=>nodes.map(b=>b.dataset.paperMark)),
+      papers.map(([id])=>id));
+    const marked=()=>p.evaluate(()=>{
+      const {marks}=JSON.parse(localStorage.getItem('distributed-computing.exam.reader.v1'));
+      return Object.keys(marks).filter(id=>marks[id]).sort();
+    });
+    if(!phone) await p.setViewportSize({width:801,height:800});
+    for(const [id,ids] of papers){
+      await count(id,0,ids.length);
+      await tap(button(id));
+      await count(id,ids.length,ids.length);
+      assert.ok(await p.locator(button(id)).evaluate(b=>{
+        const header=b.closest('.breadcrumb');
+        return b.offsetHeight>=44&&[header,...header.querySelectorAll('button')].every(el=>el.scrollWidth<=el.clientWidth+1);
+      }),id+' controls overflowed');
+      assert.deepEqual(await marked(),ids.slice().sort());
+      assert.equal(await p.locator('#toc .qLink.done').count(),ids.length);
+      await tap(button(id));
+      assert.deepEqual(await marked(),[]);
+    }
+    // A partial, automatically acquired mark must clear without losing other papers or answers.
+    await go('02');
+    await tap(button('02'));
+    await go('01-s007');
+    await tap('[data-pick="01-s007"][value=A]');
+    await tap('[data-check="01-s007"]');
+    await tap('[data-favorite="01-s007"]');
+    await tap('[data-theory="01-k02"]');
+    await count('01',1,9);
+    await tap(button('01'));
+    await count('01',0,9);
+    await tap('#theoryReturn');
+    assert.ok(!await p.isChecked('[data-mark="01-s007"]'));
+    assert.ok(await p.isVisible('.correctChoice'));
+    assert.equal(await p.getAttribute('[data-favorite="01-s007"]','aria-pressed'),'true');
+    await go('02');
+    await p.reload();
+    await count('02',papers[1][1].length,papers[1][1].length);
+    assert.deepEqual(await marked(),papers[1][1].slice().sort());
+    await tap(button('02'));
+    await p.reload();
+    assert.deepEqual(await marked(),[]);
+    await count('02',0,papers[1][1].length);
+    assert.deepEqual(errors,[]);
+    console.log(phone?'Touch':'Desktop',papers.length,'papers: mark all, partial clear, isolation and reload passed');
+  }finally{await ctx.close()}
+}
+
 async function exercise(browser,phone){
   const desktop={width:1366,height:768}, portrait={width:390,height:844}, landscape={width:568,height:320};
   const ctx=await browser.newContext({offline:target.startsWith('file:'),hasTouch:phone,isMobile:phone,
@@ -363,6 +428,9 @@ async function exercise(browser,phone){
 }
 (async()=>{
   const browser=await chromium.launch({channel:'chrome'});
-  try{for(const phone of [false,true])await exercise(browser,phone);}
+  try{for(const phone of [false,true]){
+    await paperMastery(browser,phone);
+    await exercise(browser,phone);
+  }}
   finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

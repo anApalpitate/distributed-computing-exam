@@ -53,7 +53,32 @@ header{box-shadow:0 2px 9px #17376004}
 .breadcrumb button:first-child span{white-space:nowrap}
 .breadcrumb i{font-style:normal;color:#a2afc5}
 button.solid:not(:disabled):hover{color:white;filter:brightness(.94)}
-.breadcrumb svg{height:16px;width:16px}
+.breadcrumb svg{height:16px;width:16px;flex:none}
+.breadcrumb [data-drill]{flex:none;white-space:nowrap}
+.breadcrumb [data-paper-mark]{
+  flex:none;white-space:nowrap;min-height:44px;gap:6px;padding:6px 12px;border-radius:10px;
+  font-size:14px;font-weight:600;color:#09645b;background:#dff5ef
+}
+.breadcrumb [data-paper-mark][data-action=clear]{color:#865009;background:#fff1d9}
+.breadcrumb [data-paper-mark] small{font:600 12px/1.4 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+.breadcrumb [data-paper-mark]:enabled:hover{filter:brightness(.96);color:#064f48}
+.breadcrumb [data-paper-mark][data-action=clear]:enabled:hover{color:#784509}
+.breadcrumb .groupName{min-width:0;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:520px),(min-width:801px) and (max-width:900px){
+  .breadcrumb:has([data-paper-mark]) [data-catalog] svg:first-child{display:none}
+  .breadcrumb:has([data-paper-mark]) [data-catalog]{
+    display:grid;grid-template-columns:auto 16px;justify-content:start;gap:0 4px;
+  }
+  .breadcrumb:has([data-paper-mark]) [data-catalog] i{display:none}
+  .breadcrumb:has([data-paper-mark]) .groupName{
+    grid-row:2;grid-column:1/-1;max-width:100%;font-size:12px
+  }
+  .breadcrumb [data-paper-mark]{gap:4px;padding-inline:8px;font-size:13px}
+}
+@media(max-width:370px){
+  .breadcrumb:has([data-paper-mark]) .groupName{display:none}
+  .breadcrumb [data-paper-mark]{padding-inline:6px}
+}
 .folio{
   position:relative;isolation:isolate;overflow:hidden;
   display:flex;flex-direction:column;justify-content:center;
@@ -243,8 +268,8 @@ button.solid{border-radius:10px;box-shadow:0 3px 6px #3245c420}
   #sidebar footer button{min-height:44px}
   .breadcrumb{margin-bottom:5px;font-size:13px;gap:4px}
   .breadcrumb button:first-child{gap:5px;line-height:1.4}
-  .breadcrumb button:first-child svg:first-child,.breadcrumb button:last-child svg{display:none}
-  .breadcrumb button:last-child{font-size:13px;min-height:44px;padding-inline:11px;flex:none;box-shadow:none}
+  .breadcrumb button:first-child svg:first-child,.breadcrumb [data-drill] svg{display:none}
+  .breadcrumb [data-drill]{font-size:13px;min-height:44px;padding-inline:11px;flex:none;box-shadow:none}
   .folio{border-radius:13px;padding:13px clamp(114px,30vw,172px) 13px 15px;min-height:110px}
   .folio .coverArt{right:0;width:clamp(112px,30vw,172px)}
   .folio .paperHeading{gap:0 7px}
@@ -276,7 +301,7 @@ button.solid{border-radius:10px;box-shadow:0 3px 6px #3245c420}
 @media(max-width:370px){
   .tools .paths button{font-size:14px;padding-inline:3px}
   #quickType,#toggle,#findTool button{min-width:40px}
-  .breadcrumb button:last-child{padding-inline:8px}
+  .breadcrumb [data-drill]{padding-inline:8px}
   .folio{padding:11px 93px 11px 11px;min-height:92px}
   .folio .coverArt{width:92px}
   #paper .folio .lead{font-size:14px}

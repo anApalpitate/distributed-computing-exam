@@ -287,6 +287,24 @@ function toc(c){
       ${c.id==='rpc'&&!state.drill?'<button class="navRecap" data-jump="rpc-phase-1">请求 · 1–5 步</button><button class="navRecap" data-jump="rpc-phase-6">应答 · 6–10 步</button>':''}
       ${c.file&&!state.drill?`<button class="navRecap" data-jump="${c.id}-evidence">${icon('file')}${esc(c.evidence.title)}</button><button class="navRecap" data-jump="${c.id}-finish">${icon('bulb')}本篇小结与图解</button>`:''}</div>`;
 }
+function syncPaperMark(button){
+  const c=chapters.find(c=>c.id===button.dataset.paperMark);
+  const rows=questions(c), count=mastered(rows);
+  const label=count?'一键恢复':'一键标记';
+  button.dataset.action=count?'clear':'mark';
+  button.title=count?`取消本篇 ${count} 道题的掌握标记`:`将本篇 ${rows.length} 道题全部标为已掌握`;
+  button.setAttribute('aria-label',`${label}，${c.name}，${button.title}`);
+  button.innerHTML=icon(count?'repeat':'check')+label+`<small>${count}/${rows.length}</small>`;
+}
+function togglePaperMark(id){
+  const c=chapters.find(c=>c.id===id&&c.file);
+  if(!c) return;
+  const rows=questions(c), mark=mastered(rows)===0;
+  // Untouched questions must remain eligible for importing older progress.
+  for(const q of rows) if(mark||state.marks[q.id]) state.marks[q.id]=mark;
+  updateProgress();
+  save();
+}
 function updateProgress(){
   const list=available();
   const count=mastered(list);
@@ -297,6 +315,7 @@ function updateProgress(){
   $('meter').max=list.length||1;
   $('meter').value=count;
   if(state.drill) $('navTitle').textContent='习题目录';
+  for(const button of all('[data-paper-mark]',paper)) syncPaperMark(button);
   for(const box of all('[data-mark]',paper)) box.checked=!!state.marks[box.dataset.mark];
   for(const link of all('.qLink',nav)) syncQuestionLink(link);
 }
@@ -867,6 +886,7 @@ paper.addEventListener('click',e=>{
   if(btn.closest('.walk')) return;
   const d=btn.dataset;
   if('catalog' in d) chooseScope();
+  else if(d.paperMark) togglePaperMark(d.paperMark);
   else if(d.paperType) studyDesk.open('paperType',d.paperType);
   else if(d.rpcFold){
     for(const step of all('.rpcMove',paper)) step.open=d.rpcFold==='show';

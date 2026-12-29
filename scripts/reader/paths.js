@@ -153,8 +153,9 @@ function articleView(c,index){
   const rpc=['04','05','06','07','08','09'].includes(c.id)&&byId.has('rpc-q01');
   return `<article data-chapter="${c.id}" data-pdf="${c.pdf||''}">
     <div class="chapter" id="${c.id}" data-point>
-      <div class="breadcrumb"><button data-catalog>${icon('book')}${c.file?`<span>第 ${c.id} 篇</span><i>/</i>`:''}${esc(c.group)} ${icon('down')}</button>
-      <button data-drill="${c.id}">${icon('file')}练本篇 · ${questions(c).length}</button></div>
+      <div class="breadcrumb"><button data-catalog>${icon('book')}${c.file?`<span>第 ${c.id} 篇</span><i>/</i>`:''}<span class="groupName">${esc(c.group)}</span> ${icon('down')}</button>
+      <button data-drill="${c.id}">${icon('file')}练本篇 · ${questions(c).length}</button>
+      ${c.file?`<button data-paper-mark="${c.id}"></button>`:''}</div>
       <div class="folio"><svg class="coverArt" viewBox="0 0 246 144" aria-hidden="true"><use href="#art-${motif}"/></svg>
       <div class="paperHeading"><h1>${esc(c.name)}</h1>${difficultyTag(c)}${paperTag(c,true)}</div>
       ${c.headline?`<p class="lead">${esc(c.headline)}</p>`:''}</div>
