@@ -31,6 +31,19 @@ class IntegrityTests(unittest.TestCase):
         self.assertEqual(page.count('id="10-k02"'), 1)
         self.assertLess(page.index('id="10-k02"'), page.index('<details>'))
 
+    def test_paper_origins(self):
+        origins = study.paper_origins()
+        self.assertEqual(origins["13"]["year"], 2020)
+        self.assertIn("戴尔", origins["21"]["team"])
+        origins["10"]["year"] = "未知"
+        with patch("study.read", return_value=json.dumps(origins)):
+            with self.assertRaisesRegex(ValueError, "10 论文年份"):
+                study.paper_origins()
+        del origins["10"]
+        with patch("study.read", return_value=json.dumps(origins)):
+            with self.assertRaisesRegex(ValueError, "篇目编号"):
+                study.paper_origins()
+
     def test_lesson_headings(self):
         study.check_headings("## 02-k02 tablet 分片与定位\n\n首次请求发给谁？", "02")
         for heading in ("## 02-k02 tablet 是什么", "#### 首次请求发给谁", "# 02 地址缓存？"):
@@ -117,6 +130,7 @@ class IntegrityTests(unittest.TestCase):
             (root / story).parent.mkdir(parents=True)
             (root / story).write_bytes((study.ROOT / story).read_bytes())
             with (
+                patch.object(study, "paper_origins", return_value=study.paper_origins()),
                 patch.object(study, "ROOT", root),
                 patch.object(
                     study,

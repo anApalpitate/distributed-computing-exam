@@ -143,8 +143,11 @@ function difficultyTag(c){
 function paperTag(c,clickable=false){
   if(!c.paperType) return '';
   const {code,label}=c.paperType;
+  const {year,venue}=c.origin;
   const tag=`<em class="paperTag" data-type="${code}">${esc(label)}</em>`;
-  return clickable?`<button class="typeLink" data-paper-type="${esc(label)}" aria-label="查看同类论文，${esc(label)}">${tag}</button>`:tag;
+  const type=clickable?`<button class="typeLink" data-paper-type="${esc(label)}" aria-label="查看同类论文，${esc(label)}">${tag}</button>`:tag;
+  const date=`<time class="yearTag" datetime="${year}" title="${esc(venue)} ${year}">${clickable?esc(venue)+' ':''}${year}</time>`;
+  return `<span class="paperTags">${type}${date}</span>`;
 }
 function articleView(c,index){
   const motif=['data','rpc','model','chip','cluster'][groups.indexOf(c.group)]||'rpc';
@@ -159,6 +162,7 @@ function articleView(c,index){
       <div class="folio"><svg class="coverArt" viewBox="0 0 246 144" aria-hidden="true"><use href="#art-${motif}"/></svg>
       <div class="paperHeading"><h1>${esc(c.name)}</h1>${difficultyTag(c)}${paperTag(c,true)}</div>
       ${c.headline?`<p class="lead">${esc(c.headline)}</p>`:''}</div>
+      ${c.origin?`<div class="paperTeam"><b>研究团队</b><span>${esc(c.origin.team)}</span></div>`:''}
       ${c.overview?`<p class="paperOverview" id="${c.id}-overview" data-read-block>${studyDesk.annotate(c.overview)}</p>`:''}
       ${!index&&(c.file||c.id==='rpc')?`<div class="readingKey" role="group" aria-label="正文标记">
         <strong class="concept">重点概念</strong><code>代码与数据</code><span class="math">变量与公式</span>

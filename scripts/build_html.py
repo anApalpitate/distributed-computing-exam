@@ -13,7 +13,7 @@ from markdown_it import MarkdownIt
 import supplement
 import visuals
 from diagrams import diagrams
-from study import ROOT, build, check_headings, fail, read, sections, sources
+from study import ROOT, build, check_headings, fail, paper_origins, read, sections, sources
 
 READER = ROOT / "scripts/reader"
 OUT = ROOT / "index.html"
@@ -44,6 +44,7 @@ def image(path):
 
 def catalog():
     papers = {}
+    origins = paper_origins()
     for group in re.split(r"(?m)^## ", read(ROOT / "README.md")):
         for match in re.finditer(
             r"\| \[(\d\d) (.+?)\]\(\./review/(.+?\.md)\) \| (.*?) \| \[(\d+) 题\].*?\[(\d+) 页\]",
@@ -52,7 +53,8 @@ def catalog():
             n, name, file, recall, count, pages = match.groups()
             fail(n not in papers and file.startswith(n + "-"), file)
             papers[n] = dict(id=n, name=name, group=group.splitlines()[0],
-                             file=file, recall=recall, count=int(count), pages=int(pages))
+                             file=file, recall=recall, count=int(count), pages=int(pages),
+                             origin=origins[n])
     fail(list(papers) == [f"{i:02}" for i in range(1, 23)], "README 篇目编号异常")
     fail(sum(p["pages"] for p in papers.values()) == 413, "页数异常")
     categories = json.loads(read(ROOT / "guides/paper_types.json"))

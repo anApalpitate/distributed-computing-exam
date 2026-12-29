@@ -5,6 +5,7 @@ const {pathToFileURL}=require('node:url');
 const {chromium}=require('playwright-core');
 const file=path.resolve(__dirname,'../index.html');
 const target=process.argv[2]||pathToFileURL(file).href;
+const origins=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../guides/paper_origins.json'),'utf8'));
 const folder=path.resolve(__dirname,'../tmp/reader-qa/output/playwright');
 fs.mkdirSync(folder,{recursive:true});
 
@@ -23,6 +24,13 @@ async function paperMastery(browser,phone){
       assert.equal(await p.innerText(button(id)+' small'),n+'/'+total);
     };
     await go('all');
+    const bylines=await p.locator('.chapter .yearTag').evaluateAll(tags=>tags.map(tag=>{
+      const chapter=tag.closest('.chapter');
+      return [chapter.id,tag.dateTime,tag.textContent,chapter.querySelector('.paperTeam span').textContent];
+    }));
+    assert.deepEqual(bylines,Object.entries(origins).sort().map(([id,{year,venue,team}])=>
+      [id,String(year),venue+' '+year,team]));
+    assert.equal(await p.locator('.paperTeam + .paperOverview').count(),22);
     const papers=await p.evaluate(()=>JSON.parse(document.getElementById('library').textContent)
       .chapters.filter(c=>c.file).map(c=>[c.id,c.topics.flatMap(t=>t.questions.map(q=>q.id))]));
     assert.deepEqual(await p.locator('[data-paper-mark]').evaluateAll(nodes=>nodes.map(b=>b.dataset.paperMark)),
@@ -221,6 +229,10 @@ async function exercise(browser,phone){
     const levels=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../guides/paper_difficulty.json'),'utf8'));
     const expected=Object.fromEntries(Object.entries(levels).flatMap(([level,ids])=>ids.map(id=>[id,`[${level}]`])));
     const checkLevels=async selector=>{
+      const years=await p.locator(selector+' .yearTag').evaluateAll(tags=>tags.map(tag=>[
+        tag.closest('button')?.dataset.single||tag.closest('label').querySelector('input').value,tag.textContent
+      ]));
+      assert.deepEqual(years,Object.entries(origins).sort().map(([id,{year}])=>[id,String(year)]));
       const tags=await p.locator(selector+' .difficultyTag').evaluateAll(nodes=>nodes.map(el=>[
         el.closest('button')?.dataset.single||el.closest('label')?.querySelector('input').value,el.textContent
       ]));

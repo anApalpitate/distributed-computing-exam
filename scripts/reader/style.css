@@ -240,7 +240,7 @@ dialog::backdrop{background:#17264a48}
 .scopeTools{display:flex;gap:9px;padding-bottom:12px}
 .scopeTools button{flex:1;color:var(--blue)}
 #chapterList button,#chapterList label{display:flex;justify-content:flex-start;align-items:center;width:100%;padding:8px 12px;gap:14px;font-size:14px;border-radius:8px}
-#chapterList button span{width:64px;text-align:center;border-radius:5px;font-size:13px;color:var(--accent);background:var(--tint)}
+#chapterList button span[data-chapter]{width:64px;text-align:center;border-radius:5px;font-size:13px;color:var(--accent);background:var(--tint)}
 #chapterList button small{margin-left:auto;color:var(--muted)}
 #chapterList button:hover,#chapterList label:hover,#chapterList .chosen{background:var(--hover);color:var(--blue)}
 .hint{font-size:13px;color:var(--muted);margin-bottom:10px}
@@ -372,8 +372,8 @@ nav .noteDot{height:8px;width:8px;box-shadow:0 0 0 2px #ffedb4,inset 0 0 0 1px #
   .row{padding:3px 0}
   .row b{font-size:13px}
   #chapterList button,#chapterList label{padding:9px 5px;gap:7px;font-size:13px;min-height:44px}
-  #chapterList button span,#chapterList button small{flex:none}
-  #chapterList button span{width:54px}
+  #chapterList button span[data-chapter],#chapterList button small{flex:none}
+  #chapterList button span[data-chapter]{width:54px}
   .imagePanel{width:96vw}
   .zoom img{max-height:calc(94dvh - 72px)}
   .zoom.full{min-width:1150px}

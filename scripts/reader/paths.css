@@ -141,6 +141,8 @@ button.solid:hover{color:white;background:#2143b3}
 .paperHeading{margin:10px 0 8px}
 #paper .paperHeading h1{margin:0}
 .typeLink{min-height:44px}
+.paperTags{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 7px}
+.yearTag{font:600 12px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#475c7b;background:#eef2f8;border-radius:5px;padding:2px 7px;white-space:nowrap}
 .paperTag{display:inline-flex;align-items:center;white-space:nowrap;line-height:1.55;font-size:12px;font-weight:550;font-style:normal;letter-spacing:0;padding:2px 8px;border-radius:5px;background:#edf2ff;color:#354fa9}
 .paperTag[data-type=representative]{background:#e3f6ef;color:#106651}
 .paperTag[data-type=specialized]{background:#f3edff;color:#6840a3}
@@ -148,10 +150,10 @@ button.solid:hover{color:white;background:#2143b3}
 .typeLink:hover .paperTag{text-decoration:underline;text-underline-offset:3px}
 #chapterList .catalogName{font-weight:500;text-align:left;gap:4px 8px;flex:1}
 #chapterList button span[data-chapter],#chapterList button small{flex:none}
-#chapterList label .paperTag{margin-left:auto}
+#chapterList label .paperTags{margin-left:auto}
 .typeNote{font-size:13px;color:#57667e;line-height:1.6;margin:4px 0 12px}
 @media(max-width:480px){
-  #chapterList .paperTag{font-size:11px;padding-inline:5px}
+  #chapterList .paperTag,#chapterList .yearTag{font-size:11px;padding-inline:5px}
   .paperHeading{gap:0 8px;margin:4px 0}
   .paperHeading .typeLink{margin-block:-4px}
 }

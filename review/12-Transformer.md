@@ -6,6 +6,8 @@
 
 ## 注意力与序列建模
 
+**NIPS 2017** · Google Brain 和 Google Research（多伦多大学的 Aidan N. Gomez 在 Google Brain 完成此项工作）
+
 Transformer 是一种以注意力为核心的序列模型。原论文研究机器翻译，目标是让相隔很远的词能直接交换信息，同时让训练中各个位置的计算尽可能并行。
 
 <a id="12-k01"></a>

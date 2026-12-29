@@ -1,6 +1,7 @@
 """Generate the review copies from three Markdown sources, using fixed IDs."""
 
 import html
+import json
 import os
 import re
 import sys
@@ -35,6 +36,18 @@ def sources(name):
     return [read(Path(d) / name) for d in ("notes", "questions", "answers")]
 
 
+def paper_origins():
+    origins = json.loads(read(ROOT / "guides/paper_origins.json"))
+    expected = {p.name[:2] for p in (ROOT / "notes").glob("[0-9][0-9]-*.md")}
+    fail(set(origins) == expected, "论文来源与篇目编号不符")
+    for n, entry in origins.items():
+        fail(set(entry) == {"year", "venue", "team"} and
+             isinstance(entry["year"], int) and 1900 <= entry["year"] <= 2099 and
+             all(isinstance(entry[k], str) and entry[k].strip() for k in ("venue", "team")),
+             f"{n} 论文年份、出处或研究团队异常")
+    return origins
+
+
 def sections(s, idpat, name):
     blocks = re.split(r'(?m)^<a id="(' + idpat + r')"></a>\n', s)[1:]
     result = {}
@@ -44,7 +57,7 @@ def sections(s, idpat, name):
     return result
 
 
-def merge(name, ns, qs, ans):
+def merge(name, ns, qs, ans, *, origin=None):
     n = name[:2]
     q = sections(qs, n + "-q[0-9]+", name)
     a = sections(ans, n + "-a[0-9]+", name)
@@ -82,6 +95,11 @@ def merge(name, ns, qs, ans):
                        r'<a id="\2"></a>\n\n#\1 \3', raw, flags=re.M)
     narrative = re.sub(r"^## ", "### ", narrative, flags=re.M)
     narrative = re.sub(r"^# .+? · ", "## ", narrative)
+    if origin is None:
+        origin = paper_origins()[n]
+    heading, content = narrative.split("\n\n", 1)
+    byline = f'**{origin["venue"]} {origin["year"]}** · {origin["team"]}'
+    narrative = f"{heading}\n\n{byline}\n\n{content}"
     narrative = re.sub(r"^> (.+?) · 第 (\d+)(.*?) 页$",
                        rf"> [\1 · 第 \2\3 页](../markdown/{name}#p\2)", narrative, flags=re.M)
     out = [
@@ -155,11 +173,12 @@ def links(documents):
 def build(names, check=False):
     review = {}
     docs = {}
+    origins = paper_origins()
     for name in names:
         notes, q, a = sources(name)
         for d, s in zip(("notes", "questions", "answers"), (notes, q, a)):
             docs[ROOT / d / name] = s
-        review[ROOT / "review" / name] = merge(name, notes, q, a)
+        review[ROOT / "review" / name] = merge(name, notes, q, a, origin=origins[name[:2]])
     links({**review, **docs})
     if not check:
         Path("review").mkdir(exist_ok=True)

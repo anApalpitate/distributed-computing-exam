@@ -162,7 +162,7 @@ const studyDesk=(()=>{
     for(const c of chapters){
       const label=chapterName(c);
       if(c.file) entries.push({id:c.id,type:'paper',label:c.group+' · '+c.paperType.label,title:label,
-        body:[c.headline,unmarked(c.overview),c.title,c.recall,c.caseTitle,c.case,plain(c.intro),plain(c.citation)].join(' ')});
+        body:[c.origin.venue,c.origin.year,c.origin.team,c.headline,unmarked(c.overview),c.title,c.recall,c.caseTitle,c.case,plain(c.intro),plain(c.citation)].join(' ')});
       if(c.evidence) entries.push({id:c.id+'-evidence',type:'topic',label,
         title:c.evidence.title,body:c.evidence.paragraphs.map(unmarked).join(' ')+' '+visualText(c.id+'-evidence')});
       if(c.primer){

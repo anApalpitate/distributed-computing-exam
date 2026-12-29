@@ -45,12 +45,17 @@ def check():
     chapters = data["chapters"]
     papers = [c for c in chapters if c.get("file")]
     categories = json.loads(read(ROOT / "guides/paper_types.json"))
+    origins = json.loads(read(ROOT / "guides/paper_origins.json"))
     assigned = [n for v in categories.values() for n in v["ids"]]
     fail(sorted(assigned) == sorted(c["id"] for c in papers), "每篇论文须有且仅有一个文献类型")
     for c in chapters:
         if not c.get("file"):
-            fail("paperType" not in c, "课堂延伸不应带论文标签")
+            fail("paperType" not in c and "origin" not in c, "课堂延伸不应带论文标签")
             continue
+        origin = origins[c["id"]]
+        byline = f'**{origin["venue"]} {origin["year"]}** · {origin["team"]}'
+        fail(c["origin"] == origin and byline in read(ROOT / "review" / c["file"]),
+             c["id"] + " 论文来源与整合稿不一致")
         tag = c["paperType"]
         entry = categories[tag["code"]]
         fail(c["id"] in entry["ids"] and all(tag[k] == entry[k] for k in ("label", "focus")),
