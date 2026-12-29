@@ -1,5 +1,5 @@
 'use strict';
-const {chapters, images, glossary, previous = {}, visuals = {}} = JSON.parse(document.getElementById('library').textContent);
+const {chapters, images, glossary, previous = {}, priorV2 = {}, visuals = {}} = JSON.parse(document.getElementById('library').textContent);
 const $ = id => document.getElementById(id);
 const all = (selector, root=document) => [...root.querySelectorAll(selector)];
 const icon = name => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
@@ -49,17 +49,23 @@ const routes = new Map([
 const checked=new Set();
 // Old letters can only be reused if the four alternatives still mean the same thing.
 const revised=id=>Object.hasOwn(previous,id);
-const picksKey=storeKey+'.picks.v2', oldPicksKey=storeKey+'.picks';
+const revisedAgain=id=>Object.hasOwn(priorV2,id);
+const picksKey=storeKey+'.picks.v3', v2PicksKey=storeKey+'.picks.v2', oldPicksKey=storeKey+'.picks';
 function readPicks(){
   const current=localStorage.getItem(picksKey);
   if(current!==null) return JSON.parse(current);
-  return Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(oldPicksKey)||'{}'))
-    .filter(([id,v])=>!revised(id)&&byId.get(id)?.choices?.[v]));
+  const second=localStorage.getItem(v2PicksKey);
+  const saved=second??localStorage.getItem(oldPicksKey)??'{}';
+  const changed=second===null?revised:revisedAgain;
+  return Object.fromEntries(Object.entries(JSON.parse(saved))
+    .filter(([id,v])=>!changed(id)&&byId.get(id)?.choices?.[v]));
 }
-function previousPicks(){
+function previousPicks(version=1){
+  const key=version===2?v2PicksKey:oldPicksKey;
+  const changed=version===2?revisedAgain:revised;
   try{
-    return Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(oldPicksKey)||'{}'))
-      .filter(([id,v])=>revised(id)&&typeof v==='string'&&/^[A-D]$/.test(v)));
+    return Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(key)||'{}'))
+      .filter(([id,v])=>changed(id)&&typeof v==='string'&&/^[A-D]$/.test(v)));
   }catch{ return {}; }
 }
 let picks={};
@@ -176,14 +182,18 @@ function results(q){
 }
 function priorResponse(id){
   if(!revised(id)) return '';
-  const pick=previousPicks()[id], attempt=examRoom.previousAttempt(id);
-  if(!pick&&!attempt) return '';
-  const old=previous[id];
-  const line=(label,key)=>`<div>${label} ${key} · ${esc(old.choices[key])}</div>`;
+  const rows=[2,1].map(version=>{
+    const old=(version===2?priorV2:previous)[id];
+    if(!old) return '';
+    const pick=previousPicks(version)[id], attempt=examRoom.previousAttempt(id,version);
+    if(!pick&&!attempt) return '';
+    const line=(label,key)=>`<div>${label} ${key} · ${esc(old.choices[key])}</div>`;
+    return `<p>第 ${version} 版 · ${esc(old.name)}</p>${pick?line('旧版练习选择',pick):''}
+      ${attempt?line('旧版上次核对',attempt.pick)+'累计答错 '+attempt.errors+' 次':''}`;
+  }).join('');
+  if(!rows) return '';
   return `<details class="evidence priorResponse"><summary>本题已修订 · 查看旧版作答</summary>
-    <p>${esc(old.name)}</p>${pick?line('旧版练习选择',pick):''}
-    ${attempt?line('旧版上次核对',attempt.pick)+'累计答错 '+attempt.errors+' 次':''}
-    <p>旧版选择单独保存，新版请重新作答。收藏、笔记和手动掌握仍保留。</p></details>`;
+    ${rows}<p>旧版选择单独保存，新版请重新作答。收藏、笔记和手动掌握仍保留。</p></details>`;
 }
 function question(q){
   const title=`<span class="number">${q.num}</span>${tags(q)}`;

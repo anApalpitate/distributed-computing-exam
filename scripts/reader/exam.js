@@ -5,16 +5,23 @@ const examRoom=(()=>{
   const chapterOf=q=>chapters.find(c=>c.id===owner.get(q.id));
   const topicOf=q=>chapterOf(q).topics.find(t=>t.questions.some(x=>x.id===q.id));
   const oldHistoryKey=storeKey+'.attempt.', historyKey=oldHistoryKey+'v2.';
-  const historyFor=id=>(revised(id)?historyKey:oldHistoryKey)+id;
-  function previousAttempt(id){
-    const a=revised(id)&&readLocal(oldHistoryKey+id);
+  const newestKey=oldHistoryKey+'v3.';
+  const archiveKey=version=>version===2?historyKey:oldHistoryKey;
+  const historyFor=id=>(revisedAgain(id)?newestKey:revised(id)?historyKey:oldHistoryKey)+id;
+  function previousAttempt(id,version=1){
+    const a=(version===2?revisedAgain(id):revised(id))&&readLocal(archiveKey(version)+id);
     if(a&&isChoice(id,a.pick)&&Number.isSafeInteger(a.errors)&&a.errors>=0) return a;
   }
-  const oldVersion=(sheet,id)=>sheet.revision!==2&&revised(id);
+  function oldVersion(sheet,id){
+    if(sheet.revision===3) return 0;
+    if(sheet.revision===2) return revisedAgain(id)?2:0;
+    return revised(id)?1:0;
+  }
   function sheetQuestion(sheet,id){
     const q=byId.get(id);
-    if(!oldVersion(sheet,id)) return q;
-    const old=previous[id];
+    const version=oldVersion(sheet,id);
+    if(!version) return q;
+    const old=(version===2?priorV2:previous)[id];
     return {...q,...old,analysis:'<p>'+esc(old.explanation)+'</p>'};
   }
   const sheetKey=storeKey+'.sheet.v1', reportKey=storeKey+'.report.v1';
@@ -65,7 +72,7 @@ const examRoom=(()=>{
   }
   window.addEventListener('storage',e=>{
     if(e.key?.startsWith(oldHistoryKey)){
-      const id=e.key.slice(e.key.startsWith(historyKey)?historyKey.length:oldHistoryKey.length);
+      const id=e.key.slice(oldHistoryKey.length).split('.').pop();
       if(!byId.has(id)) return;
       readAttempt(id);
       updateTotal();
@@ -234,7 +241,7 @@ const examRoom=(()=>{
   function askStart(items,title,extra={}){
     const ids=[...new Set(items.map(q=>q.id))];
     if(!ids.length) return home();
-    pending={...extra,revision:2,ids,title,index:0,picks:{},flags:[],text:'',ink:[],onPaper:false,steps:[]};
+    pending={...extra,revision:3,ids,title,index:0,picks:{},flags:[],text:'',ink:[],onPaper:false,steps:[]};
     if(!draft) return start();
     show('已有未交卷的练习',`<div class="examConfirm"><h3>${esc(draft.title)} · 已答 ${answered(draft)} / ${draft.ids.length}</h3>
       <p>开始「${esc(title)}」会替换当前草稿。收藏、笔记和已核对的结果都会保留。</p>
@@ -489,9 +496,10 @@ const examRoom=(()=>{
     record(report.ids.filter(id=>!oldVersion(report,id)).map(id=>[id,report.picks[id]]));
     for(const id of report.ids){
       const pick=report.picks[id];
-      if(!oldVersion(report,id)||!isChoice(id,pick)) continue;
-      const errors=(previousAttempt(id)?.errors||0)+Number(pick!==previous[id].correct);
-      if(!writeLocal(oldHistoryKey+id,{pick,errors})) storageWarning();
+      const version=oldVersion(report,id);
+      if(!version||!isChoice(id,pick)) continue;
+      const errors=(previousAttempt(id,version)?.errors||0)+Number(pick!==byId.get(id).correct);
+      if(!writeLocal(archiveKey(version)+id,{pick,errors})) storageWarning();
     }
     updateProgress();
     writeLocal(sheetKey,null);
@@ -501,8 +509,8 @@ const examRoom=(()=>{
     if(!saved) $('options').insertAdjacentHTML('afterbegin','<p role="alert">本次答卷未能保存，刷新前请先完成复盘。</p>');
   }
   function mistakes(tab='wrong'){
-    const oldPicks=previousPicks();
-    const archived=graded.filter(q=>oldPicks[q.id]||previousAttempt(q.id));
+    const oldPicks={...previousPicks(),...previousPicks(2)};
+    const archived=graded.filter(q=>oldPicks[q.id]||previousAttempt(q.id)||previousAttempt(q.id,2));
     const todo=wrong(), corrected=graded.filter(q=>outcome(q)==='right'&&attempts.get(q.id).errors);
     const list=tab==='wrong'?todo:corrected;
     const sections=chapters.map(c=>{
@@ -524,7 +532,7 @@ const examRoom=(()=>{
         <button data-test="home" class="studyLink">另选练习</button></div>`:''}
       ${archived.length?`<details><summary>旧版作答 · ${archived.length} 题</summary>
         <p class="studyHint">点击题号前往新版，可在题目下方查看旧版选择。</p>
-        ${archived.map(q=>`<div class="missRow"><button data-go="${q.id}">${esc(q.num)} · ${esc(previous[q.id].name)}</button></div>`).join('')}</details>`:''}
+        ${archived.map(q=>`<div class="missRow"><button data-go="${q.id}">${esc(q.num)} · ${esc(q.name)}</button></div>`).join('')}</details>`:''}
       ${sections||`<div class="studyEmpty"><p>${tab==='wrong'?'目前没有待订正的单选题。':'把曾答错的单选题答对后，就能在这里复习。'}</p>
         <button data-test="home" class="studyPrimary">开始自测 ${icon('arrow')}</button></div>`}
       <button class="studyLink" data-backup>学习记录备份与导入 ${icon('arrow')}</button>`,'errorsPanel');
@@ -606,6 +614,6 @@ const examRoom=(()=>{
     for(const id of Object.keys(rows)) readAttempt(id);
     updateTotal();
   }
-  return {record,outcome,home,mistakes,review,fromGroup,practiceVisible,rpc,historyFor,oldHistoryKey,previousAttempt,restoreAttempts,
+  return {record,outcome,home,mistakes,review,fromGroup,practiceVisible,rpc,historyFor,archiveKey,previousAttempt,restoreAttempts,
     getAttempts:()=>Object.fromEntries(attempts)};
 })();

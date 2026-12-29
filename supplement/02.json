@@ -83,10 +83,10 @@
       "page": 3,
       "stem": "Bigtable 把内存中的更新写成 SSTable 文件。生成的 SSTable 具有哪些性质？",
       "options": [
-        "按键有序，持久保存，内容不可原地修改",
-        "按键有序，持久保存，允许原地修改",
-        "按写入时间追加，持久保存，可持续追加",
-        "按键有序，只存放在内存中，可随时修改"
+        "按键排序，持久保存，写成后不可原地修改",
+        "按键排序，持久保存，允许原地修改",
+        "按写入时间排列，持久保存，允许继续追加",
+        "按键排序，存放在内存中，允许原地修改"
       ],
       "answer": "A",
       "why": "SSTable 持久保存有序的键值映射，生成后不可变。后续更新进入内存结构，原文件不被原地改写。按到达顺序追加更像日志，驻留内存的可变结构是 memtable。",
@@ -119,15 +119,15 @@
       "id": "02-s319",
       "topic": "02-k03",
       "page": 6,
-      "stem": "Bigtable 把某个 tablet 的全部 SSTable 重写为一个 SSTable，并清理不再需要的删除标记。这属于哪种操作？",
+      "stem": "Bigtable 希望清除某个 tablet 的过期删除标记，并把它的所有 SSTable 重写成一个文件。这属于哪种操作？",
       "options": [
         "大压实（major compaction）",
         "小压实（minor compaction）",
-        "只合并部分文件的压实",
-        "tablet 分裂"
+        "合并部分 SSTable（局部压实）",
+        "分裂（tablet splitting）"
       ],
       "answer": "A",
-      "why": "大压实覆盖了所有旧文件，能确认被删除的旧值不会再出现。小压实主要把内存更新写成文件，部分合并仍可能需要保留删除标记，分裂则改变行键范围。",
+      "why": "大压实会合并全部 SSTable，能清除已失效的删除标记。局部合并只处理一部分文件，不能据此清掉指向其他旧文件的标记。小压实把内存更新写成文件，分裂则把行范围拆开。",
       "evidence": [
         "A merging compaction that rewrites all SSTables into exactly one SSTable is called a ",
         "major compaction",

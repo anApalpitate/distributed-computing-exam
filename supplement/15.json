@@ -100,7 +100,7 @@
       "id": "15-s207",
       "topic": "15-k02",
       "page": 7,
-      "stem": "DianNao 的 NFU-3 要近似计算 sigmoid。它怎样利用输入所在的区间来降低计算开销？",
+      "stem": "DianNao 的 NFU-3 如何用较少的计算来近似 sigmoid 函数？",
       "options": [
         "逐项计算指数函数的完整表达式",
         "按区间选择系数做分段线性插值",

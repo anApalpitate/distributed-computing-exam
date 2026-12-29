@@ -323,14 +323,17 @@ def library(only=None):
         counts = {s: sum(q["source"] == s for q in questions) for s in ("mock", "class", "extra", "rpc", "peer")}
         fail(counts == {"mock": 113, "class": 4, "extra": 2, "rpc": 1, "peer": 88}, str(counts))
     previous = json.loads(read(ROOT / "guides/previous_questions.json"))
+    prior_v2 = json.loads(read(ROOT / "guides/previous_questions_v2.json"))
     current = {q["id"]: q for q in questions}
     if only:
+        prior_v2 = {k: v for k, v in prior_v2.items() if k in current}
         previous = {k: v for k, v in previous.items() if k in current}
-    for key, old in previous.items():
+    fail(prior_v2.keys() <= previous.keys(), "第二版存档缺少第一版对应题")
+    for key, old in [*previous.items(), *prior_v2.items()]:
         fail(key in current and current[key]["source"] in ("mock", "peer")
              and old["correct"] == current[key]["correct"] and list(old["choices"]) == list("ABCD")
              and old["name"] and old["explanation"], key + " 旧版题目或计分规则异常")
-    return dict(chapters=chapters, images=images, previous=previous, glossary=supplement.glossary(),
+    return dict(chapters=chapters, images=images, previous=previous, priorV2=prior_v2, glossary=supplement.glossary(),
                 visuals=visuals.collect(chapters, partial=bool(only)))
 
 

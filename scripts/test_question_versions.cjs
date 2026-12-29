@@ -1,4 +1,4 @@
-// Synthetic v1/v2 data only. Each run uses an isolated, offline Chrome profile.
+// Synthetic v1/v2/v3 data only. Each run uses an isolated, offline Chrome profile.
 const assert = require('node:assert/strict');
 const {chromium}=require('playwright-core');
 const path=require('node:path');
@@ -66,11 +66,65 @@ async function check(browser){
   assert.ok(await p.isChecked('[data-pick="'+old+'"][value=C]'));
   assert.match(await p.textContent('.priorResponse'),/分类树/);
   assert.equal(await p.evaluate(k=>localStorage.getItem(k),prefix+'.note.'+old),'旧例题');
+  // An answer letter can occur in three editions with different text.
+  const id='16-q06';
+  const {previous,priorV2}=JSON.parse(await p.textContent('#library'));
+  const revised=Object.keys(priorV2);
+  assert.ok(revised.includes(id));
+  const backup2={format:'distributed-computing.exam.records.v2',
+    picks:Object.fromEntries(revised.map(k=>[k,'A'])),
+    results:Object.fromEntries(revised.map(k=>[k,{pick:'D',errors:1}])),
+    oldPicks:{[id]:'C'},oldResults:{[id]:{pick:'C',errors:1}},
+    notes:{},marks:{},favorites:{}};
+  await go('backup');await upload(backup2);
+  await p.click('[data-import-records]');await p.click('[data-finish]');
+  await go(id);
+  assert.equal(await p.locator('[data-pick]:checked').count(),0);
+  const history=await p.textContent('.priorResponse');
+  assert.ok(history.includes(previous[id].choices.C));
+  assert.ok(history.includes(priorV2[id].choices.A));
+  assert.ok(history.includes(priorV2[id].choices.D));
+  const sheet2={...draft,ids:[id],revision:2,picks:{[id]:'D'},flags:[]};
+  await p.evaluate(({prefix,sheet2})=>localStorage.setItem(prefix+'.sheet.v1',JSON.stringify(sheet2)),{prefix,sheet2});
+  await p.reload();await go('exam');await act('resume');
+  assert.equal(await p.innerText('#sheetPrompt'),priorV2[id].name);
+  await act('confirm');await act('submit');
+  await p.click('.solution summary');
+  assert.ok((await p.innerText('.solution .picked')).includes(priorV2[id].choices.D));
+  assert.equal((await get('.attempt.v2.'+id)).errors,2);
+  assert.equal(await get('.attempt.v3.'+id),null);
+  await p.click('#close');await go(id);
+  await p.click('[data-pick="'+id+'"][value=B]');
+  await p.click('[data-check="'+id+'"]');
+  assert.equal((await get('.attempt.v3.'+id)).pick,'B');
+  await go('backup');
+  const download3=p.waitForEvent('download');
+  await p.click('[data-download-records]');
+  const copy3=JSON.parse(fs.readFileSync(await (await download3).path(),'utf8'));
+  assert.equal(copy3.format,'distributed-computing.exam.records.v3');
+  assert.deepEqual(copy3.v2Picks,backup2.picks);
+  assert.equal(copy3.v2Results[id].errors,2);
+  assert.equal(copy3.oldResults[id].errors,1);
+  assert.equal(copy3.results[id].errors,0);
+  for(const k of revised.filter(k=>k!==id)){
+    assert.equal(copy3.picks[k],undefined);
+    assert.equal(copy3.results[k],undefined);
+    assert.deepEqual(copy3.v2Results[k],backup2.results[k]);
+  }
+  await p.evaluate(()=>localStorage.clear());
+  await p.reload();await go('backup');await upload(copy3);
+  await p.click('[data-import-records]');await p.click('[data-finish]');
+  await p.reload();await go(id);
+  assert.ok(await p.isChecked('[data-pick="'+id+'"][value=B]'));
+  assert.equal(await p.textContent('.priorResponse').then(t=>t.includes(priorV2[id].choices.D)),true);
+  assert.equal((await get('.attempt.'+id)).pick,'C');
+  assert.equal((await get('.attempt.v2.'+id)).pick,'D');
+  assert.equal((await get('.attempt.v3.'+id)).pick,'B');
   assert.deepEqual(errors,[]);
   await ctx.close();
 }
 (async()=>{
   const browser=await chromium.launch({channel:'chrome'});
-  try{await check(browser);console.log('Old backup, draft, report, revised pick, v2 round trip passed');}
+  try{await check(browser);console.log('Old backup, draft, report, revised pick, v1/v2 import and v3 round trip passed');}
   finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

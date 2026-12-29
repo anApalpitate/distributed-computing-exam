@@ -237,7 +237,7 @@ Bigtable 按行键的字典序存放数据。把 `news.example.com` 和 `shop.ex
 
 <a id="02-q02"></a>
 
-**2. Bigtable 把网页主机名的域名段倒序写进行键，例如把 www.example.com 写成 com.example.www。这样为什么方便扫描同一域名下的网页？**
+**2. Bigtable 用网页地址作为行键，把主机名的各段按相反的顺序排列。例如，www.example.com 变为 com.example.www。为什么这样便于扫描 example.com 域下的网页？**
 
 - A. 相同后缀会被哈希到同一个 tablet
 - B. 相同域名会自动分配到同一个列族
@@ -297,19 +297,19 @@ Bigtable 按行键的字典序存放数据。把 `news.example.com` 和 `shop.ex
 
 <a id="02-q05"></a>
 
-**5. 同一 tablet 中有甲、乙两行。使用 Bigtable 论文提供的单行事务接口，哪一组修改能作为一次原子操作提交？**
+**5. Bigtable 的网页表中，每个网址对应一行，正文和语言标记分属两个列族。操作甲更新同一网页的正文和语言标记，操作乙更新同一 tablet 内两行的正文。按论文提供的事务接口，哪些操作各自可以一次原子提交？**
 
-- A. 在甲、乙两行分别增加一个属性
-- B. 同时更新甲行的正文和语言标记
-- C. 用同一时间戳更新甲、乙两行的正文
-- D. 在同一列族中修改甲、乙两行的数据
+- A. 甲和乙都可以
+- B. 只有甲可以
+- C. 只有乙可以
+- D. 甲和乙都不可以
 
 <details>
 <summary>查看答案与依据 · 02-q05</summary>
 
 ### 02-q05　**答案 B**
 
-原子性的边界是行键，同行可以跨列更新。其他三项都跨行，共用 tablet、时间戳或列族也不会把两行变成一个原子操作。
+Bigtable 在单行范围内保证原子性。甲跨列族但没有跨行，可以一次提交。乙虽然只涉及一个列族和一个 tablet，却修改了两行，超出这个事务接口的范围。
 
 [原文第 2–3 页](../markdown/02-Bigtable.md#p2) · [回看原理](#02-k02) · [重答本题](#02-q05)
 
@@ -347,10 +347,10 @@ Bigtable 按行键的字典序存放数据。把 `news.example.com` 和 `shop.ex
 
 **补023 · 基础　Bigtable 把内存中的更新写成 SSTable 文件。生成的 SSTable 具有哪些性质？**
 
-- A. 按键有序，持久保存，内容不可原地修改
-- B. 按键有序，持久保存，允许原地修改
-- C. 按写入时间追加，持久保存，可持续追加
-- D. 按键有序，只存放在内存中，可随时修改
+- A. 按键排序，持久保存，写成后不可原地修改
+- B. 按键排序，持久保存，允许原地修改
+- C. 按写入时间排列，持久保存，允许继续追加
+- D. 按键排序，存放在内存中，允许原地修改
 
 <details>
 <summary>核对答案与原文</summary>
@@ -385,17 +385,17 @@ Bigtable 按行键的字典序存放数据。把 `news.example.com` 和 `shop.ex
 
 <a id="02-s319"></a>
 
-**补319 · 应用　Bigtable 把某个 tablet 的全部 SSTable 重写为一个 SSTable，并清理不再需要的删除标记。这属于哪种操作？**
+**补319 · 应用　Bigtable 希望清除某个 tablet 的过期删除标记，并把它的所有 SSTable 重写成一个文件。这属于哪种操作？**
 
 - A. 大压实（major compaction）
 - B. 小压实（minor compaction）
-- C. 只合并部分文件的压实
-- D. tablet 分裂
+- C. 合并部分 SSTable（局部压实）
+- D. 分裂（tablet splitting）
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 A**　大压实覆盖了所有旧文件，能确认被删除的旧值不会再出现。小压实主要把内存更新写成文件，部分合并仍可能需要保留删除标记，分裂则改变行键范围。
+**答案 A**　大压实会合并全部 SSTable，能清除已失效的删除标记。局部合并只处理一部分文件，不能据此清掉指向其他旧文件的标记。小压实把内存更新写成文件，分裂则把行范围拆开。
 
 <p lang="en">A merging compaction that rewrites all SSTables into exactly one SSTable is called a <strong>major compaction</strong>.</p>
 

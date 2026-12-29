@@ -1,7 +1,7 @@
 // A local, additive transfer. No browser storage dump, no automatic file upload.
 const progressFile=(()=>{
-  const v1='distributed-computing.exam.records.v1',format='distributed-computing.exam.records.v2';
-  const labels={notes:'笔记',favorites:'收藏',marks:'掌握',picks:'日常选项',results:'单选核对',oldPicks:'旧版选项',oldResults:'旧版核对'};
+  const v1='distributed-computing.exam.records.v1',v2='distributed-computing.exam.records.v2',format='distributed-computing.exam.records.v3';
+  const labels={notes:'笔记',favorites:'收藏',marks:'掌握',picks:'日常选项',results:'单选核对',oldPicks:'第一版选项',oldResults:'第一版核对',v2Picks:'第二版选项',v2Results:'第二版核对'};
   const fields=Object.keys(labels);
   const has=(obj,id)=>Object.hasOwn(obj,id);
   const size=obj=>Object.keys(obj).length;
@@ -14,7 +14,8 @@ const progressFile=(()=>{
       favorites:Object.fromEntries([...favorites].map(id=>[id,true])),
       marks:Object.fromEntries(bank.filter(q=>state.marks[q.id]).map(q=>[q.id,true])),
       picks:Object.fromEntries(bank.filter(q=>validPick(q.id,picks[q.id])).map(q=>[q.id,picks[q.id]])),
-      results:examRoom.getAttempts(),oldPicks:previousPicks(),
+      results:examRoom.getAttempts(),oldPicks:previousPicks(),v2Picks:previousPicks(2),
+      v2Results:Object.fromEntries(Object.keys(priorV2).map(id=>[id,examRoom.previousAttempt(id,2)]).filter(([,a])=>a)),
       oldResults:Object.fromEntries(Object.keys(previous).map(id=>[id,examRoom.previousAttempt(id)]).filter(([,a])=>a))
     };
   }
@@ -45,12 +46,16 @@ const progressFile=(()=>{
        Object.keys(data).some(k=>k!=='format'&&!fields.includes(k))) return false;
     return fields.every(k=>Object.entries(data[k]).every(([id,v])=>{
       if(k==='notes') return owner.has(id)&&typeof v==='string'&&!!v.trim();
+      if(k==='v2Picks'||k==='v2Results'){
+        if(!revisedAgain(id)) return false;
+        if(k==='v2Picks') return validPick(id,v);
+      }
       if(k==='oldPicks'||k==='oldResults'){
         if(!revised(id)) return false;
         if(k==='oldPicks') return validPick(id,v);
       }
       if(k==='picks') return validPick(id,v);
-      if(k==='results'||k==='oldResults') return object(v)&&size(v)===2&&validPick(id,v.pick)&&
+      if(k==='results'||k==='oldResults'||k==='v2Results') return object(v)&&size(v)===2&&validPick(id,v.pick)&&
           Number.isSafeInteger(v.errors)&&v.errors>=Number(v.pick!==byId.get(id).correct);
       return byId.has(id)&&v===true;
     }));
@@ -84,16 +89,18 @@ const progressFile=(()=>{
       if(input!==$('recordInput')||input.files[0]!==file) return;
       // Skip only IDs from the retired bank. Other unknown IDs still fail validation.
       let removed=0;
-      if(object(data)&&data.format===v1&&!has(data,'oldPicks')&&!has(data,'oldResults')){
-        data.format=format;
-        for(const [field,archive] of [['picks','oldPicks'],['results','oldResults']]){
+      // Advance the file one version at a time. Never reinterpret an archived pick.
+      for(const [from,to,prefix,changed] of [[v1,v2,'old',revised],[v2,format,'v2',revisedAgain]]){
+        if(!object(data)||data.format!==from) continue;
+        for(const [field,archive] of [['picks',prefix+'Picks'],['results',prefix+'Results']]){
+          if(has(data,archive)||!object(data[field])) throw Error('format');
           data[archive]={};
-          if(!object(data[field])) continue;
-          for(const id of Object.keys(data[field])) if(revised(id)){
+          for(const id of Object.keys(data[field])) if(changed(id)){
             data[archive][id]=data[field][id];
             delete data[field][id];
           }
         }
+        data.format=to;
       }
       if(object(data)&&data.format===format&&fields.every(k=>object(data[k]))){
         for(const k of fields) for(const id of Object.keys(data[k])){
@@ -120,21 +127,23 @@ const progressFile=(()=>{
     for(const [id,v] of Object.entries(extra.notes)) writes.push([noteKey(id),v]);
     for(const id of Object.keys(extra.favorites)) writes.push([favoritePrefix+id,'1']);
     for(const [id,v] of Object.entries(extra.results)) writes.push([examRoom.historyFor(id),JSON.stringify(v)]);
-    for(const [id,v] of Object.entries(extra.oldResults)) writes.push([examRoom.oldHistoryKey+id,JSON.stringify(v)]);
+    for(const [id,v] of Object.entries(extra.oldResults)) writes.push([examRoom.archiveKey(1)+id,JSON.stringify(v)]);
+    for(const [id,v] of Object.entries(extra.v2Results)) writes.push([examRoom.archiveKey(2)+id,JSON.stringify(v)]);
     const before=[];
     try{
       // Do not overwrite updates another tab made since the preview.
       const stale=()=>{throw Error('stale');};
       for(const [key] of writes) if(localStorage.getItem(key)!==null) stale();
-      if(size(extra.picks)){
+      if(size(extra.picks)||size(extra.v2Picks)){
         const disk=readPicks();
         if(JSON.stringify(disk)!==JSON.stringify(picks)) stale();
         writes.push([picksKey,JSON.stringify(nextPicks)]);
       }
-      if(size(extra.oldPicks)){
-        const disk=JSON.parse(localStorage.getItem(oldPicksKey)||'{}');
-        for(const id of Object.keys(extra.oldPicks)) if(has(disk,id)) stale();
-        writes.push([oldPicksKey,JSON.stringify({...disk,...extra.oldPicks})]);
+      for(const [key,archived] of [[oldPicksKey,extra.oldPicks],[v2PicksKey,extra.v2Picks]]){
+        if(!size(archived)) continue;
+        const disk=JSON.parse(localStorage.getItem(key)||'{}');
+        for(const id of Object.keys(archived)) if(has(disk,id)) stale();
+        writes.push([key,JSON.stringify({...disk,...archived})]);
       }
       if(size(extra.marks)){
         const disk=JSON.parse(localStorage.getItem(storeKey)||'{}');

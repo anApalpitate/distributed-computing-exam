@@ -102,13 +102,13 @@
       "page": 6,
       "stem": "在 Tesla 架构上，同一个 warp 的活跃线程分别进入 if 和 else。硬件如何处理这两条路径？",
       "options": [
-        "将两个分支分别分配到不同的 SM",
-        "先执行线程较多的路径并丢弃另一条",
-        "让两个分支在同一 warp 中同时发射指令",
-        "依次执行两条路径，暂时屏蔽未走当前路径的线程"
+        "把同一个 warp 的两组线程分到不同的 SM 执行",
+        "把两组线程分别补齐为独立的 warp，再调度执行",
+        "在同一个 warp 内同时向两组线程发射不同指令",
+        "依次执行两条路径，每次屏蔽不走当前路径的线程"
       ],
       "answer": "D",
-      "why": "Tesla 对同一 warp 实际走到的路径串行执行，再让线程汇合。它不会因分歧迁移到别的 SM、舍弃少数线程或在同一 warp 中并行发射两个分支。",
+      "why": "Tesla 先执行一条路径并屏蔽其他线程，再执行另一条路径。硬件不会把原 warp 拆成两个新 warp 或迁到不同的 SM，同一 warp 也不能同时发射两条分支路径的指令。",
       "evidence": [
         "If threads of a warp diverge via a datadependent conditional branch, the warp ",
         "serially executes",
@@ -138,7 +138,7 @@
       "id": "17-s529",
       "topic": "17-k02",
       "page": 6,
-      "stem": "一个 warp 正等待访存结果，已经没有可执行的独立指令。若同一 SM 还有其他就绪的 warp，它如何利用这段时间？",
+      "stem": "在 Tesla 的一个 SM 上，某个 warp 正等待访存结果，没有可执行的独立指令。同一 SM 还有其他就绪的 warp。此时指令调度器可以怎样利用这段时间？",
       "options": [
         "等当前 warp 的数据返回后再发射指令",
         "选择另一个就绪的 warp 发射指令",

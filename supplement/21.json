@@ -81,15 +81,15 @@
       "id": "21-s276",
       "topic": "21-k01",
       "page": 1,
-      "stem": "研究者想了解 CDNA3 的底层性能差异能否在实际任务中体现。他们怎样安排测试？",
+      "stem": "CDNA3 论文既讨论硬件性能差异，也讨论这些差异对应用的影响。作者采用了哪种评测方法？",
       "options": [
-        "先用微基准测单项能力，再用实际应用验证",
-        "先按峰值规格排序，再按芯片数量外推性能",
-        "先测单个计算单元，再线性推算应用吞吐量",
-        "先测空载功率，再按功率上限估计任务耗时"
+        "用微基准分别测试硬件能力，再运行实际应用做对照",
+        "只测实际应用，再按芯片的理论峰值分解各项耗时",
+        "测量一款卡的应用耗时，再按两卡的峰值之比换算",
+        "只测微基准，再按理论计算量推算各应用的运行时间"
       ],
       "answer": "A",
-      "why": "微基准可以隔离计算、缓存和带宽等因素，真实应用能反映这些因素和功耗共同作用的结果。规格、单元外推和空载测量都缺少应用运行数据。",
+      "why": "微基准便于分别观察计算、缓存、带宽和功耗。研究者还在真实应用中测量这些因素共同作用的结果。只测一类负载或只实测其中一款卡，都缺少论文所做的直接对照。",
       "evidence": [
         "This paper serves as a comprehensive third-party evaluation of the AMD CDNA3 GPU, specifically the MI300X and MI325X, by characterizing their performance, power, and energy efficiency using ",
         "microbenchmark and real-world",
@@ -99,20 +99,20 @@
     {
       "id": "21-s286",
       "topic": "21-k04",
-      "page": 1,
-      "stem": "论文比较了 MI325X 的不同功率设置。哪种设置在多项测试中取得了更高的单位能耗性能？",
+      "page": 2,
+      "stem": "论文比较了 MI325X 在默认功率上限和较低功率上限下的表现。根据作者对矩阵乘法（GEMM）和矩阵向量乘法（GEMV）测试的总结，哪种配置的吞吐量更高，哪种配置的能效更高？",
       "options": [
-        "按显存容量增幅上调功率上限",
-        "按显存带宽增幅上调功率上限",
-        "把功率上限降到 MI300X 的水平",
-        "保留 MI325X 默认的最高功率上限"
+        "默认配置的吞吐量和能效都更高",
+        "限功率配置的吞吐量和能效都更高",
+        "默认配置的吞吐量更高，限功率配置的能效更高",
+        "限功率配置的吞吐量更高，默认配置的能效更高"
       ],
       "answer": "C",
-      "why": "把 MI325X 限制到与 MI300X 相同的 750 W 时，它仍可利用较高的显存带宽。默认满功率可能提高吞吐量，但额外功耗可能抵消收益。按容量或带宽比例提高上限也没有这组实测支持。",
+      "why": "作者在第 2 页总结，默认功率下 MI325X 的吞吐量最高，限制功率后则取得了更好的能效。单位时间内做的工作更多，不一定意味着消耗同样能量也能做更多工作。两项指标的优势分属两种配置，不能对调，也不能把这组结果推广到所有任务。",
       "evidence": [
-        "Although MI325X gives the highest performance, the ",
+        "For GEMM and GEMV, the full-power MI325X achieves the highest throughput. The power-capped MI325X gives the ",
         "best energy efficiency",
-        " is often obtained by capping the MI325X at the same power level as MI300X, with the higher HBM3E bandwidth solely contributing to performance improvements."
+        " and better throughput than MI300X, although they operate at the same power limit."
       ]
     },
     {
