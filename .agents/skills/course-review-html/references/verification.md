@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | 混合来源、课程归属、题号变更 | [audit_bank.py](../scripts/audit_bank.py) | 发现数据块与字段差异，不能判定语义相同或答案正确 |
 | Exam 论文改稿 | [audit_narratives.py](../scripts/audit_narratives.py)、[check_reading.cjs](../scripts/check_reading.cjs) | 按篇展开正文和关联项，检查页码与可见性。按[正文复核流程](paper-reading.md#逐篇复核正文)回查原文论证 |
+| Exam 文内图表与跨篇辨析 | [check_reading.cjs](../scripts/check_reading.cjs) 与项目 `scripts/test_visuals.cjs` | [检查默认覆盖和实际操作](#文内图表验收)。可见数量不能证明读者理解了图 |
 | Exam 组件图与流程图 | [audit_diagrams.py](../scripts/audit_diagrams.py) | 检查结构、步骤归属和原文页码，列出逐步核对材料。按[图解指南](diagrams.md)对照原件判断完整性与因果关系 |
 | Exam 单题版导航 | [check_navigation.cjs](../scripts/check_navigation.cjs) | 全量题目入口映射，按题源和作答方式抽样实点 |
 | 通用模板 | [build.py](../scripts/build.py)、[smoke.cjs](../scripts/smoke.cjs) | 参考[构建说明](build.md)，不能拿它检查 Exam |
@@ -47,9 +48,21 @@ $env:NODE_PATH = (Resolve-Path ./tmp/reader-qa/node_modules).Path
 & $py "$skill/scripts/audit_narratives.py" ./index.html --review 03
 ```
 
-- 用课程目录核对 `--outline` 的篇目与小节。按实际篇号逐篇执行 `--review`，按讲稿顺序查看概览、各节原文位置与正文、关联图解动作和题干、篇末证据。按题号回查选项与解析。指定篇号只限制展示内容，全课结构仍照常检查。
-- `--pdf-root` 指向包含 `essays/` 的课程根目录。用 PyMuPDF 比较登记页数和本地 PDF 实际页数，检查正文、篇末证据和「另见第 … 页」引用的范围。只有 HTML 时可省略该选项并注明缺少原件。脚本不能发现目录和讲稿共同遗漏的论文，也不能判定引用页是否支持结论。
+- 用课程目录核对 `--outline` 的篇目与小节。按实际篇号逐篇执行 `--review`，按讲稿顺序查看概览、各节原文位置与正文、关联图解动作和题干、篇末证据。新版输出的 `review.visuals` 按稳定 ID 收录文内图表配置，核对图题、数据、推演说明与页码。专用图形中由渲染器计算的细节仍需看实际页面。按题号回查选项与解析。指定篇号只限制展示内容，全课结构仍照常检查。
+- `--pdf-root` 指向包含 `essays/` 的课程根目录。用 PyMuPDF 比较登记页数和本地 PDF 实际页数，检查正文、篇末证据、论文内嵌图表和「另见第 … 页」引用的范围。只有 HTML 时可省略该选项并注明缺少原件。脚本不能发现目录和讲稿共同遗漏的论文，也不能判定引用页是否支持结论。
 - 修订后加 `--before` 核对知识点和题目归属。只改正文时再用题库脚本严格比较，按[导航和版式](#导航和版式)检查默认正文、从题目进入讲解与返回。改到图解时另做下节检查。
+
+## 文内图表验收
+
+```powershell
+node "$skill/scripts/check_reading.cjs" ./index.html 320,390,568,1366 --visuals
+node ./scripts/test_visuals.cjs
+```
+
+- **覆盖范围**　对可信的 Exam 构建，改前改后用同一宽度检查。按默认可见的知识点 ID 去重，区分正文插图、表格、局部图表、篇末实验图与课堂延伸。折叠辨析和完整流程图另计。加 `--visuals` 看逐篇清单和未配图表的知识点。核对图表归属、图题、图注、页码和内部溢出，回查没有图表的节是否真的缺图。旧版没有局部图表时也可盘点。
+- **读图与推演**　按[图表选型](diagrams.md#学习页展示形式)回到原文，抽取一行或一步独立计算，再核对整组数字、方向和单位。检查默认画面、首尾、回退、重复选择和异常分支，确认行高亮、算式与说明一致。对没有颜色的画面也能说出当前状态。图题、出处和图注不被截断。
+- **真实入口**　项目具备 `test_visuals.cjs` 时运行第二条命令，测试离线、窄屏和大字号、跨篇表格、步进、选行联动与图题搜索。检查桌面与触控下「读这一段」及返回、图前图后查词、练习回看与旧锚点。滚动后试悬停、键盘聚焦及点击释义。用项目 `test_supplement.cjs` 和 `test_reader.cjs` 复测，另核对题库与篇末图解未受损。
+- **交付**　说明哪些阅读难点用了哪些形式、实际覆盖和仍需验证的部分。不要把本课图数、篇数或具体交互类型设为其他课程的门槛。获准发布后对线上网址再检查代表性图表和交互。
 
 ## 图解与原文
 

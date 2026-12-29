@@ -37,7 +37,7 @@ def check_phrases(chapter, note):
                 check(key + " 小标题", title)
 
 
-def review_paper(chapter):
+def review_paper(chapter, visuals=None):
     """Group prompts for human comparison by reading order, not diagram order."""
     topics = {t["id"]: t for t in chapter["topics"]}
     events = (chapter.get("diagrams") or {}).get("events", [])
@@ -52,9 +52,11 @@ def review_paper(chapter):
                      for e in events if e.get("key") == key],
             questions=[dict(id=q["id"], stem=q.get("name")) for q in topic.get("questions", [])],
         ))
+    keys = [*chapter["order"], chapter["id"] + "-evidence"]
     return dict(id=chapter["id"], title=chapter.get("title"), headline=chapter.get("headline"),
                 pdf=chapter.get("pdf"), overview=chapter.get("overview"),
-                sections=sections, evidence=chapter.get("evidence"))
+                sections=sections, evidence=chapter.get("evidence"),
+                visuals={k: visuals[k] for k in keys if visuals and k in visuals})
 
 
 def check_cross_references(key, section, limit, note):
@@ -119,6 +121,14 @@ def audit(data, before=None, lessons=False, phrases=False, *, pdf_root=None):
                     and isinstance(paras, list) and paras and all(isinstance(p, str) and p.strip() for p in paras)):
                 note(f"{cid} 缺实验或架构依据，或引用页越界")
         lookup = {t["id"]: t for t in topics}
+        for key in [*lookup, cid + "-evidence"]:
+            if key not in data.get("visuals", {}):
+                continue
+            # Inline diagrams may cite a different physical page than the surrounding prose.
+            pages = data["visuals"][key].get("pages")
+            match = re.fullmatch(r"(\d+)(?:–(\d+))?", pages) if isinstance(pages, str) else None
+            if not match or not 1 <= int(match[1]) <= int(match[2] or match[1]) <= limit:
+                note(f"{key} 文内图表页码缺失或越界 {pages}")
         order = chapter.get("order", [])
         if not order or Counter(order) != Counter(lookup.keys()):
             note(f"{cid} 文章顺序与知识点不匹配")
@@ -166,7 +176,7 @@ def main():
     parser.add_argument("--phrases", action="store_true", help="flag question-style learning headings and mismatched titles")
     parser.add_argument("--outline", action="store_true", help="print source order and citations")
     parser.add_argument("--pdf-root", type=Path, help="check local PDF page counts and citation bounds with PyMuPDF")
-    parser.add_argument("--review", metavar="ID", help="show one paper's text, sources, diagram actions and question stems")
+    parser.add_argument("--review", metavar="ID", help="show one paper's text, sources, inline visuals, diagram actions and question stems")
     args = parser.parse_args()
     try:
         data = load(args.reader)
@@ -184,7 +194,7 @@ def main():
             errors.append(f"未找到论文正文 {args.review}")
         else:
             try:
-                report["review"] = review_paper(chapter)
+                report["review"] = review_paper(chapter, data.get("visuals"))
             except (KeyError, TypeError, AttributeError):
                 errors.append(f"{args.review} 无法展开正文，请先修复结构错误")
     print(json.dumps(report, ensure_ascii=False, indent=2))

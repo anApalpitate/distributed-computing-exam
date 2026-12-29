@@ -1,4 +1,4 @@
 interface:
   display_name: "课程复习 HTML"
-  short_description: "制作与维护复习网站，逐篇对照论文复核学习页正文与图解的完整性、准确性和因果关系"
-  default_prompt: "使用 $course-review-html 对照论文原文逐篇复核学习页正文和图解，补全关键概念与机制，纠正表述和因果关系，核对实验依据并验证阅读和答题进度。"
+  short_description: "制作与维护复习网站，逐篇核对论文正文与图解，优化文内图表、交互推演和跨篇辨析"
+  default_prompt: "使用 $course-review-html 对照论文原文逐篇复核学习页正文和图解，补全关键概念与机制，核准因果和实验依据，按需加入文内图表与交互推演，验证窄屏阅读和答题进度。"
