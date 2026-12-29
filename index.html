@@ -2353,7 +2353,7 @@ function priorResponse(id){
   }).join('');
   if(!rows) return '';
   return `<details class="evidence priorResponse"><summary>本题已修订 · 查看旧版作答</summary>
-    ${rows}<p>旧版选择单独保存，新版请重新作答。收藏、笔记和手动掌握仍保留。</p></details>`;
+    ${rows}<p>旧版选择单独保存，新版请重新作答。收藏、笔记和掌握状态仍保留。</p></details>`;
 }
 function question(q){
   const title=`<span class="number">${q.num}</span>${tags(q)}`;
@@ -2733,12 +2733,13 @@ function updateProgress(){
   const list=available();
   const count=mastered(list);
   $('navTitle').textContent=state.ids.length===1?'本篇目录':'复习目录';
-  $('progress').textContent=`手动掌握 ${count} / ${list.length}`;
+  $('progress').textContent=`已掌握 ${count} / ${list.length}`;
   const choices=list.filter(q=>q.choices);
   $('verified').textContent=choices.length?`单选已核对 ${choices.filter(q=>examRoom.outcome(q)!=='unseen').length} / ${choices.length}`:'';
   $('meter').max=list.length||1;
   $('meter').value=count;
   if(state.drill) $('navTitle').textContent='习题目录';
+  for(const box of all('[data-mark]',paper)) box.checked=!!state.marks[box.dataset.mark];
   for(const link of all('.qLink',nav)) syncQuestionLink(link);
 }
 function sidebar(){
@@ -3074,6 +3075,16 @@ function toggleFavorite(id){
   } catch { storageWarning(); }
 }
 window.addEventListener('storage',e=>{
+  if(e.key===storeKey&&e.newValue){
+    // Take only mastery updates from another tab, leaving this tab's page in place.
+    let marks;
+    try { marks=JSON.parse(e.newValue).marks; } catch { return; }
+    if(marks&&JSON.stringify(marks)!==JSON.stringify(state.marks)){
+      state.marks=marks;
+      updateProgress();
+    }
+    return;
+  }
   if(!e.key?.startsWith(favoritePrefix)) return;
   const id=e.key.slice(favoritePrefix.length);
   if(byId.has(id)) setFavorite(id,e.newValue==='1');
@@ -3376,7 +3387,7 @@ function visit(key){
   remember();
   return true;
 }
-// An isolated answer sheet never reads regular practice picks or changes manual mastery.
+// Drafts are isolated. Only grading a current question can mark it as mastered.
 const examRoom=(()=>{
   const graded=bank.filter(q=>q.choices);
   const rpcQ=byId.get('rpc-q01');
@@ -3439,13 +3450,22 @@ const examRoom=(()=>{
   }
   updateTotal();
   function record(entries){
+    let marksChanged=false;
     for(const [id,pick] of entries){
       if(!isChoice(id,pick)) continue;
-      const errors=(attempts.get(id)?.errors||0)+Number(byId.get(id).correct!==pick);
-      const entry={pick,errors};
+      const prior=attempts.get(id);
+      const correct=byId.get(id).correct===pick;
+      const entry={pick,errors:(prior?.errors||0)+Number(!correct)};
+      // Keep the first success even after a later mistake or manual uncheck.
+      if(correct||prior?.everCorrect) entry.everCorrect=true;
+      if(correct&&!prior?.everCorrect&&!state.marks[id]){
+        state.marks[id]=true;
+        marksChanged=true;
+      }
       attempts.set(id,entry);
       writeLocal(historyFor(id),entry);
     }
+    if(marksChanged) save();
     updateTotal();
   }
   window.addEventListener('storage',e=>{
@@ -3779,7 +3799,7 @@ const examRoom=(()=>{
         <button data-test="confirm" class="${last?'studyPrimary':'studyLink'}">${last&&!q.choices?'交卷并自核':'交卷'}</button>
         ${last?'':`<button class="studySoft" data-test="next">下一题 ${icon('arrow')}</button>`}
       </div>${grid}
-      <p class="studyHint">关闭后可在「自测」中继续。交卷后才会记录单选结果，手动掌握和日常选项保持不变。</p>`,'takingTest');
+      <p class="studyHint">关闭后可在「自测」中继续。交卷后才记录单选结果，首次答对会自动勾选「已掌握」。日常选项保持不变。</p>`,'takingTest');
     if(!q.choices) enableDrawing();
     updateSheet();
     $('sheetPrompt').focus({preventScroll:true});
@@ -3903,7 +3923,7 @@ const examRoom=(()=>{
       <div><b>${todo.length}</b><span>待订正</span></div><div><b>${corrected.length}</b><span>已改对</span></div>
       <div><b>${graded.length-untried().length}<small> / ${graded.length}</small></b><span>已核对单选</span></div>
       </div>
-      <p class="studyHint">按最近一次核对或交卷记录。答对后移到「已改对」，再次答错会回到「待订正」。不影响手动掌握。</p>
+      <p class="studyHint">按最近一次核对或交卷记录。答对后移到「已改对」，再次答错会回到「待订正」。首次答对会自动勾选「已掌握」，之后可手动调整。</p>
       <div class="studyTabs"><button data-errors="wrong" aria-pressed="${tab==='wrong'}">待订正</button>
       <button data-errors="fixed" aria-pressed="${tab==='fixed'}">已改对</button></div>
       ${list.length?`<div class="studyRow errorTools"><button class="studyPrimary" data-retest="${tab}">闭卷重练 ${list.length} 题</button>
@@ -4053,8 +4073,12 @@ const progressFile=(()=>{
         if(k==='oldPicks') return validPick(id,v);
       }
       if(k==='picks') return validPick(id,v);
-      if(k==='results'||k==='oldResults'||k==='v2Results') return object(v)&&size(v)===2&&validPick(id,v.pick)&&
-          Number.isSafeInteger(v.errors)&&v.errors>=Number(v.pick!==byId.get(id).correct);
+      if(k==='results'||k==='oldResults'||k==='v2Results'){
+        if(!object(v)||!validPick(id,v.pick)||!Number.isSafeInteger(v.errors)) return false;
+        // Older backups only stored the most recent pick and the mistake count.
+        const withSuccess=k==='results'&&v.everCorrect===true;
+        return size(v)===(withSuccess?3:2)&&v.errors>=Number(v.pick!==byId.get(id).correct);
+      }
       return byId.has(id)&&v===true;
     }));
   }
