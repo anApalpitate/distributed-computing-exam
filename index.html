@@ -1327,10 +1327,10 @@ details.map .quickFlow>summary{padding:4px}
 .breadcrumb,.storyTools,.rpcIntro,.inlineCompare button,.practiceHead,.counter,.pageTurn,.practiceFoot,.bankHead,.resumePractice,.allBank{color:var(--blue);font-size:14px}
 .breadcrumb button,.storyTools button,.rpcIntro,.inlineCompare button,.practiceHead button,.counter button,.pageTurn button,.bankHead button,.resumePractice,.allBank,.myTabs button,.practiceFoot button{min-height:44px}
 .breadcrumb button:first-child,.storyTools button,.practiceFoot button,.practiceHead button{color:#536589}
-.breadcrumb button:last-child,.storyTools button:last-child[data-section]{margin-left:auto;color:var(--accent);font-weight:600}
+.breadcrumb button:last-child,.storyTools button:last-child[data-drill]{margin-left:auto;color:var(--accent);font-weight:600}
 .breadcrumb button:last-child{background:var(--tint);padding-inline:10px;line-height:1.4}
 .breadcrumb button:first-child{min-width:0;text-align:left}
-.storyTools button[data-section]{line-height:1.5}
+.storyTools button[data-drill]{line-height:1.5}
 .topic.story{margin-top:24px;padding-top:23px;border-top:1px solid var(--line)}
 .chapter+.story{margin-top:18px}
 .story .origin{color:var(--accent);font-size:13px;line-height:1.6;font-weight:550}
@@ -1434,7 +1434,7 @@ button.solid:hover{color:white;background:#2143b3}
   .tools .paths button{font-size:14px;padding-inline:3px}
   .pageTurn button,.storyTools button,.storyTools .writeNote,.subSources strong,.subSources b{font-size:13px}
   .storyTools{gap:8px}
-  .pageTurn svg,.storyTools button[data-section] svg{display:none}
+  .pageTurn svg,.storyTools button[data-drill] svg{display:none}
 }
 
 /* Reading categories are separate from course topics and exercise sources. */
@@ -1643,8 +1643,8 @@ article :not(pre)>code,.markExamples code{
 .example>summary svg,.inlineCompare>summary svg{flex:none}
 .storyTools{margin-top:4px}
 .storyTools button{font-weight:500}
-.storyTools button[data-section]{border-radius:8px;padding:0 10px}
-.storyTools button[data-section]:hover{background:var(--tint)}
+.storyTools button[data-drill]{border-radius:8px;padding:0 10px}
+.storyTools button[data-drill]:hover{background:var(--tint)}
 .storyTools .writeNote:not(.hasNote):not([aria-expanded=true]) svg{color:inherit}
 .paperEvidence{background:color-mix(in srgb,var(--accent) 5%,var(--sheet));border:1px solid var(--edge);border-radius:14px}
 #paper .links button{min-height:44px;font-weight:600}
@@ -1760,7 +1760,7 @@ button.solid{border-radius:10px;box-shadow:0 3px 6px #3245c420}
   #paper .chapter+.story{margin-top:16px;padding-top:15px}
   #paper .story h2,#paper .story.subtopic h3{margin:5px 0 10px}
   #paper .story .sectionIndex{width:27px;height:25px;font-size:13px;margin-right:8px}
-  .storyTools button[data-section]{padding-inline:2px}
+  .storyTools button[data-drill]{padding-inline:2px}
   #paper .links button{font-size:14px}
   dialog:not(.imagePanel,.padMode){border-radius:16px}
   .bankTitle{margin:12px 0}
@@ -1801,7 +1801,7 @@ button.solid{border-radius:10px;box-shadow:0 3px 6px #3245c420}
 
 /* Navigation uses a pale surface. Keep strong fills for actions such as grading. */
 :root{--nav-bg:#eaf0ff;--nav-fg:#304caa;--lesson-bg:#dff5ef;--lesson-fg:#09645b}
-#paper :is([data-drill],[data-section],[data-related],[data-trace],[data-peer],
+#paper :is([data-drill],[data-related],[data-trace],[data-peer],
   .primer [data-jump],.links button,.pageTurn button,[data-read],
   [data-cards],[data-quiz-range],[data-refresh],.allBank,.bankHead [data-filter]),
 :is(#paper,#panel) [data-to-text],
@@ -1815,7 +1815,7 @@ button.solid{border-radius:10px;box-shadow:0 3px 6px #3245c420}
   background:var(--lesson-bg);color:var(--lesson-fg)
 }
 #paper .storyTools{gap:10px}
-#paper .storyTools [data-section]{margin-left:auto}
+#paper .storyTools [data-drill]{margin-left:auto}
 #paper .rpcIntro{margin-top:10px}
 #paper :is(.primer .studyRow,.links){gap:8px}
 #paper .readingTools{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -1833,7 +1833,7 @@ button.solid{border-radius:10px;box-shadow:0 3px 6px #3245c420}
 #paper :is(#studyReturn,#theoryReturn) svg{width:16px;height:16px}
 #paper:has(#studyReturn) [data-read]{display:none}
 @media(hover:hover){
-  :is(#paper,#panel) :is([data-drill],[data-section],[data-related],[data-trace],[data-peer],
+  :is(#paper,#panel) :is([data-drill],[data-related],[data-trace],[data-peer],
     .primer [data-jump],.links button,.pageTurn button,.practiceHead button,[data-cards],[data-quiz-range],
     .allBank,.bankHead [data-filter],[data-to-text],[data-back],[data-reread],[data-locate],
     [data-test=prev],[data-test=next],#studyReturn,#theoryReturn):enabled:hover{filter:brightness(.96)}
@@ -2078,6 +2078,12 @@ try {
   Object.assign(state, JSON.parse(localStorage.getItem(storeKey) || '{}'));
   for(const q of bank) if(localStorage.getItem(favoritePrefix+q.id)==='1') favorites.add(q.id);
 } catch { storageWarning(); }
+// Old section drills keep their paper and current question, but no longer narrow the bank.
+for(const view of [state,state.session,state.practice]){
+  if(!view) continue;
+  if(view.section) view.source=view.format=view.status=view.collection=view.outcome='all';
+  delete view.section;
+}
 function save(){
   try { localStorage.setItem(storeKey, JSON.stringify(state)); }
   catch { storageWarning(); }
@@ -2087,8 +2093,7 @@ function filtered(){ return state.format!=='all' || state.source !== 'all' || st
 function clearFilters(){ state.format=state.status=state.source=state.collection=state.outcome='all'; }
 const questionPool=q=>q.source==='peer'?(Number(q.id.slice(-3))<=300?'basic':'applied'):q.source;
 function inPool(q){
-  return (!state.section || topicOfQuestion.get(q.id)===state.section)
-    && (state.format==='all'||(q.choices?'choice':'manual')===state.format)
+  return (state.format==='all'||(q.choices?'choice':'manual')===state.format)
     && (state.collection!=='saved' || favorites.has(q.id))
     && (state.source==='all' || state.source===q.source || state.source===questionPool(q))
     && (state.outcome==='all' || examRoom.outcome(q)===state.outcome);
@@ -2924,7 +2929,7 @@ function chooseFilter(){
   closeDrawer();
   dialog('filterPanel','筛选习题',`<form id="filterForm">
     <fieldset><legend>范围</legend>
-      <select name="range" aria-label="复习范围"><option value="">${state.section?'当前小节':'当前 · '+esc($('scopeName').textContent)}</option>
+      <select name="range" aria-label="复习范围"><option value="">当前 · ${esc($('scopeName').textContent)}</option>
         <option value="all">全部内容</option>${groups.map((g,i)=>`<option value="${i}">${esc(g)}</option>`).join('')}
         ${chapters.map(c=>`<option value="c${c.id}">${esc(chapterName(c))}</option>`).join('')}</select></fieldset>
     <fieldset><legend>题目来源</legend>${radios('source',sources)}</fieldset>
@@ -2962,7 +2967,7 @@ function zoom(key){
   dialog('imagePanel',image.alt,`<button class="zoom${compact.matches?' full':''}" style="--natural:${size}px" title="点击切换原始大小"><img alt="图解" src="${images[key]}"></button>`);
 }
 function resetFilter(){
-  startPractice(state.ids,{section:state.section},state.temporary);
+  startPractice(state.ids,{},state.temporary);
 }
 function selected(){
   return all('input[name=chapter]:checked',panel).map(el=>el.value);
@@ -2972,7 +2977,7 @@ panel.addEventListener('submit',e=>{
   e.preventDefault();
   const {range,...filters}=Object.fromEntries(new FormData(e.target));
   const ids=!range?state.ids:range==='all'?keys:range.startsWith('c')?[range.slice(1)]:inGroup(groups[+range]);
-  startPractice(ids,{...filters,section:range?null:state.section},!range&&state.temporary);
+  startPractice(ids,filters,!range&&state.temporary);
 });
 panel.addEventListener('click',e=>{
   const btn=e.target.closest('button');
@@ -3114,7 +3119,6 @@ paper.addEventListener('click',e=>{
   else if('filter' in d) chooseFilter();
   else if('read' in d) returnReading();
   else if('continue' in d) startPractice(keys,state.session||state.practice,!!state.session);
-  else if(d.section) drillSection(d.section);
   else if(d.pool) startPractice(keys,{source:d.pool});
   else if(d.step){
     const rows=available();
@@ -3125,10 +3129,10 @@ paper.addEventListener('click',e=>{
   else if(btn.hasAttribute('data-quiz-range')) examRoom.practiceVisible();
   else if(btn.hasAttribute('data-rpc-practice')) examRoom.rpc();
   else if(btn.hasAttribute('data-gloss')) studyDesk.open('glossary',btn.dataset.gloss);
-  else if(btn.dataset.peer) drillSection(btn.dataset.peer,'peer');
+  else if(btn.dataset.peer) startPractice([d.peer],{source:'peer'},true);
   else if(btn.dataset.trace) traceTopic(btn.dataset.trace);
   else if(btn.dataset.recite) recite(btn.dataset.recite);
-  else if(btn.dataset.drill) drillSection(btn.dataset.drill);
+  else if(btn.dataset.drill) startPractice([d.drill],{},true);
   else if(btn.dataset.check){
     const id=btn.dataset.check;
     if(!picks[id]) return;
@@ -3152,7 +3156,7 @@ paper.addEventListener('click',e=>{
   else if(btn.dataset.jump) jump(btn.dataset.jump);
   else if(d.neighbor) setScope([d.neighbor]);
   else if(btn.hasAttribute('data-reset')) resetFilter();
-  else if(btn.hasAttribute('data-widen')){ state.ids=keys;state.section=null;state.temporary=false;draw(); }
+  else if(btn.hasAttribute('data-widen')){ state.ids=keys;state.temporary=false;draw(); }
   else if(btn.hasAttribute('data-refresh')) draw(position());
 });
 // Only navigate ordinary practice. Leave arrow keys to text fields, radios and dialogs.
@@ -4475,7 +4479,7 @@ const readingOrder=c=>c.order?c.order.map(id=>c.topics.find(t=>t.id===id)).filte
 const sourceName=q=>sources[questionPool(q)];
 const available=()=>visible.flatMap(questions);
 const savedRead=()=>state.readIds?.length?state.readIds:[keys[0]];
-const drillFields=['ids','source','collection','status','outcome','format','section','current'];
+const drillFields=['ids','source','collection','status','outcome','format','current'];
 function storePractice(){
   if(state.drill&&!state.shelf){
     const snapshot=Object.fromEntries(drillFields.map(k=>[k,state[k]]));
@@ -4490,7 +4494,7 @@ function changeView(ids,practice=false){
   if(panel.open) panel.close();
   state.ids=ids;
   state.drill=practice;
-  state.current=state.section=null;
+  state.current=null;
   state.shelf=state.temporary=false;
   clearFilters();
   if(!practice) state.readIds=ids;
@@ -4500,23 +4504,6 @@ function startPractice(ids,filters={},temporary=false){
   Object.assign(state,filters);
   state.temporary=temporary;
   draw();
-}
-function sectionSource(cid,rows){
-  const preferred=state.practice?.source;
-  // If this section has no questions from the last pool, use its available questions.
-  if(/^\d+$/.test(cid)&&['peer','mock','basic','applied'].includes(preferred)
-    &&rows.some(q=>q.source===preferred||questionPool(q)===preferred)) return preferred;
-  return 'all';
-}
-function drillCount(cid,rows){
-  const source=sectionSource(cid,rows);
-  return source==='all'?rows.length:sources[source]+' '+rows.filter(q=>q.source===source||questionPool(q)===source).length;
-}
-function drillSection(id,source){
-  const section=owner.has(id)?id:null, cid=section?owner.get(id):id;
-  const chapter=chapters.find(c=>c.id===cid);
-  const rows=section?chapter.topics.find(t=>t.id===section).questions:questions(chapter);
-  startPractice([cid],{section,source:source||sectionSource(cid,rows)},true);
 }
 function returnReading(){
   const ids=savedRead();
@@ -4595,7 +4582,7 @@ function printStory(t,index){
     ${inlineCompare(id)}
     <div class="storyTools">${s?`<button data-trace="${id}">${icon('map')}图解</button>`:''}
       ${noteButton(id)}
-      ${t.questions.length?`<button data-section="${id}">${t.rpcGuide?'去画图自核':'练这一节 · '+drillCount(owner.get(id),t.questions)} ${icon('arrow')}</button>`:''}</div>${noteBox(id)}
+      <button data-drill="${owner.get(id)}">${t.rpcGuide?'去画图自核':'练本篇'} ${icon('arrow')}</button></div>${noteBox(id)}
     </section>`;
 }
 function rpcLesson({summary,sections,rows}){
@@ -4636,7 +4623,7 @@ function articleView(c,index){
   return `<article data-chapter="${c.id}" data-pdf="${c.pdf||''}">
     <div class="chapter" id="${c.id}" data-point>
       <div class="breadcrumb"><button data-catalog>${icon('book')}${c.file?`<span>第 ${c.id} 篇</span><i>/</i>`:''}${esc(c.group)} ${icon('down')}</button>
-      <button data-drill="${c.id}">${icon('file')}练本篇 · ${drillCount(c.id,questions(c))}</button></div>
+      <button data-drill="${c.id}">${icon('file')}练本篇 · ${questions(c).length}</button></div>
       <div class="folio"><svg class="coverArt" viewBox="0 0 246 144" aria-hidden="true"><use href="#art-${motif}"/></svg>
       <div class="paperHeading"><h1>${esc(c.name)}</h1>${difficultyTag(c)}${paperTag(c,true)}</div>
       ${c.headline?`<p class="lead">${esc(c.headline)}</p>`:''}</div>
@@ -4682,7 +4669,7 @@ function practiceCard(id){
   const qs=available(), q=qs.find(q=>q.id===id)||qs[0], index=qs.indexOf(q);
   const c=chapters.find(c=>c.id===owner.get(q?.id));
   state.current=q?.id;
-  const filters=[state.section?'本节':state.ids.length===1&&state.source!=='rpc'?scope()[0].name:state.ids.length===keys.length||state.source==='rpc'?'':state.ids.length+' 篇',sources[state.source],state.collection==='saved'?'收藏':'',state.outcome!=='all'?outcomes[state.outcome]:'',state.status!=='all'?states[state.status]:'',state.format==='choice'?'单选':state.format==='manual'?'自核':''].filter(Boolean);
+  const filters=[state.ids.length===1&&state.source!=='rpc'?scope()[0].name:state.ids.length===keys.length||state.source==='rpc'?'':state.ids.length+' 篇',sources[state.source],state.collection==='saved'?'收藏':'',state.outcome!=='all'?outcomes[state.outcome]:'',state.status!=='all'?states[state.status]:'',state.format==='choice'?'单选':state.format==='manual'?'自核':''].filter(Boolean);
   const back=state.temporary&&state.places[savedRead().join(',')]?`<button data-read>${icon('left')}返回阅读</button>`:'';
   const batch=qs.some(q=>q.choices)?`<button data-quiz-range title="闭卷练习当前范围内的单选题">${icon('exam')}闭卷练习</button>`:'';
   const topic=c?.topics.find(t=>t.id===topicOfQuestion.get(q?.id));
@@ -4698,7 +4685,7 @@ function practiceCard(id){
         <button data-theory="${topic.id}" title="${esc(topic.story?.title||topic.name)}">${icon('book')}查看讲解</button>
         ${qs.length>1?`<button data-step="1" ${qs[index+1]?'':'disabled'}>下一题 ${icon('arrow')}</button>`:''}
       </div>
-    </article>`:`<div class="empty"><h2>没有符合条件的习题</h2><button data-reset>${state.section?'本节全部来源':'清除筛选'}</button><button data-widen>在全课中筛选</button></div>`}
+    </article>`:`<div class="empty"><h2>没有符合条件的习题</h2><button data-reset>清除筛选</button><button data-widen>在全课中筛选</button></div>`}
     ${q&&dynamic?'<div class="practiceFoot"><button data-refresh>刷新题目</button></div>':''}`;
 }
 function showCards(){
@@ -4736,8 +4723,8 @@ function showRelated(key){
   button.innerHTML=icon('left')+(card?'返回原题 · '+esc(byId.get(card.id).num):'返回上文');
   paper.prepend(button);
   button.onclick=()=>{
-    const {ids,drill,current,section,shelf,temporary,readIds,source,collection,status,outcome,format}=previous;
-    Object.assign(state,{ids,drill,current,section,shelf,temporary,readIds,source,collection,status,outcome,format});
+    const {ids,drill,current,shelf,temporary,readIds,source,collection,status,outcome,format}=previous;
+    Object.assign(state,{ids,drill,current,shelf,temporary,readIds,source,collection,status,outcome,format});
     visible=list;
     checked.clear();verified.forEach(id=>checked.add(id));
     draw(null,false);
