@@ -608,7 +608,14 @@ function settings(){
     <h3>正文字号</h3><div class="typeSet">${['small','normal','large'].map((f,i)=>`<button data-font="${f}" aria-pressed="${f===(state.font||'normal')}">${['小','标准','大'][i]}</button>`).join('')}</div>
     <label>宽松行距<input type="checkbox" data-option="relaxed" ${state.relaxed?'checked':''}></label>
     <label>暖色纸张<input type="checkbox" data-option="warm" ${state.warm?'checked':''}></label>
-    <div class="typeSample">${esc(scope().find(c=>c.overview)?.overview||'把一次远程调用分为请求和应答两个过程。')}</div>
+    <div class="typeSample">${esc(studyDesk.unmarked(scope().find(c=>c.overview)?.overview||'把一次远程调用分为请求和应答两个过程。'))}</div>
+    <h3>正文标记</h3>
+    <dl class="markExamples">
+      <dt><strong class="concept">写时复制</strong></dt><dd>重点概念</dd>
+      <dt><code>getPrice(42)</code></dt><dd>代码、指令或示例数据</dd>
+      <dt><span class="math">s = 108</span></dt><dd>变量或计算式</dd>
+      <dt><span class="termSample">缓存</span></dt><dd>点虚线词查看释义</dd>
+    </dl>
     </div>`);
 }
 function setReading(key,value){

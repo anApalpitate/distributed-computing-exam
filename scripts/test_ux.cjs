@@ -30,6 +30,7 @@ async function exercise(browser,phone){
     await inView('.story .prose p');
     await snap('reading');
     await tap('#quickType');
+    assert.equal(await p.locator('.markExamples dt').count(),4);
     await tap('[data-option=warm]');
     await tap('[data-option=relaxed]');
     await snap('settings');
@@ -41,6 +42,14 @@ async function exercise(browser,phone){
       assert.ok(await p.isChecked('[data-option='+key+']'));
       await tap('[data-option='+key+']');
     }
+    await tap('#close');
+    await tap('.paperOverview [data-gloss="分布式"]');
+    assert.match(await p.innerText('.termEntry[open]'),/独立机器/);
+    await tap('#close');
+    await go('search');
+    await p.fill('#searchTerms','18-k04 __syncthreads()');
+    assert.match(await first('.hit').innerText(),/__syncthreads\(\)/);
+    assert.doesNotMatch(await first('.hit').innerText(),/\x60|\*\*|\$/);
     await tap('#close');
     await first('#reader').evaluate(e=>e.scrollTop=e.scrollHeight/2);
     await p.waitForFunction(()=>document.querySelector('#readLine').getBoundingClientRect().width>innerWidth*.4);

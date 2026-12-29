@@ -36,13 +36,29 @@ const studyDesk=(()=>{
   }
   const vocab=new RegExp(Object.keys(glossary).sort((a,b)=>b.length-a.length)
     .map(key=>/^[A-Za-z]/.test(key)?'(?<![a-zA-Z])'+key+'(?![a-zA-Z])':key).join('|'),'g');
+  // Only these non-nested marks are used in lesson prose. Code and math stay literal.
+  const inlineMark=/(`{1,2}|\*\*|\$)([^\n]+?)\1/g;
+  const unmarked=text=>text.replace(inlineMark,'$2');
   function annotate(text){
     const seen=new Set();
-    return esc(text).replace(vocab,word=>{
+    const terms=value=>esc(value).replace(vocab,word=>{
       if(seen.has(word)) return word;
       seen.add(word);
-      return `<button data-gloss="${esc(word)}">${esc(word)}</button>`;
+      return `<button data-gloss="${esc(word)}" title="${esc(glossary[word])}" aria-haspopup="dialog">${esc(word)}</button>`;
     });
+    let html='',start=0;
+    for(const match of text.matchAll(inlineMark)){
+      const [raw,mark,value]=match;
+      html+=terms(text.slice(start,match.index));
+      if(mark==='**'){
+        // A definition for 线程 would be misleading on the compound 线程块.
+        const label=Object.hasOwn(glossary,value)?terms(value):esc(value);
+        html+=`<strong class="concept">${label}</strong>`;
+      }else if(mark==='$') html+=`<span class="math">${esc(value)}</span>`;
+      else html+=`<code>${esc(value)}</code>`;
+      start=match.index+raw.length;
+    }
+    return html+terms(text.slice(start));
   }
   function primer(c){
     const p=c.primer;
@@ -72,21 +88,23 @@ const studyDesk=(()=>{
     for(const c of chapters){
       const label=chapterName(c);
       if(c.file) entries.push({id:c.id,type:'paper',label:c.group+' · '+c.paperType.label,title:label,
-        body:[c.headline,c.overview,c.title,c.recall,c.caseTitle,c.case,plain(c.intro),plain(c.citation)].join(' ')});
+        body:[c.headline,unmarked(c.overview),c.title,c.recall,c.caseTitle,c.case,plain(c.intro),plain(c.citation)].join(' ')});
       if(c.evidence) entries.push({id:c.id+'-evidence',type:'topic',label,
-        title:c.evidence.title,body:c.evidence.paragraphs.join(' ')});
+        title:c.evidence.title,body:c.evidence.paragraphs.map(unmarked).join(' ')});
       if(c.primer){
         const p=c.primer;
         entries.push({id:c.id+'-intro',chapter:c.id,type:'primer',label,title:p.title,
-          body:[p.path,...p.tutorial.flat()].join(' ')},
+          body:[p.path,...p.tutorial.flat().map(unmarked)].join(' ')},
           {id:c.id+'-points',chapter:c.id,type:'primer',label,title:p.ask,
-          body:[p.lead,p.overview,...p.points.flat(),p.check[0]].join(' ')});
+          body:[p.lead,p.overview,...p.points.flat().map(unmarked),p.check[0]].join(' ')});
       }
       for(const t of c.topics){
         const details=t.blocks.map(([,html])=>plain(html));
         const events=c.diagrams?.events.filter(e=>e.key===t.id).map(e=>e.action+' '+e.detail)||[];
+        const rpc=t.rpcGuide;
+        const lesson=rpc?[rpc.summary,...rpc.sections.flat(),...rpc.rows.flat()]:t.story?.paragraphs;
         entries.push({id:t.id,type:'topic',label,title:t.story?.title||t.label||t.name,
-          body:[t.name,t.label,t.story?.paragraphs.join(' '),t.rpcGuide?.summary,t.rpcGuide?.sections.flat().join(' '),t.rpcGuide?.rows.flat().join(' '),plain(supplement(t)),t.keypoint,t.figure,...details,...events].filter(Boolean).join(' ')});
+          body:[t.name,t.label,lesson?.map(unmarked).join(' '),plain(supplement(t)),t.keypoint,t.figure,...details,...events].filter(Boolean).join(' ')});
         for(const q of t.questions){
           // Search prompts and choices only. Never return an answer or grading explanation.
           entries.push({id:q.id,type:'quiz',label:label+' · '+q.num,title:q.name,
@@ -221,7 +239,7 @@ const studyDesk=(()=>{
       const t=topicById.get(x.id), c=chaptersById.get(owner.get(x.id));
       if(!t?.lesson||!words.length) return;
       const hasMatch=s=>words.some(w=>foldText(s).includes(w));
-      if(hasMatch(t.story.title+' '+t.story.paragraphs.join(' '))) return;
+      if(hasMatch(t.story.title+' '+t.story.paragraphs.map(unmarked).join(' '))) return;
       if(hasMatch(t.label)) {jump(x.id+'-case');return;}
       const block=t.blocks.findIndex(([,html])=>hasMatch(plain(html)));
       if(block>=0) jump(x.id+'-'+block);
@@ -307,5 +325,5 @@ const studyDesk=(()=>{
     if(panel.open&&!panel.classList.contains('searchPanel')) return;
     e.preventDefault(); search();
   });
-  return {open,handles,supplement,primer,annotate};
+  return {open,handles,supplement,primer,annotate,unmarked};
 })();

@@ -14,7 +14,7 @@
 
 ### 02-q02　**答案 D**
 
-反写使同域页面在排序后相邻。B 把相邻误解成永远在同一台机器，tablet 仍可拆分。
+例如把 www.example.com 和 mail.example.com 按域名段倒写，行键都以 `com.example.` 开头。按字典序排列后，相同前缀的行构成连续区间，一次范围扫描即可覆盖。区间仍可能跨越多个 tablet，不能据此推出这些行在同一台机器上。
 
 [原文第 2、4 页，Rows、§5](../markdown/02-Bigtable.md#p2) · [回看原理](../notes/02-Bigtable.md#02-k02) · [重答本题](../questions/02-Bigtable.md#02-q02)
 
@@ -46,6 +46,6 @@
 
 ### 02-q06　**答案 D**
 
-合并视图包含内存中的新值。B 混淆了故障恢复和正常读取，C 会漏掉尚未落盘的数据。
+此时只查磁盘上的 SSTable 会漏掉新版本。服务器把 memtable 和相关 SSTable 作为一个有序视图来读，按时间戳选出最新版本，无需等到刷盘。提交日志供故障恢复使用，正常读取无需逐次重放。
 
 [原文第 6 页，图 5、§5.3](../markdown/02-Bigtable.md#p6) · [回看原理](../notes/02-Bigtable.md#02-k03) · [重答本题](../questions/02-Bigtable.md#02-q06)

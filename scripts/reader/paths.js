@@ -92,7 +92,7 @@ function textBlocks(id,s){
   return s.paragraphs.map((p,i)=>{
     const attr=`id="${id}-body-${i}" data-read-block`;
     if(s.tables?.[i]) return `<div ${attr} class="copy worked">${s.tables[i]}</div>`;
-    if(p.startsWith('#### ')) return `<h4 ${attr}>${esc(p.slice(5))}</h4>`;
+    if(p.startsWith('#### ')) return `<h4 ${attr}>${studyDesk.annotate(p.slice(5))}</h4>`;
     return `<p ${attr}>${studyDesk.annotate(p)}</p>`;
   }).join('');
 }
@@ -127,13 +127,13 @@ function printStory(t,index){
 }
 function rpcLesson({summary,sections,rows}){
   const part=i=>`<h3>${esc(sections[i][0])}</h3>`+sections[i].slice(1).map((p,j)=>
-    `<p data-read-block id="rpc-explain-${i}-${j}">${esc(p)}</p>`).join('');
+    `<p data-read-block id="rpc-explain-${i}-${j}">${studyDesk.annotate(p)}</p>`).join('');
   const phase=(start,label)=>`<section class="rpcPhase ${start?'response':'request'}" id="rpc-phase-${start+1}">
     <h3>${label}</h3>
     ${rows.slice(start,start+5).map(([n,from,to,what])=>`<details data-read-block id="rpc-move-${n}" open class="rpcMove ${['3','8'].includes(n)?'crossing':''}">
       <summary><b>${n}</b><span>${esc(from)} → ${esc(to)}</span>${icon('down')}</summary>
-      <p>${esc(what)}</p></details>`).join('')}</section>`;
-  return `<p>${esc(summary)}</p>${part(0)}
+      <p>${studyDesk.annotate(what)}</p></details>`).join('')}</section>`;
+  return `<p>${studyDesk.annotate(summary)}</p>${part(0)}
     <div class="rpcExample"><code>getPrice(42)</code>${icon('arrow')}<strong>18 元</strong></div>
     ${part(1)}
     <p class="rpcTip">按编号从上往下读。底色标出两次跨网传输。遮住说明后，点任一步可单独核对。</p>
@@ -150,7 +150,7 @@ function paperTag(c,clickable=false){
   const tag=`<em class="paperTag" data-type="${code}">${esc(label)}</em>`;
   return clickable?`<button class="typeLink" data-paper-type="${esc(label)}" aria-label="查看同类论文，${esc(label)}">${tag}</button>`:tag;
 }
-function articleView(c){
+function articleView(c,index){
   const motif=['data','rpc','model','chip','cluster'][groups.indexOf(c.group)]||'rpc';
   const siblings=state.ids.length===1&&c.file;
   const prev=chapters[keys.indexOf(c.id)-1],next=chapters[keys.indexOf(c.id)+1];
@@ -163,6 +163,10 @@ function articleView(c){
       <div class="paperHeading"><h1>${esc(c.name)}</h1>${paperTag(c,true)}</div>
       ${c.headline?`<p class="lead">${esc(c.headline)}</p>`:''}</div>
       ${c.overview?`<p class="paperOverview" id="${c.id}-overview" data-read-block>${studyDesk.annotate(c.overview)}</p>`:''}
+      ${!index&&(c.file||c.id==='rpc')?`<div class="readingKey" role="group" aria-label="正文标记">
+        <strong class="concept">重点概念</strong><code>代码与数据</code><span class="math">变量与公式</span>
+        <button data-gloss="" aria-haspopup="dialog" title="打开术语表">点虚线查词</button>
+      </div>`:''}
       ${rpc?`<button class="rpcIntro" data-related="rpc-k01">${icon('map')}先读懂一次 RPC 调用 ${icon('arrow')}</button>`:''}
     </div>
     ${readingOrder(c).map(printStory).join('')}${c.evidence?findings(c):''}

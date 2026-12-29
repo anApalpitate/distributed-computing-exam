@@ -73,8 +73,29 @@ button.solid:not(:disabled):hover{color:white;filter:brightness(.94)}
 #paper .paperOverview,#paper .prose p{text-wrap:pretty}
 #paper .prose,.finish .digest{line-height:var(--leading);color:var(--reading)}
 .prose p{margin:0 0 .85em}
-#paper .prose [data-gloss],#paper .paperOverview [data-gloss]{color:#116c70;text-decoration-color:#6caca9}
-#paper .prose [data-gloss]:hover,#paper .paperOverview [data-gloss]:hover{background:#e2f6ef}
+/* Inline marks keep their shape as well as their color on both paper themes. */
+.readingKey{display:flex;flex-wrap:wrap;align-items:center;gap:6px clamp(10px,2vw,22px);font-size:14px;margin-top:12px}
+#paper [data-gloss],.termSample{color:#116c70;text-decoration:underline dotted #519591;text-underline-offset:.23em}
+#paper [data-gloss]:hover{background:#e2f6ef}
+.math,article :not(pre)>code,.markExamples code{display:inline-block;max-width:100%;overflow-wrap:anywhere}
+.concept{font-weight:700;color:var(--reading);background:linear-gradient(transparent 62%,#ffdf85a6 62%)}
+article :not(pre)>code,.markExamples code{
+  font:500 .9em/1.45 "SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  color:#214e91;background:color-mix(in srgb,#649bfa 13%,var(--sheet));border-radius:.3em;
+  padding:.11em .32em;box-shadow:inset 0 0 0 1px #3974c822
+}
+.math{
+  font-family:"Cambria Math","STIX Two Math",Georgia,serif;font-variant-numeric:lining-nums tabular-nums;
+  line-height:1.4;text-wrap:balance;
+  color:#673694;background:color-mix(in srgb,#ac7be8 11%,var(--sheet));
+  border-bottom:1px solid #9364c480;padding:.04em .22em
+}
+.markExamples{margin:0;display:grid;grid-template-columns:max-content 1fr;align-items:baseline;gap:12px 20px}
+.markExamples dd{margin:0;color:var(--copy);font-size:14px}
+@media(max-width:420px){
+  .readingKey{font-size:13px;gap:6px 10px}
+  .markExamples{column-gap:12px}
+}
 .story .origin,.paperEvidence .origin{font-size:12.5px;color:#66768e;letter-spacing:.03em}
 #paper .story h2,#paper .story.subtopic h3{margin:8px 0 15px;line-height:1.52}
 #paper .story .sectionIndex{

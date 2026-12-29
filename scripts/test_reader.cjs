@@ -292,6 +292,13 @@ async function lessons(browser,url,mobile=false){
   await p.goto(url+'#all');
   assert.equal(await p.locator('.walk').count(),22);
   assert.equal(await p.locator('.digest').count(),22);
+  assert.equal(await p.locator('.readingKey').count(),1);
+  assert.equal(await p.locator('article:has(.paperOverview):has(.story .concept)').count(),22);
+  assert.equal(await p.locator('[id="18-k04"] code').filter({hasText:'__syncthreads()'}).first().textContent(),'__syncthreads()');
+  assert.ok((await p.locator('[id="03-k03"] .math').allTextContents()).includes('s = 108'));
+  assert.equal(await p.locator('.rpcMove code').first().textContent(),'getPrice(42)');
+  assert.doesNotMatch((await p.locator('.prose').allTextContents()).join(' '),/\*\*|\x60|\$/);
+  assert.equal(await p.locator('.prose :is(code,.math) [data-gloss]').count(),0);
   await expand(p);
   await illustrations(p,mobile);
   await p.waitForFunction(()=>Array.from(document.querySelectorAll('.workedFigure .preview img')).every(img=>img.naturalWidth>0));
