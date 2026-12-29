@@ -39,7 +39,11 @@ const studyDesk=(()=>{
   // Only these non-nested marks are used in lesson prose. Code and math stay literal.
   const inlineMark=/(`{1,2}|\*\*|\$)([^\n]+?)\1/g;
   const listMarker=/^(?:-|\d+\.) /gm;
-  const unmarked=text=>text.replace(listMarker,'').replace(/\n/g,' ').replace(inlineMark,'$2');
+  function unmarked(text){
+    if(text.startsWith('|')) text=text.split('\n').filter((_,i)=>i!==1)
+      .map(row=>row.slice(1,-1).split('|').map(cell=>cell.trim()).join(' ')).join(' ');
+    return text.replace(/^#### /gm,'').replace(listMarker,'').replace(/\n/g,' ').replace(inlineMark,'$2');
+  }
   function lessonList(text){
     const [lead,...items]=text.split(listMarker);
     if(!items.length) return '';
@@ -104,8 +108,8 @@ const studyDesk=(()=>{
         const p=c.primer;
         entries.push({id:c.id+'-intro',chapter:c.id,type:'primer',label,title:p.title,
           body:[p.path,...p.tutorial.flat().map(unmarked)].join(' ')},
-          {id:c.id+'-points',chapter:c.id,type:'primer',label,title:p.ask,
-          body:[p.lead,p.overview,...p.points.flat().map(unmarked),p.check[0]].join(' ')});
+          {id:c.id+'-points',chapter:c.id,type:'primer',label,title:c.name+' · 概念与易混点',
+          body:[p.lead,p.overview,...p.points.flat().map(unmarked),p.check[0],p.ask].join(' ')});
       }
       for(const t of c.topics){
         const details=t.blocks.map(([,html])=>plain(html));
@@ -113,7 +117,7 @@ const studyDesk=(()=>{
         const rpc=t.rpcGuide;
         const lesson=rpc?[rpc.summary,...rpc.sections.flat(),...rpc.rows.flat()]:t.story?.paragraphs;
         entries.push({id:t.id,type:'topic',label,title:t.story?.title||t.label||t.name,
-          body:[t.name,t.label,lesson?.map(unmarked).join(' '),plain(supplement(t)),t.keypoint,t.figure,...details,...events].filter(Boolean).join(' ')});
+          body:[lesson?.map(unmarked).join(' '),t.label,plain(supplement(t)),t.keypoint,t.figure,...details,...events].filter(Boolean).join(' ')});
         for(const q of t.questions){
           // Search prompts and choices only. Never return an answer or grading explanation.
           entries.push({id:q.id,type:'quiz',label:label+' · '+q.num,title:q.name,

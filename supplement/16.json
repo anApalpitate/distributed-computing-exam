@@ -1,6 +1,6 @@
 {
   "file": "16-NVIDIA-A100.md",
-  "overview": "Tensor Core 提高矩阵运算吞吐，异步复制让计算和数据传输重叠。多卡协作依赖 NVLink，单卡划分成隔离实例则用 MIG。",
+  "overview": "Tensor Core 提高矩阵运算吞吐，异步复制让计算和数据传输重叠。NVLink 为多卡通信提供高速链路，MIG 把单卡划分为多个隔离实例。",
   "title": "访存与计算的重叠",
   "path": "显存读取矩阵块 → 异步搬进共享内存 → 张量核心计算 → 重叠下一块传输",
   "tutorial": [

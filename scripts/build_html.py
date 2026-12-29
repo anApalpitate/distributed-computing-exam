@@ -12,7 +12,7 @@ from markdown_it import MarkdownIt
 
 import supplement
 from diagrams import diagrams
-from study import ROOT, build, fail, read, sections, sources
+from study import ROOT, build, check_headings, fail, read, sections, sources
 
 READER = ROOT / "scripts/reader"
 OUT = ROOT / "index.html"
@@ -96,6 +96,7 @@ def guide(data, topics):
     n = data["id"]
     raw = read(ROOT / "guides" / f"{n}.md").strip()
     main, variation = raw.split("\n\n## 变式\n\n")
+    check_headings(main, n)
     main, table = main.split("\n\n## 对照\n\n")
     header, *steps = main.split("\n\n## ")
     name, case = header.split("\n\n")
@@ -159,6 +160,7 @@ def narrative(data, topics):
 
 def rpc_guide(answer):
     raw = read(ROOT / "guides/RPC.md").strip()
+    check_headings(raw, "RPC")
     intro, local, stubs, trace, practice = raw.split("\n\n## ")
     rows = [[s.strip() for s in line.strip("|").split("|")] for line in trace.splitlines()[4:]]
     steps = re.findall(r"^\| (\d+) \| (.+?) \| (.+?) \|$", answer, re.M)
@@ -264,7 +266,7 @@ def extras(chapters, images):
     caption, path = re.fullmatch(r"!\[(.+?)\]\(\./(.+?)\)", graphic).groups()
     fail(re.findall(r"^\| (\d+) \|", answer, re.M) == list(map(str, range(1, 11))), "RPC 步骤缺失")
     images["rpc"] = image(ROOT / path)
-    item = topic("rpc-k01", "从本地调用到远程调用")
+    item = topic("rpc-k01", "本地调用与远程调用")
     item["rpcGuide"] = rpc_guide(answer)
     item["questions"].append(dict(id="rpc-q01", num="简答", source="rpc",
                                   name=prompt, answer=render(answer), figure=caption))

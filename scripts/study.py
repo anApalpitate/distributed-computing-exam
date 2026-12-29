@@ -24,6 +24,13 @@ def fail(condition, msg):
         raise ValueError(msg)
 
 
+def check_headings(text, source):
+    """Only lesson headings are phrases. Exercises can still ask questions."""
+    for heading in re.findall(r"^#{1,4} (.+)$", text, re.M):
+        question = re.search(r"[，。?？]|为什么|为何|什么|如何|怎样|怎么|哪些|哪[个里种]|谁|是否|能否|有何|[吗呢]$", heading)
+        fail(not question, f"{source} 标题请用简短短语：{heading}")
+
+
 def sources(name):
     return [read(Path(d) / name) for d in ("notes", "questions", "answers")]
 
@@ -58,16 +65,17 @@ def merge(name, ns, qs, ans):
     fail(not missing, name + " 题目或解析缺失 " + str(missing))
     title, body = ns.split("\n", 1)
     body = body.split("<!-- navigation -->")[0].strip()
-    primer, peer = supplement.markdown(name, k)
     story = ROOT / "guides" / "narratives" / f"{n}.md"
     fail(story.exists(), f"{name} 失效链接 {story.name}")
-    # Keep source notes intact. Both sets of visible headings use the same stable ID.
+    # Exercise groups read the original notes before the review copy is assembled.
     raw = read(story).strip()
+    check_headings(raw, story.name)
     titles = dict(re.findall(r"^#{2,3} (\d+-k\d+) (.+)$", raw, re.M))
     fail(set(titles) == set(k), name + " 讲稿与原理编号不一致")
-    body, count = re.subn(r'(<a id="(\d+-k\d+)"></a>\n\n### \d+\. ).+$',
-                          lambda m: m[1] + titles[m[2]], body, flags=re.M)
-    fail(count == len(k), name + " 原理标题数量异常")
+    for key, label in titles.items():
+        fail(re.fullmatch(r"### \d+\. " + re.escape(label), k[key].splitlines()[0]),
+             key + " 原理笔记与讲稿标题不一致")
+    primer, peer = supplement.markdown(name, k)
     # Old answer links must land on the visible lesson, not inside the archive fold.
     body = re.sub(r'<a id="\d+-k\d+"></a>\n\n', '', body)
     narrative = re.sub(r"^(#{2,3}) (\d+-k\d+) (.+)$",

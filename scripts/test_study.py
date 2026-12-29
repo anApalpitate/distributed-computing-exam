@@ -31,12 +31,20 @@ class IntegrityTests(unittest.TestCase):
         self.assertEqual(page.count('id="10-k02"'), 1)
         self.assertLess(page.index('id="10-k02"'), page.index('<details>'))
 
+    def test_lesson_headings(self):
+        study.check_headings("## 02-k02 tablet 分片与定位\n\n首次请求发给谁？", "02")
+        for heading in ("## 02-k02 tablet 是什么", "#### 首次请求发给谁", "# 02 地址缓存？"):
+            with self.subTest(heading=heading), self.assertRaisesRegex(ValueError, "标题"):
+                study.check_headings(heading, "02")
+        with self.assertRaisesRegex(ValueError, "10-k01.*标题"):
+            merge(self.name, self.ns.replace("### 1. ", "### 1. 旧标题", 1), self.q, self.a)
+
     def test_lessons(self):
         from build_html import narrative
         src = (study.ROOT / 'guides/narratives/01.md').read_text('utf8')
         ids = {f'01-k{i:02}': {} for i in range(1, 6)}
         meta = {'id': '01', 'pages': 13}
-        parts = src.split('## 实验与结论')
+        parts = src.rsplit('\n## ', 1)
         with patch('build_html.read', return_value=parts[0]):
             with self.assertRaisesRegex(ValueError, '实验依据'):
                 narrative(meta, ids)

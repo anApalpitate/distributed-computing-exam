@@ -170,7 +170,7 @@ function articleView(c,index){
         <strong class="concept">重点概念</strong><code>代码与数据</code><span class="math">变量与公式</span>
         <button data-gloss="" aria-haspopup="dialog" title="打开术语表">点虚线查词</button>
       </div>`:''}
-      ${rpc?`<button class="rpcIntro" data-related="rpc-k01">${icon('map')}先读懂一次 RPC 调用 ${icon('arrow')}</button>`:''}
+      ${rpc?`<button class="rpcIntro" data-related="rpc-k01">${icon('map')}RPC 调用流程 ${icon('arrow')}</button>`:''}
     </div>
     ${readingOrder(c).map(printStory).join('')}${c.evidence?findings(c):''}
     ${c.file?`<section class="finish" id="${c.id}-finish" data-point>
