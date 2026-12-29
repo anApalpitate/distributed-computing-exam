@@ -38,6 +38,7 @@ async function exercise(browser,width,height){
           const frame=await p.evaluate(()=>{
             const root=paper.querySelector('.walk'),find=s=>root.querySelector(s);
             const board=find('.board').getBoundingClientRect();
+            const controls=find('.walkControls');
             const row=find('.event.on > rect')?.getBoundingClientRect();
             const clipped=Array.from(root.querySelectorAll('.unit rect[stroke]')).some(n=>{
               const r=n.getBoundingClientRect();
@@ -47,13 +48,16 @@ async function exercise(browser,width,height){
               elapsed:playingWalk?.elapsedTime,duration:playingWalk?.duration,
               rate:find('[data-walk-rate]').value,track:find('.track').clientWidth,
               overflow:find('.board').scrollHeight-find('.board').clientHeight,
-              scroll:reader.scrollTop,play:find('[data-play]').getBoundingClientRect().bottom,
+              scroll:reader.scrollTop,controls:controls.getBoundingClientRect().bottom,
+              fits:controls.scrollWidth<=controls.clientWidth+1,
+              prevDisabled:find('[data-walk-prev]').disabled,nextDisabled:find('[data-walk-next]').disabled,
               points:!!find('[data-revisit]')?.offsetWidth,clipped:clipped||!!row&&
                 (row.top<find('.laneNames').getBoundingClientRect().bottom-1||row.bottom>board.bottom+1)};
           });
           assert.ok(frame.rate==='1'&&frame.track>0&&(phone||frame.overflow<=1)&&
             frame.step===step&&frame.mode==='playing'&&frame.view===view&&!frame.points&&
-            !frame.clipped&&frame.play<=height+1&&Math.abs(frame.scroll-origin)<2,
+            frame.prevDisabled===(i===0)&&frame.nextDisabled===(i===events.length-1)&&
+            !frame.clipped&&frame.fits&&frame.controls<=height+1&&Math.abs(frame.scroll-origin)<2,
             id+' '+view+' '+i+' '+JSON.stringify(frame));
           await tick(frame.duration-frame.elapsed);
           count++;
@@ -64,6 +68,29 @@ async function exercise(browser,width,height){
     }
     assert.equal(count,428);
     await p.goto(url+'#03-flow');
+    await mode('playing');
+    // Manual navigation takes over from the timer, including in the enlarged view.
+    const step=async(root,direction,index)=>{
+      await click(root+' [data-walk-'+direction+']');
+      const walk=p.locator(root+' .walk');
+      assert.equal(await walk.getAttribute('data-playback'),'paused');
+      assert.equal(await walk.getAttribute('data-at'),String(index));
+      assert.equal(await walk.locator('.track').getAttribute('aria-valuenow'),String(index+1));
+      assert.equal(await walk.locator('[data-play]').innerText(),'继续');
+    };
+    await step('#paper','next',1);
+    await tick(18000);
+    assert.equal(await p.getAttribute('#paper .walk','data-at'),'1');
+    await click('#paper [data-expand]');
+    await click('dialog [data-view-name=seq]');
+    await step('dialog','prev',0);
+    assert.ok(await p.isDisabled('dialog [data-walk-prev]'));
+    await step('dialog','next',1);
+    await p.click('#close');
+    await p.waitForSelector('#paper .walk[data-view=seq][data-at="1"][data-playback=paused]');
+    await click('#paper [data-view-name=arch]');
+    await step('#paper','prev',0);
+    await click('#paper [data-play]');
     await mode('playing');
     const speed='#paper [data-walk-rate]';
     const normal=await p.evaluate(()=>(2400+playingWalk.data.events[0].detail.length*105)/1.5);
@@ -130,7 +157,7 @@ async function exercise(browser,width,height){
     await p.reload({timeout:30000});
     assert.equal(await p.inputValue(speed),'1.5');
     assert.deepEqual(errors,[]);
-    console.log(width+'×'+height+' · 22 papers × both views, '+count+' frames, playback rate, resume, pause, revisit, zoom and replay passed');
+    console.log(width+'×'+height+' · 22 papers × both views, '+count+' frames, manual steps, playback rate, resume, pause, revisit, zoom and replay passed');
   }finally{await ctx.close();}
 }
 (async()=>{

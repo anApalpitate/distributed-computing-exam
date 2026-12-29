@@ -171,13 +171,17 @@ function walkthrough(c,large=false){
     <div class="board" tabindex="0"></div>
     <div class="legend"><span>${experiment?'测试 / 观测':'数据 / 处理'}</span><span>${experiment?'条件 / 对照':'控制 / 反馈'}</span><button data-focus-links aria-pressed="false">只看本步</button></div>
     <div class="walkControls">
-      <button data-play><svg viewBox="0 0 20 20" aria-hidden="true"><path/></svg><span></span></button>
+      <div class="walkTransport">
+        <button data-walk-prev>上一步</button>
+        <button data-play><svg viewBox="0 0 20 20" aria-hidden="true"><path/></svg><span></span></button>
+        <button data-walk-next>下一步</button>
+      </div>
       <div class="track" role="progressbar" aria-label="图解播放进度" aria-valuemin="0"><div></div></div>
       <span class="walkCount"></span>
       <select data-walk-rate aria-label="图解播放倍速" title="播放倍速">
         ${walkRates.map(rate=>`<option value="${rate}">${rate}×</option>`).join('')}
       </select>
-      <button data-restart><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3v5h5M3 8a7 7 0 1 1 1 6"/></svg>重播</button>
+      <button data-restart aria-label="重播" title="重播"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3v5h5M3 8a7 7 0 1 1 1 6"/></svg>重播</button>
     </div>
     ${links?`<div class="reviewPoints">回看${links}</div>`:''}
     <div class="stepText"><p aria-live="polite" aria-atomic="true"></p>
@@ -289,6 +293,8 @@ class WalkPlayer {
     const {box,mode,at}=this,total=this.data.events.length;
     const playing=mode==='playing',ended=mode==='ended';
     box.dataset.playback=mode;
+    box.querySelector('[data-walk-prev]').disabled=at===0;
+    box.querySelector('[data-walk-next]').disabled=at===total-1;
     const rateMenu=box.querySelector('[data-walk-rate]');
     if(Number(rateMenu.value)!==this.rate) rateMenu.value=this.rate;
     const play=box.querySelector('[data-play]');
@@ -369,6 +375,9 @@ function handleWalk(e){
   const box=e.target.closest('.walk'),hit=e.target.closest('button');
   if(!box||!hit) return;
   const p=walkPlayers.get(box),el=hit.dataset;
+  if(hit.disabled) return;
+  if('walkPrev' in el) return p.seek(p.at-1);
+  if('walkNext' in el) return p.seek(p.at+1);
   if('expand' in el) return p.expand();
   if(el.toText){
     p.pause();
