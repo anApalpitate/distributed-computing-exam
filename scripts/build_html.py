@@ -11,6 +11,7 @@ from xml.etree import ElementTree
 from markdown_it import MarkdownIt
 
 import supplement
+import visuals
 from diagrams import diagrams
 from study import ROOT, build, check_headings, fail, read, sections, sources
 
@@ -321,7 +322,8 @@ def library(only=None):
     if not only:
         counts = {s: sum(q["source"] == s for q in questions) for s in ("mock", "class", "extra", "rpc", "peer")}
         fail(counts == {"mock": 113, "class": 4, "extra": 2, "rpc": 1, "peer": 88}, str(counts))
-    return dict(chapters=chapters, images=images, glossary=supplement.glossary())
+    return dict(chapters=chapters, images=images, glossary=supplement.glossary(),
+                visuals=visuals.collect(chapters, partial=bool(only)))
 
 
 def contrasts(data, partial=False):
@@ -356,9 +358,9 @@ def encode_data(data):
 def build_html(only=None):
     parts = {k: read(READER / name) for k, name in
              [("STYLE", "style.css"), ("SCRIPT", "reader.js"), ("ART", "chapter.svg")]}
-    for name in ("diagrams", "study", "exam", "mobile", "paths", "reading"):
+    for name in ("diagrams", "study", "exam", "mobile", "paths", "reading", "visuals"):
         parts["STYLE"] += "\n" + read(READER / f"{name}.css")
-    for name in ("diagrams", "study", "exam", "records", "mobile", "paths"):
+    for name in ("diagrams", "study", "exam", "records", "mobile", "visuals", "paths"):
         marker = "// INSERT " + name.upper()
         fail(parts["SCRIPT"].count(marker) == 1, f"缺少 {name} 脚本入口")
         parts["SCRIPT"] = parts["SCRIPT"].replace(marker, read(READER / f"{name}.js"))

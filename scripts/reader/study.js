@@ -122,9 +122,9 @@ const studyDesk=(()=>{
   document.addEventListener('keydown',e=>{if(e.key==='Escape') hideGloss();});
   reader.addEventListener('scroll',()=>{
     if(!anchor) return;
-    // Tabbing to the next word can scroll it into view after focusin.
+    // A pending scroll event can arrive after focusin or pointerover on the newly visible term.
     const rect=anchor.getBoundingClientRect();
-    if(anchor.matches(':focus-visible')&&rect.bottom>reader.getBoundingClientRect().top&&rect.top<innerHeight) placeGloss();
+    if(anchor.matches(':focus-visible, :hover')&&rect.bottom>reader.getBoundingClientRect().top&&rect.top<innerHeight) placeGloss();
     else hideGloss();
   },{passive:true});
   window.addEventListener('resize',hideGloss);
@@ -151,6 +151,10 @@ const studyDesk=(()=>{
       </details>
     </section>`;
   }
+  function visualText(id){
+    const v=visuals[id];
+    return v ? [v.title,v.note,...(v.columns||[]),...(v.rows||[]).flat(2).filter(x=>typeof x==='string')].join(' ') : '';
+  }
   function buildIndex(){
     const entries=Object.entries(glossary).map(([title,body],i)=>({
       id:'term-'+i,type:'gloss',label:'术语',title,body
@@ -160,7 +164,7 @@ const studyDesk=(()=>{
       if(c.file) entries.push({id:c.id,type:'paper',label:c.group+' · '+c.paperType.label,title:label,
         body:[c.headline,unmarked(c.overview),c.title,c.recall,c.caseTitle,c.case,plain(c.intro),plain(c.citation)].join(' ')});
       if(c.evidence) entries.push({id:c.id+'-evidence',type:'topic',label,
-        title:c.evidence.title,body:c.evidence.paragraphs.map(unmarked).join(' ')});
+        title:c.evidence.title,body:c.evidence.paragraphs.map(unmarked).join(' ')+' '+visualText(c.id+'-evidence')});
       if(c.primer){
         const p=c.primer;
         entries.push({id:c.id+'-intro',chapter:c.id,type:'primer',label,title:p.title,
@@ -174,7 +178,7 @@ const studyDesk=(()=>{
         const rpc=t.rpcGuide;
         const lesson=rpc?[rpc.summary,...rpc.sections.flat(),...rpc.rows.flat()]:t.story?.paragraphs;
         entries.push({id:t.id,type:'topic',label,title:t.story?.title||t.label||t.name,
-          body:[lesson?.map(unmarked).join(' '),t.label,plain(supplement(t)),t.keypoint,t.figure,...details,...events].filter(Boolean).join(' ')});
+          body:[lesson?.map(unmarked).join(' '),t.label,plain(supplement(t)),t.keypoint,t.figure,visualText(t.id),...details,...events].filter(Boolean).join(' ')});
         for(const q of t.questions){
           // Search prompts and choices only. Never return an answer or grading explanation.
           entries.push({id:q.id,type:'quiz',label:label+' · '+q.num,title:q.name,
@@ -308,6 +312,12 @@ const studyDesk=(()=>{
       &&!words.every(w=>foldText(x.title).includes(w))) jump(x.id+'-recap');
     if(x.type==='topic'){
       const t=topicById.get(x.id), c=chaptersById.get(owner.get(x.id));
+      const v=visuals[x.id];
+      if(v&&words.length&&words.every(w=>foldText(visualText(x.id)).includes(w))&&
+        !words.every(w=>foldText(x.title+' '+(t?.story?.paragraphs||c?.evidence?.paragraphs||[]).join(' ')).includes(w))){
+        jump(x.id+'-visual');
+        return;
+      }
       if(!t?.lesson||!words.length) return;
       const hasMatch=s=>words.some(w=>foldText(s).includes(w));
       if(hasMatch(t.story.title+' '+t.story.paragraphs.map(unmarked).join(' '))) return;

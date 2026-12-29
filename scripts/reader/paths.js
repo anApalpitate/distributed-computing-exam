@@ -66,12 +66,16 @@ function updatePath(){
 function inlineCompare(t,link=true){
   return groupsToCompare.filter(g=>g.items.some(([k])=>k===t)).map(g=>
     `<details class="inlineCompare" id="${t}-vs-${g.id}"><summary>${icon('compare')}${esc(g.title)} ${icon('down')}</summary>
-      <p>${esc(g.ask)}</p>${g.items.map(([id,label,signal,edge])=>
-        `<p><b>${esc(label)}</b>　${esc(signal)}　${esc(edge)}
-         ${link&&id!==t?`<button data-related="${id}">读这一段 ${icon('arrow')}</button>`:''}</p>`).join('')}
+      <p>${esc(g.ask)}</p><table class="dimensionTable" aria-label="${esc(g.title)}">
+        <thead><tr><th scope="col">对象</th><th scope="col">判断线索</th><th scope="col">机制与边界</th></tr></thead>
+        <tbody>${g.items.map(([id,label,signal,edge])=>
+          `<tr><th scope="row">${esc(label)}${link&&id!==t?`<button data-related="${id}">读这一段 ${icon('arrow')}</button>`:''}</th>
+          <td>${esc(signal)}</td><td>${esc(edge)}</td></tr>`).join('')}</tbody>
+      </table>
       <p>${esc(g.answer)}</p></details>`).join('');
 }
 function textBlocks(id,s){
+  const chart=visuals[id];
   return s.paragraphs.map((p,i)=>{
     const attr=`id="${id}-body-${i}" data-read-block`;
     if(s.tables?.[i]) return `<div ${attr} class="copy worked">${s.tables[i]}</div>`;
@@ -80,7 +84,8 @@ function textBlocks(id,s){
     const list=studyDesk.lessonList(p);
     if(list) return `<div ${attr} class="lessonList">${list}</div>`;
     return `<p ${attr}>${studyDesk.annotate(p)}</p>`;
-  }).join('');
+  }).map((block,i)=>chart && i===(chart.at??s.paragraphs.length-1)
+    ? block+lessonVisuals.figure(id) : block).join('');
 }
 function sourceLine(s){
   return `<div class="origin"><span data-page="${s.page}">${esc(s.section)} · 第 ${s.page}${s.end===s.page?'':'–'+s.end} 页</span></div>`;
@@ -98,7 +103,7 @@ function printStory(t,index){
     kind==='map'?'示例表格':j?'补充说明':'原理笔记',kind,text,false)).join('');
   const figure=t.figure?`<figure id="${id}-fig" class="workedFigure" data-read-block>
       ${preview(id,t.figure,t.formula)}<figcaption>${esc(t.figure)}</figcaption></figure>`:'';
-  const body=s?textBlocks(id,s):t.rpcGuide?rpcLesson(t.rpcGuide):studyDesk.supplement(t);
+  const body=s?textBlocks(id,s):t.rpcGuide?rpcLesson(t.rpcGuide):studyDesk.supplement(t)+lessonVisuals.figure(id);
   return `<section id="${id}" class="topic story${heading==='h3'?' subtopic':''}" data-point>
     ${s?sourceLine(s):'<div class="origin">课堂延伸</div>'}
     <${heading}>${s?`<span class="sectionIndex" aria-hidden="true">${String(index+1).padStart(2,'0')}</span>`:''}${esc(title)}${noteDot(id)}</${heading}>
@@ -121,7 +126,7 @@ function rpcLesson({summary,sections,rows}){
       <p>${studyDesk.annotate(what)}</p></details>`).join('')}</section>`;
   return `<p>${studyDesk.annotate(summary)}</p>${part(0)}
     <div class="rpcExample"><code>getPrice(42)</code>${icon('arrow')}<strong>18 元</strong></div>
-    ${part(1)}
+    ${part(1)}${lessonVisuals.figure('rpc-k01',rows)}
     <p class="rpcTip">按编号从上往下读。底色标出两次跨网传输。遮住说明后，点任一步可单独核对。</p>
     <div class="rpcControls"><button data-rpc-fold="hide">遮住说明</button><button data-rpc-fold="show">全部展开</button></div>
     ${phase(0,'请求 · 传递商品编号 42')}${phase(5,'应答 · 返回价格 18 元')}

@@ -111,7 +111,7 @@ $py = ".\.venv\Scripts\python.exe"
 
 [文章讲稿](../guides/narratives/01.md)按原文顺序维护。首行写篇号、篇名和副标题。目录标题用读者查找时会用到的短语，保留关键术语。例子与实验结果在正文展开，提问留给自测。标题下写一段概览。二级标题为主要章节，三级标题为同一主题下的子节，两者都带原知识点 ID，接着写节号与 PDF 物理页范围、连续讲解。每个旧 ID 保留一次，独立定位笔记和练习。复杂步骤可以用四级标题和简单的管道表格。最后单列一个不带 ID 的二级标题，写实验或架构证据及引用页，正文没有统一最低字数。修改后依次运行 study.py 和 build_html.py。正文进入网站和 review/，旧知识点锚点落到可见正文，底稿收进折叠区。讲稿和原理笔记中同一 ID 的标题必须一致，补充题分组直接引用原理笔记标题。构建时检查讲稿各级标题和案例标题中的常见问句及分句标点，题干、自测和变式中的提问照常保留。案例步骤仍由 guides/NN.md 与 diagrams/NN.txt 独立决定，两种顺序按 ID 对应。
 
-[阅读与练习](./reader/paths.js)控制文内对照、三项导航、单题切换和返回，[版式](./reader/paths.css)最后载入。#practice 打开题库，#mine 汇集收藏、错题、笔记。#rpc-k01 定位课堂基础，#rpc 打开画图题。[搜索](./reader/study.js)保留 #recap 和 #compare 的文内定位兼容。#exam、#mistakes、#backup 可直接打开相应面板。
+[阅读与练习](./reader/paths.js)控制文内对照、三项导航、单题切换和返回，[版式](./reader/paths.css)定义页面布局。#practice 打开题库，#mine 汇集收藏、错题、笔记。#rpc-k01 定位课堂基础，#rpc 打开画图题。[搜索](./reader/study.js)保留 #recap 和 #compare 的文内定位兼容。#exam、#mistakes、#backup 可直接打开相应面板。
 
 - 搜索索引取自已打包的速记、讲解、案例动作、辨析、题干及选项，个人笔记只参与「笔记」分类搜索。题目索引不纳入判分和答案。RDD 与 Dynamo 的独立讲解沿用课堂解析，去掉开头的答案字母。
 - 速记沿用目录的回忆问题和论文原稿的速记层。跨篇内容维护在 [contrasts.json](../guides/contrasts.json)，每组包含唯一 `id`、`title`、情境问题 `ask`、判断依据 `answer`，以及 `items`。每行按顺序写知识点 ID、对象名称、题干线索和判断条件。依据和练习依照 ID 回到原知识点，换序不改变关联。
@@ -124,6 +124,15 @@ $py = ".\.venv\Scripts\python.exe"
 并列条件、不同角色的职责或对照案例可以用无序列表，每项用 `- ` 开头，参考 [Spanner 的提交约束](../guides/narratives/03.md)。有先后顺序的步骤可以用 `1. `、`2. ` 等连续编号，参考 [Bigtable 首次读取](../guides/narratives/02.md)。引导句后直接换行，项间不空行，一组内只用一种列表。这样整组共用原段落的续读位置和查词记录。自编题解析里的列表由 Markdown 渲染器处理。
 
 普通正文沿用术语表的每段首次匹配规则。加粗的概念只有整词匹配时才提供查词，代码和算式内不插入查词按钮。修改后重建并运行 test_reader.cjs 和 test_ux.cjs，检查正文、查词和搜索预览。
+
+### 正文局部图表
+
+[图表数据](../guides/visuals.json)用知识点 ID 或篇末的 `NN-evidence` 关联。[构建校验](./visuals.py)检查阅读器是否有目标段落、论文页码、表头和行列、时序区间与推演说明。默认插在该节正文末尾，若设置 `after`，填写能唯一定位到一段正文的短语。构建时找不到或匹配多个段落会报错。图表使用独立的 `-visual` 阅读锚点，不占用旧段落和流程图步骤编号。
+
+- `table` 和 `matrix` 的首列是行标题。`replay` 在相同表格上为每行增加一条 `steps` 说明。初次打开可读到所有行。推演只影响图内选中行，不计入作答、掌握或篇末图解进度。
+- `timeline` 每行先写参与者，再列出起点、终点、说明、样式编号组成的区间。同图共用起点。无实测时长时标为示意，在说明里交代省略项和依赖条件。`bars` 从零起算，写清单位，百分比的 `max` 取 100。
+- 专用布局由[本地图表组件](./reader/visuals.js)和[响应式样式](./reader/visuals.css)生成。CSR 由同一份矩阵推导非零值、列号、行偏移与结果。RPC 的跨机步骤与课堂十步对照。图题、说明、表头和行内文字一起进入知识点搜索。
+- 修改数值时逐项核对原表的物理页、单位和测试配置。并排的数据需要使用相同的统计口径，估算和教学例子单独标注。跨篇辨析继续维护 `contrasts.json` 的同一份数据，宽屏按列对照，窄屏保留字段名和「读这一段」。
 
 ### 旧补充题的兼容
 
@@ -183,6 +192,7 @@ $py = ".\.venv\Scripts\python.exe"
 npm install --prefix ./tmp/reader-qa --no-save playwright-core
 $env:NODE_PATH = (Resolve-Path ./tmp/reader-qa/node_modules).Path
 node scripts/test_reader.cjs
+node scripts/test_visuals.cjs
 node scripts/test_supplement.cjs
 node scripts/test_exam_sources.cjs
 node scripts/test_ux.cjs

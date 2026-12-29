@@ -1,5 +1,5 @@
 'use strict';
-const {chapters, images, glossary} = JSON.parse(document.getElementById('library').textContent);
+const {chapters, images, glossary, visuals = {}} = JSON.parse(document.getElementById('library').textContent);
 const $ = id => document.getElementById(id);
 const all = (selector, root=document) => [...root.querySelectorAll(selector)];
 const icon = name => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
@@ -889,6 +889,7 @@ function visit(key){
 // INSERT RECORDS
 // INSERT STUDY
 // INSERT MOBILE
+// INSERT VISUALS
 // INSERT PATHS
 function openRoute(){
   const key=location.hash.slice(1);
