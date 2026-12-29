@@ -75,11 +75,15 @@ nav button:hover,footer :is(a,button):hover{background:#eef1f8}
 .qLink[aria-current] .qNo{color:inherit}
 .qLink>svg,.plus{width:13px;height:13px;color:#cc8719;fill:#ffcd69;margin-left:auto;font-weight:700;line-height:1}
 .qLink .plus{color:var(--analysis)}
-.dot{height:8px;width:8px;border:1px solid #b4bfd2;flex:none;border-radius:50%;display:grid;place-items:center}
-.dot svg{display:none}
-.qLink[aria-current] .dot{background:var(--accent);border-color:var(--accent)}
-.done .dot,.done[aria-current] .dot{width:14px;height:14px;margin:0 -3px;background:#168568;border-color:#168568;color:white}
-.done .dot svg{display:block;stroke-width:3;width:11px;height:11px}
+.qLink .dot{height:16px;width:16px;margin:0 -4px;flex:none;border-radius:50%;display:grid;place-items:center;color:white}
+.qLink .dot:empty::before{content:"";width:7px;height:7px;border:1px solid #a9b6ca;border-radius:50%}
+.qLink .dot svg{stroke-width:3;width:12px;height:12px}
+.qLink[data-result=picked] .dot{background:var(--blue)}
+.qLink[data-result=picked] .dot svg{stroke-width:2;width:11px;height:11px}
+.qLink[data-result=right] .dot{background:#168568}
+.qLink[data-result=wrong] .dot{background:#bd3749}
+.qLink .mastery{display:none;flex:none;font-size:12px;color:var(--answer)}
+.qLink.done .mastery{display:inline}
 .navRecap{color:var(--muted)}
 footer{border-top:1px solid var(--line);padding:11px 14px;display:grid;grid-template-columns:1fr 1fr;color:#55657e;font-size:13px}
 footer a{border-radius:6px}

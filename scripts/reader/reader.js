@@ -197,6 +197,24 @@ function reread(id){
   $('reread').querySelector('button').focus({preventScroll:true});
 }
 function chapterName(c){ return (c.file?c.id+'　':'')+c.name; }
+// Both question indexes show the last verification. Picking alone never grades a question.
+const practiceLabels={unseen:'未作答',picked:'已选，待核对',right:'上次答对',wrong:'上次答错',manual:'自核'};
+const practiceIcons={picked:'note',right:'check',wrong:'close'};
+function practiceResult(q){
+  const result=examRoom.outcome(q);
+  return result==='unseen'&&Object.hasOwn(q.choices,picks[q.id])?'picked':result;
+}
+function syncQuestionLink(link){
+  const id=link.dataset.jump;
+  link.classList.toggle('done',!!state.marks[id]);
+  const result=practiceResult(byId.get(id));
+  if(link.dataset.result===result) return;
+  link.dataset.result=result;
+  const dot=link.querySelector('.dot');
+  dot.title=practiceLabels[result];
+  dot.setAttribute('aria-label',dot.title);
+  dot.innerHTML=practiceIcons[result]?icon(practiceIcons[result]):'';
+}
 function toc(c){
   // Number topics in the original reading order even when practice filters hide some.
   const order=c.order||chapters.find(ch=>ch.id===c.id).topics.map(t=>t.id);
@@ -208,8 +226,9 @@ function toc(c){
         aria-label="${esc(t.label||t.name)}，${t.questions.length} 道题" aria-expanded="${state.drill||filtered()||!c.file}">${t.questions.length} 题 ${icon('down')}</button>`:''}</div>
       <div id="list-${t.id}" class="navQuestions" ${state.drill||filtered()||!c.file?'':'hidden'}>
       ${t.questions.map(q=>`<button class="qLink" data-jump="${q.id}" title="${esc(q.name)}">
-        <span class="dot">${icon('check')}</span><span class="qNo">${q.num}</span>
+        <span class="dot" role="img"></span><span class="qNo">${q.num}</span>
         <span class="qName">${esc(q.name)}</span>
+        <span class="mastery">已掌握</span>
         ${noteDot(q.id)}${savedIcon(q.id)}
         ${q.source==='class'?icon('star'):q.source==='extra'?'<span class="plus">+</span>':''}</button>`).join('')}</div>
       </div>`).join('')}
@@ -226,7 +245,7 @@ function updateProgress(){
   $('meter').max=list.length||1;
   $('meter').value=count;
   if(state.drill) $('navTitle').textContent='习题目录';
-  for(const e of all('.qLink',nav)) e.classList.toggle('done',!!state.marks[e.dataset.jump]);
+  for(const link of all('.qLink',nav)) syncQuestionLink(link);
 }
 function sidebar(){
   const open=compact.matches ? drawerOpen : !state.collapsed;
@@ -269,6 +288,7 @@ function resetAttempt(id,clear){
   }
   try { localStorage.setItem(picksKey,JSON.stringify(picks)); }
   catch { storageWarning(); }
+  syncQuestionLink(nav.querySelector(`.qLink[data-jump="${id}"]`));
   renderResult(id);
 }
 function renderResult(id){

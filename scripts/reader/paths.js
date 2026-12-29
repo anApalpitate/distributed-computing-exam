@@ -227,13 +227,12 @@ function practiceCard(id){
     ${q&&dynamic?'<div class="practiceFoot"><button data-refresh>刷新题目</button></div>':''}`;
 }
 function showCards(){
-  const labels={right:'答对',wrong:'答错',unseen:'未核对',manual:'自核'};
   const cells=available().map((q,i)=>{
-    const result=examRoom.outcome(q), saved=favorites.has(q.id), current=state.current===q.id;
-    return `<button data-go="${q.id}" data-result="${result}" aria-pressed="${current}" aria-label="第 ${i+1} 题 ${esc(q.num)}，${labels[result]}${saved?'，已收藏':''}">
-      ${i+1}${saved?savedIcon(q.id):''}${result==='right'?icon('check'):result==='wrong'?icon('close'):''}</button>`;
+    const result=practiceResult(q), saved=favorites.has(q.id), current=state.current===q.id;
+    return `<button data-go="${q.id}" data-result="${result}" aria-pressed="${current}" aria-label="第 ${i+1} 题 ${esc(q.num)}，${practiceLabels[result]}${saved?'，已收藏':''}">
+      ${i+1}${saved?savedIcon(q.id):''}${practiceIcons[result]?icon(practiceIcons[result]):''}</button>`;
   }).join('');
-  dialog('cardsPanel','选择题号',`<div class="cardKey"><span>${icon('check')}答对</span><span>${icon('close')}答错</span><span>${icon('bookmark')}收藏</span>按上次核对</div><div class="cardGrid">${cells}</div>`);
+  dialog('cardsPanel','选择题号',`<div class="cardKey"><span>${icon('check')}上次答对</span><span>${icon('close')}上次答错</span><span>${icon('bookmark')}收藏</span><span>${icon('note')}待核对</span></div><div class="cardGrid">${cells}</div>`);
   panel.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'center'});
 }
 function selectCard(id,point=null){

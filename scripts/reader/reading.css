@@ -149,7 +149,9 @@ dialog::backdrop{background:#1426425c;backdrop-filter:blur(3px)}
 .cardKey span:first-child{color:var(--answer)}
 .cardKey span:nth-child(2){color:#b33243}
 .cardKey span:nth-child(3){color:var(--favorite)}
+.cardKey span:nth-child(4){color:var(--blue)}
 .cardGrid button{position:relative;font-weight:600;border:1px solid transparent;scroll-margin-block:62px}
+.cardGrid button[data-result=picked]{background:#e7efff;color:var(--blue)}
 .cardGrid button[data-result=right]{background:#e2f6ed;color:#116d54}
 .cardGrid button[data-result=wrong]{background:#ffedf0;color:#b02c43}
 .cardGrid button[aria-pressed=true]{outline:2px solid var(--blue);outline-offset:-2px}

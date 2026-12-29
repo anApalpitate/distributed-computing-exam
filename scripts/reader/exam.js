@@ -55,6 +55,7 @@ const examRoom=(()=>{
     if(e.key?.startsWith(historyKey)){
       readAttempt(e.key.slice(historyKey.length));
       updateTotal();
+      updateProgress();
     }
   });
   const fmt=i=>String(i).padStart(2,'0');
