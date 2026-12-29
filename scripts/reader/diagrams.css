@@ -113,3 +113,33 @@ details.map .quickFlow>summary{padding:4px}
   .walk .walkControls button{padding-inline:4px}
   .walk .walkTabs button:last-child svg{display:none}
 }
+
+.walk [data-walk-rate]{
+  width:auto;flex:none;margin:0;padding:6px 7px;font-weight:600;min-height:36px;
+  background:#f3f7ff;color:#234c9e;border-color:#cfddf5;cursor:pointer;
+  font-variant-numeric:tabular-nums
+}
+@media(max-width:1000px){
+  .walk [data-walk-rate]{min-height:42px;padding:4px 2px;font-size:14px}
+}
+@media(max-width:370px),(max-width:700px) and (max-height:500px){
+  .walk .walkControls{gap:5px;padding-inline:7px}
+  .walk .walkControls [data-restart]{font-size:0;gap:0;padding-inline:7px}
+  .walk .walkControls [data-restart] svg{width:19px;height:19px}
+  .walk .walkCount{min-width:39px;font-size:12px}
+}
+/* Reserve space for playback controls, then fit the diagram to the available window. */
+@media(min-width:1001px) and (min-height:501px){
+  .walk{container-type:inline-size;--board-room:calc(100dvh - var(--top) - 160px)}
+  .walkPanel .walk{--board-room:calc(96dvh - 228px)}
+  dialog.walkPanel{max-height:96dvh}
+  .walkPanel #options{max-height:calc(96dvh - 68px)}
+  .walk[data-view=arch] .board{height:min(48cqw,calc(var(--board-room) - 46px))}
+  .walk:not(.magnified) .drawing.componentMap{max-width:calc(var(--map-width) * 1.25)}
+  .walkPanel .walk:not(.magnified) .drawing.componentMap{max-width:calc(var(--map-width) * 1.7)}
+  .walk[data-view=seq] .board,.walk.magnified .board{height:auto;max-height:var(--board-room)}
+  .walk[data-view=seq]{display:grid;grid-template-columns:auto minmax(0,1fr)}
+  .walk[data-view=seq]>:not(.legend,.walkControls){grid-column:1/-1;min-width:0}
+  .walk[data-view=seq] .legend{background:white;border-block:1px solid #e2e9f5;gap:12px;padding-right:0}
+  .walk[data-view=seq] .walkControls{gap:10px}
+}

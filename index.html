@@ -639,6 +639,36 @@ details.map .quickFlow>summary{padding:4px}
   .walk .walkTabs button:last-child svg{display:none}
 }
 
+.walk [data-walk-rate]{
+  width:auto;flex:none;margin:0;padding:6px 7px;font-weight:600;min-height:36px;
+  background:#f3f7ff;color:#234c9e;border-color:#cfddf5;cursor:pointer;
+  font-variant-numeric:tabular-nums
+}
+@media(max-width:1000px){
+  .walk [data-walk-rate]{min-height:42px;padding:4px 2px;font-size:14px}
+}
+@media(max-width:370px),(max-width:700px) and (max-height:500px){
+  .walk .walkControls{gap:5px;padding-inline:7px}
+  .walk .walkControls [data-restart]{font-size:0;gap:0;padding-inline:7px}
+  .walk .walkControls [data-restart] svg{width:19px;height:19px}
+  .walk .walkCount{min-width:39px;font-size:12px}
+}
+/* Reserve space for playback controls, then fit the diagram to the available window. */
+@media(min-width:1001px) and (min-height:501px){
+  .walk{container-type:inline-size;--board-room:calc(100dvh - var(--top) - 160px)}
+  .walkPanel .walk{--board-room:calc(96dvh - 228px)}
+  dialog.walkPanel{max-height:96dvh}
+  .walkPanel #options{max-height:calc(96dvh - 68px)}
+  .walk[data-view=arch] .board{height:min(48cqw,calc(var(--board-room) - 46px))}
+  .walk:not(.magnified) .drawing.componentMap{max-width:calc(var(--map-width) * 1.25)}
+  .walkPanel .walk:not(.magnified) .drawing.componentMap{max-width:calc(var(--map-width) * 1.7)}
+  .walk[data-view=seq] .board,.walk.magnified .board{height:auto;max-height:var(--board-room)}
+  .walk[data-view=seq]{display:grid;grid-template-columns:auto minmax(0,1fr)}
+  .walk[data-view=seq]>:not(.legend,.walkControls){grid-column:1/-1;min-width:0}
+  .walk[data-view=seq] .legend{background:white;border-block:1px solid #e2e9f5;gap:12px;padding-right:0}
+  .walk[data-view=seq] .walkControls{gap:10px}
+}
+
 .primer{margin:0 0 24px;padding:6px 16px 10px;background:#f4f9f9;border-left:3px solid #68b1a5;border-radius:0 10px 10px 0;overflow-wrap:anywhere}
 .primerBar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px}
 .primerBar small{margin-right:auto;font-size:13px;color:#47645f}
@@ -2386,15 +2416,15 @@ const drawIcons={
 };
 const pigments=['#345cc5','#00786e','#7547b7','#ad570e'];
 const measure=document.createElement('canvas').getContext('2d');
-function ink(x,y,value,width,size=16,color='#203353',weight=600){
+function ink(x,y,value,width,size=16,color='#203353',weight=600,anchor='middle'){
   measure.font=weight+' '+size+'px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
   const font=Math.min(size,size*width/Math.max(1,measure.measureText(value).width));
-  return `<text text-anchor="middle" x="${x}" y="${y}" font-size="${font.toFixed(2)}" font-weight="${weight}" fill="${color}">${esc(value)}</text>`;
+  return `<text text-anchor="${anchor}" x="${x}" y="${y}" font-size="${font.toFixed(2)}" font-weight="${weight}" fill="${color}">${esc(value)}</text>`;
 }
 function pathMark(d,angle,x,y,color,active,dash,animate=false){
   return `<path d="${d}" stroke="${color}" stroke-width="${active?3:2}" fill="none" stroke-linejoin="round" ${dash?'stroke-dasharray="6 4"':''}/>
   <path transform="translate(${x} ${y}) rotate(${angle})" d="M0 0l-9-5v10Z" fill="${color}"/>
-  ${animate&&active&&!matchMedia('(prefers-reduced-motion: reduce)').matches?`<circle r="5" fill="${color}" stroke="white" stroke-width="1.5" opacity="0"><animateMotion path="${d}" dur="1.5s" repeatCount="2"/><animate attributeName="opacity" values="0;1;1;0" dur="1.5s" repeatCount="2"/></circle>`:''}`;
+  ${animate&&active&&!matchMedia('(prefers-reduced-motion: reduce)').matches?`<circle r="5" fill="${color}" stroke="white" stroke-width="1.5" opacity="0"><animateMotion path="${d}" repeatCount="2"/><animate attributeName="opacity" values="0;1;1;0" repeatCount="2"/></circle>`:''}`;
 }
 // Only draw this event. The compiler checks adjacency and crossings in each map.
 function connection(from,to,reverse,control,layout){
@@ -2453,36 +2483,52 @@ function architecture(d,at,small,focusOnly,view){
   return `<svg class="drawing componentMap" style="--map-width:${width}px" viewBox="${left} ${top} ${width} ${height}"
     role="group" aria-label="${esc(view.title+'，'+s.action+'。'+paths.join('，'))}">${links}${nodes}</svg>`;
 }
-function sequence(d,at,small){
-  const width=small?360:824,pitch=small?60:55,height=10+pitch*d.events.length;
-  const x=i=> (small?62:140)+(i-1)*(small?84:198);
+function sequence(d,at,small,board){
+  // A separate action column lets wide screens show the whole timeline.
+  const wide=desktopDiagram.matches;
+  const available=wide&&!board.closest('.magnified')?board.clientWidth:0;
+  const width=small?360:Math.max(824,available);
+  let pitch=small?60:55;
+  if(available){
+    // Reserve the lane headings, then distribute the remaining room across rows.
+    // On unusually short screens, scroll instead of shrinking the text.
+    const room=parseFloat(getComputedStyle(board).maxHeight);
+    const fit=Math.floor(((room-2)*width/available-60)/d.events.length);
+    pitch=Math.max(28,Math.min(46,fit));
+  }
+  const height=10+pitch*d.events.length;
+  const laneWidth=(width-218)/4;
+  const x=i=>wide?218+(i-.5)*laneWidth:(small?62:140)+(i-1)*(small?84:198);
   const lanes=d.actors.map((name,i)=>{
-    const cx=x(i+1),color=pigments[i],w=small?80:158;
+    const cx=x(i+1),color=pigments[i],w=wide?laneWidth-16:small?80:158;
     return `<rect x="${cx-w/2}" y="9" width="${w}" height="35" rx="9" fill="${color}"/>
       ${ink(cx,32,name,w-8,16,'white')}`;
   }).join('');
   const lines=d.actors.map((_,i)=>`<path stroke="#c2cee0" d="M${x(i+1)} 0V${height-6}" stroke-dasharray="4 4"/>`).join('');
   const steps=d.events.map((s,i)=>{
     const [a,b]=[...s.lane].map(Number),from=x(a),to=x(b),on=i===at;
-    const y=4+pitch*i,py=y+pitch-9,control=s.paths[0][0]==='!';
+    const y=4+pitch*i,control=s.paths[0][0]==='!';
     const color=control?(on?'#b95207':'#986239'):(on?'#225eef':'#526f9e');
     const dir=a===4?-1:1, same=a===b;
+    const py=y+(wide?pitch/2+(same?8:0):pitch-9);
     const path=same?`M${from} ${py-16}h${dir*34}v16H${to}`:`M${from} ${py}H${to}`;
     const angle=same?(dir>0?180:0):(a>b?180:0);
     const labelWidth=Math.min(small?235:290,24+s.action.length*(small?17:15));
     const cx=Math.max(labelWidth/2+36,Math.min(width-labelWidth/2-6,(from+to)/2+(same?dir*45:0)));
-    const cy=y+15;
+    const cy=y+(wide?pitch/2:15);
+    const numberY=wide?cy:cy+7;
     return `<g data-event="${i}" class="event ${on?'on':''}">
       <rect y="${y}" width="${width}" height="${pitch-2}" rx="8" fill="${on?'#e9f1ff':'transparent'}"/>
-      <circle cx="16" cy="${cy+7}" r="12" fill="${on?color:'#dce6f2'}"/>
-      ${ink(16,cy+12,String(i+1),21,14,on?'white':color)}
+      <circle cx="16" cy="${numberY}" r="12" fill="${on?color:'#dce6f2'}"/>
+      ${ink(16,numberY+5,String(i+1),21,14,on?'white':color)}
       ${pathMark(path,angle,to,py,color,on,control,true)}
       <circle cx="${from}" cy="${same?py-16:py}" r="4.5" fill="${color}"/>
+      ${wide?ink(40,cy+6,s.action,176,17,color,on?700:500,'start'):`
       <rect x="${cx-labelWidth/2}" y="${cy-12}" width="${labelWidth}" height="23" rx="6" fill="${on?'#e9f1ff':'#f8faff'}"/>
-      ${ink(cx,cy+5,s.action,labelWidth-6,small?17:16,color)}
+      ${ink(cx,cy+5,s.action,labelWidth-6,small?17:16,color)}`}
     </g>`;
   }).join('');
-  return `<svg class="drawing laneNames" viewBox="0 0 ${width} 50">${lanes}</svg>
+  return `<svg class="drawing laneNames" viewBox="0 0 ${width} 50">${wide?ink(40,32,'执行步骤',176,16,'#506687',600,'start'):''}${lanes}</svg>
     <svg class="drawing timeline" viewBox="0 0 ${width} ${height}" role="img" aria-label="执行流程图，从上往下阅读">${lines}${steps}</svg>`;
 }
 function componentList(d,at){
@@ -2496,6 +2542,9 @@ function componentList(d,at){
 }
 
 const narrowDiagram=matchMedia('(max-width:1000px) and (min-height:501px), (max-width:539px)');
+const desktopDiagram=matchMedia('(min-width:1001px) and (min-height:501px)');
+const walkRates=[0.5,1,1.25,1.5,1.75,2,2.5,3];
+if(!walkRates.includes(state.walkRate)) state.walkRate=1.5;
 function walkthrough(c,large=false){
   const experiment=['14','21'].includes(c.id);
   const {views}=c.diagrams;
@@ -2516,6 +2565,9 @@ function walkthrough(c,large=false){
       <button data-play><svg viewBox="0 0 20 20" aria-hidden="true"><path/></svg><span></span></button>
       <div class="track" role="progressbar" aria-label="图解播放进度" aria-valuemin="0"><div></div></div>
       <span class="walkCount"></span>
+      <select data-walk-rate aria-label="图解播放倍速" title="播放倍速">
+        ${walkRates.map(rate=>`<option value="${rate}">${rate}×</option>`).join('')}
+      </select>
       <button data-restart><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3v5h5M3 8a7 7 0 1 1 1 6"/></svg>重播</button>
     </div>
     ${links?`<div class="reviewPoints">回看${links}</div>`:''}
@@ -2559,6 +2611,7 @@ class WalkPlayer {
     this.data=this.chapter.diagrams;
     this.view='arch';
     this.at=0;
+    this.rate=state.walkRate;
     this.elapsed=0;
     this.mode='ready';
     this.focusOnly=false;
@@ -2568,10 +2621,21 @@ class WalkPlayer {
   get duration(){
     const step=this.data.events[this.at];
     // Allow extra time for the TrueTime lower bound to pass the commit timestamp.
-    return 2400+step.detail.length*105+(this.chapter.id==='03'&&step.id===6?1800:0);
+    return (2400+step.detail.length*105+(this.chapter.id==='03'&&step.id===6?1800:0))/this.rate;
   }
   get elapsedTime(){
     return this.mode==='playing'?Math.min(this.duration,performance.now()-this.start):this.elapsed;
+  }
+  setRate(rate){
+    // Preserve the fraction of this action already shown, even when paused.
+    this.elapsed=this.elapsedTime*this.rate/rate;
+    this.rate=rate;
+    if(this.mode==='playing'){
+      clearTimeout(this.timer);
+      this.start=performance.now()-this.elapsed;
+      this.schedule();
+    }
+    this.controls();
   }
   play(){
     if(this.mode==='playing'||this.view==='roles'||document.hidden) return;
@@ -2616,6 +2680,8 @@ class WalkPlayer {
     const {box,mode,at}=this,total=this.data.events.length;
     const playing=mode==='playing',ended=mode==='ended';
     box.dataset.playback=mode;
+    const rateMenu=box.querySelector('[data-walk-rate]');
+    if(Number(rateMenu.value)!==this.rate) rateMenu.value=this.rate;
     const play=box.querySelector('[data-play]');
     play.querySelector('span').textContent=playing?'暂停':ended?'重播':'继续';
     play.querySelector('path').setAttribute('d',playing?'M4 3h4v14H4zM12 3h4v14h-4z':'M5 2l13 8-13 8z');
@@ -2629,6 +2695,7 @@ class WalkPlayer {
     track.setAttribute('aria-valuenow',at+1);
     box.querySelector('.walkCount').textContent=`${at+1} / ${total}`;
     for(const svg of all('.board svg',box)){
+      for(const motion of all('animateMotion,animate',svg)) motion.setAttribute('dur',1.5/this.rate+'s');
       svg.setCurrentTime(elapsed/1000);
       if(playing) svg.unpauseAnimations();
       else svg.pauseAnimations();
@@ -2642,7 +2709,7 @@ class WalkPlayer {
     Object.assign(this.home.dataset,snapshot);
     Object.assign(box.dataset,snapshot);
     const board=box.querySelector('.board');
-    board.innerHTML=view==='roles'?componentList(d,at):view==='arch'?architecture(d,at,small,focusOnly,stage):sequence(d,at,small);
+    board.innerHTML=view==='roles'?componentList(d,at):view==='arch'?architecture(d,at,small,focusOnly,stage):sequence(d,at,small,board);
     for(const btn of all('[data-view-name]',box)) btn.setAttribute('aria-pressed',btn.dataset.viewName===view);
     box.querySelector('[data-focus-links]').setAttribute('aria-pressed',focusOnly);
     const [sender,receiver]=[...s.lane].map(i=>d.actors[+i-1]);
@@ -2713,6 +2780,9 @@ function handleWalk(e){
     if(el.viewName==='roles') p.pause();
     p.view=el.viewName;
     p.paint();
+    if(desktopDiagram.matches&&p.view!=='roles'&&box===p.home&&
+       box.querySelector('.walkControls').getBoundingClientRect().bottom>reader.getBoundingClientRect().bottom)
+      box.scrollIntoView({block:'start'});
   }else if('focusLinks' in el){
     p.focusOnly=!p.focusOnly;
     p.paint();
@@ -2721,7 +2791,17 @@ function handleWalk(e){
     p.paint();
   }
 }
-for(const root of [paper,panel]) root.addEventListener('click',handleWalk);
+for(const root of [paper,panel]){
+  root.addEventListener('click',handleWalk);
+  root.addEventListener('change',e=>{
+    if(!e.target.matches('[data-walk-rate]')) return;
+    const rate=Number(e.target.value);
+    if(!walkRates.includes(rate)||rate===state.walkRate) return;
+    state.walkRate=rate;
+    for(const home of all('.walk',paper)) walkPlayers.get(home).setRate(rate);
+    save();
+  });
+}
 const visibleWalks=new IntersectionObserver(entries=>{
   for(const entry of entries){
     const p=walkPlayers.get(entry.target);
@@ -2753,7 +2833,9 @@ function resetWalks(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden) playingWalk?.pause();});
 window.addEventListener('pagehide',()=>playingWalk?.pause());
-narrowDiagram.addEventListener('change',()=>all('.walk',paper).forEach(box=>walkPlayers.get(box).paint()));
+window.addEventListener('resize',()=>{
+  for(const home of all('details[open] .walk',paper)) walkPlayers.get(home).paint();
+});
 
 function recite(id){
   const c=chapters.find(c=>c.id===id);

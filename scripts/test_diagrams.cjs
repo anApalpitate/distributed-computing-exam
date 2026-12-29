@@ -14,7 +14,10 @@ async function exercise(browser,width,height){
     const p=await ctx.newPage(),errors=[];
     p.setDefaultTimeout(4500);
     p.on('pageerror',e=>errors.push(e.message));
-    await p.clock.install();
+    // Advance only on explicit ticks so slow taps cannot consume a short frame.
+    const now=Date.now();
+    await p.clock.install({time:new Date(now)});
+    await p.clock.pauseAt(new Date(now+60000));
     const click=selector=>phone?p.tap(selector):p.click(selector);
     const tick=ms=>p.clock.fastForward(Math.ceil(ms)+1);
     const mode=state=>p.waitForSelector('#paper .walk[data-playback="'+state+'"]');
@@ -42,11 +45,14 @@ async function exercise(browser,width,height){
             });
             return {step:+root.dataset.stepId,mode:root.dataset.playback,view:root.dataset.view,
               elapsed:playingWalk?.elapsedTime,duration:playingWalk?.duration,
+              rate:find('[data-walk-rate]').value,track:find('.track').clientWidth,
+              overflow:find('.board').scrollHeight-find('.board').clientHeight,
               scroll:reader.scrollTop,play:find('[data-play]').getBoundingClientRect().bottom,
               points:!!find('[data-revisit]')?.offsetWidth,clipped:clipped||!!row&&
                 (row.top<find('.laneNames').getBoundingClientRect().bottom-1||row.bottom>board.bottom+1)};
           });
-          assert.ok(frame.step===step&&frame.mode==='playing'&&frame.view===view&&!frame.points&&
+          assert.ok(frame.rate==='1.5'&&frame.track>0&&(phone||frame.overflow<=1)&&
+            frame.step===step&&frame.mode==='playing'&&frame.view===view&&!frame.points&&
             !frame.clipped&&frame.play<=height+1&&Math.abs(frame.scroll-origin)<2,
             id+' '+view+' '+i+' '+JSON.stringify(frame));
           await tick(frame.duration-frame.elapsed);
@@ -59,20 +65,41 @@ async function exercise(browser,width,height){
     assert.equal(count,428);
     await p.goto(url+'#03-flow');
     await mode('playing');
+    const speed='#paper [data-walk-rate]';
+    const normal=await p.evaluate(()=>2400+playingWalk.data.events[0].detail.length*105);
+    assert.equal(await p.evaluate(()=>playingWalk.duration),normal/1.5);
     await tick(1300);
+    const progress=()=>p.evaluate(()=>playingWalk.elapsedTime/playingWalk.duration);
+    const before=await progress();
+    await p.selectOption(speed,'2');
+    assert.ok(Math.abs(await progress()-before)<0.001);
+    assert.equal(await p.evaluate(()=>playingWalk.duration),normal/2);
+    assert.equal(await p.getAttribute('#paper .walk animateMotion','dur'),'0.75s');
     await click('#paper [data-play]');
+    await p.selectOption(speed,'1');
     await tick(18000);
     assert.equal(await p.getAttribute('#paper .walk','data-at'),'0');
     assert.ok(await p.evaluate(()=>paper.querySelector('.board svg').animationsPaused()));
+    await click('#paper [data-play]');
+    assert.ok(Math.abs(await progress()-before)<0.001);
+    await tick(normal*(1-before)-100);
+    assert.equal(await p.getAttribute('#paper .walk','data-at'),'0');
+    await tick(200);
+    assert.equal(await p.getAttribute('#paper .walk','data-at'),'1');
+    await click('#paper [data-play]');
     await click('#paper [data-revisit="9"]');
     await click('#paper [data-play]');
     await tick(1600);
     await click('[data-expand]');
     await click('dialog [data-view-name=seq]');
+    assert.equal(await p.inputValue('dialog [data-walk-rate]'),'1');
+    if(!phone) assert.ok(await p.locator('dialog .board').evaluate(b=>b.scrollHeight<=b.clientHeight+1));
     const elapsed=await p.evaluate(()=>playingWalk.elapsedTime);
     assert.ok(elapsed>=1600);
+    await p.selectOption('dialog [data-walk-rate]','2.5');
     await p.click('#close');
     await p.waitForFunction(()=>playingWalk?.box===playingWalk?.home);
+    assert.equal(await p.inputValue(speed),'2.5');
     await tick(await p.evaluate(()=>playingWalk.duration-playingWalk.elapsedTime));
     assert.equal(await p.getAttribute('#paper .walk','data-at'),'10');
     await click('#paper [data-view-name=roles]');
@@ -89,8 +116,13 @@ async function exercise(browser,width,height){
     await mode('paused');
     await tick(20000);
     assert.equal(await p.getAttribute('#paper .walk','data-at'),'1');
+    await p.goto(url+'#18-flow');
+    await mode('playing');
+    assert.equal(await p.inputValue(speed),'2.5');
+    await p.reload({timeout:30000});
+    assert.equal(await p.inputValue(speed),'2.5');
     assert.deepEqual(errors,[]);
-    console.log(width+'×'+height+' · 22 papers × both views, '+count+' frames, playback, pause, revisit, zoom and replay passed');
+    console.log(width+'×'+height+' · 22 papers × both views, '+count+' frames, playback rate, resume, pause, revisit, zoom and replay passed');
   }finally{await ctx.close();}
 }
 (async()=>{
