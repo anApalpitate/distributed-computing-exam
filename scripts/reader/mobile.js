@@ -2,6 +2,58 @@
 const mobileLayout=(()=>{
   const root=document.documentElement;
 
+  const touch=matchMedia('(pointer:coarse)');
+  const inFullscreen=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+  const toolbarHelp='可在浏览器菜单中查找「隐藏工具栏」。Safari 用户请打开地址栏旁的页面菜单。';
+  function fullscreenControl(){
+    const button=$('fullscreen');
+    if(!button) return;
+    const active=inFullscreen();
+    const mobile=compact.matches||touch.matches||active;
+    const enter=root.requestFullscreen||root.webkitRequestFullscreen;
+    const exit=document.exitFullscreen||document.webkitExitFullscreen;
+    const enabled=document.fullscreenEnabled??document.webkitFullscreenEnabled;
+    const supported=!!exit&&(active||!!enter&&enabled!==false);
+    button.hidden=!mobile||!supported;
+    button.innerHTML=active?icon('exit-fullscreen')+'退出全屏':icon('fullscreen')+'进入全屏';
+    const hint=$('fullscreenHint');
+    hint.hidden=!mobile||supported;
+    if(!hint.hidden) hint.textContent='当前浏览器不允许网页全屏。'+toolbarHelp;
+    button.onclick=async()=>{
+      button.disabled=true;
+      try{
+        if(active) await exit.call(document);
+        else if(root.requestFullscreen) await enter.call(root,{navigationUI:'hide'});
+        else await enter.call(root);
+      }catch{
+        if(button.isConnected) fullscreenError();
+      }
+    };
+  }
+  function fullscreenError(){
+    const button=$('fullscreen');
+    if(!button?.disabled) return;
+    button.disabled=false;
+    const hint=$('fullscreenHint');
+    hint.textContent=inFullscreen()?'未能退出全屏，请使用系统的退出全屏操作。':'未能进入全屏。'+toolbarHelp;
+    hint.hidden=false;
+  }
+  function fullscreenChanged(){
+    // WebKit may return no promise. Only close settings on a confirmed change.
+    const button=$('fullscreen');
+    if(button?.disabled){
+      button.disabled=false;
+      panel.close();
+    }
+    fullscreenControl();
+    alignScreen();
+  }
+  for(const prefix of ['','webkit']){
+    document.addEventListener(prefix+'fullscreenchange',fullscreenChanged);
+    document.addEventListener(prefix+'fullscreenerror',fullscreenError);
+  }
+  touch.addEventListener('change',fullscreenControl);
+
   const phoneArt=new Map();
   function figure(key){
     if(!phoneArt.has(key)) phoneArt.set(key,layoutFigure(key));
@@ -117,6 +169,7 @@ const mobileLayout=(()=>{
     if(!frame&&compact.matches) frame=requestAnimationFrame(capture);
   },{passive:true});
   compact.addEventListener('change',()=>{
+    fullscreenControl();
     tables(reader);
     tables(panel);
     alignScreen();
@@ -124,5 +177,5 @@ const mobileLayout=(()=>{
   window.visualViewport?.addEventListener('resize',alignScreen);
   window.addEventListener('resize',alignScreen);
   alignScreen();
-  return {tables,figure};
+  return {tables,figure,fullscreenControl};
 })();

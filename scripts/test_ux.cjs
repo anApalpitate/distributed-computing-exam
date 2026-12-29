@@ -31,6 +31,8 @@ async function exercise(browser,phone){
     await snap('reading');
     await tap('#quickType');
     assert.equal(await p.locator('.markExamples dt').count(),4);
+    assert.equal(await p.isVisible('#fullscreen'),phone);
+    assert.ok(await p.isHidden('#fullscreenHint'));
     await tap('[data-option=warm]');
     await tap('[data-option=relaxed]');
     await snap('settings');
@@ -56,6 +58,35 @@ async function exercise(browser,phone){
     await tap('#close');
     await first('#reader').evaluate(e=>e.scrollTop=e.scrollHeight/2);
     await p.waitForFunction(()=>document.querySelector('#readLine').getBoundingClientRect().width>innerWidth*.4);
+    if(phone){
+      const offset=()=>first('#reader').evaluate(e=>e.scrollTop);
+      const before=await offset();
+      for(const enter of [true,false]){
+        await tap('#quickType');
+        await inView('#fullscreen');
+        assert.equal(await p.innerText('#fullscreen'),enter?'进入全屏':'退出全屏');
+        await tap('#fullscreen');
+        await first('#panel').waitFor({state:'hidden'});
+        assert.equal(await p.evaluate(()=>document.fullscreenElement===document.documentElement),enter);
+        assert.ok(Math.abs(await offset()-before)<2,'fullscreen changed reading position');
+      }
+      // Simulate denial and missing support without changing the browser's permissions.
+      await p.evaluate(()=>document.documentElement.requestFullscreen=()=>Promise.reject(new Error('denied')));
+      await tap('#quickType');
+      await tap('#fullscreen');
+      await inView('#fullscreenHint');
+      assert.ok(await p.isEnabled('#fullscreen'));
+      await tap('#close');
+      await p.evaluate(()=>{
+        delete document.documentElement.requestFullscreen;
+        Object.defineProperty(document,'fullscreenEnabled',{value:false,configurable:true});
+      });
+      await tap('#quickType');
+      assert.ok(await p.isHidden('#fullscreen'));
+      assert.match(await p.innerText('#fullscreenHint'),/隐藏工具栏/);
+      await tap('#close');
+      await p.evaluate(()=>delete document.fullscreenEnabled);
+    }
     await tap('[data-neighbor="02"]');
     assert.equal(await p.getAttribute('.chapter','id'),'02');
     await tap('[data-neighbor="01"]');

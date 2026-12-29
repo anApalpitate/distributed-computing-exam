@@ -137,6 +137,8 @@ article :not(pre)>code,.markExamples code{
 #paper .links button{min-height:44px;font-weight:600}
 #paper .links{gap:4px;flex-wrap:wrap}
 .typeOptions{display:grid;gap:8px;padding-bottom:20px}
+#fullscreen{min-height:46px;margin-bottom:6px;background:var(--hover);color:var(--blue);font-weight:600}
+#fullscreen:active{background:var(--light)}
 .typeOptions h3{margin:0 0 4px;font-size:15px}
 .typeOptions label{display:flex;justify-content:space-between;align-items:center;min-height:44px;cursor:pointer}
 .typeSet{display:flex;gap:10px}

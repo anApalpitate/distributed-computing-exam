@@ -659,6 +659,8 @@ function chooseFilter(){
 }
 function settings(){
   dialog('settingsPanel','阅读设置',`<div class="typeOptions">
+    <button type="button" id="fullscreen" hidden></button>
+    <p id="fullscreenHint" class="typeNote" role="status" hidden></p>
     <h3>正文字号</h3><div class="typeSet">${['small','normal','large'].map((f,i)=>`<button data-font="${f}" aria-pressed="${f===(state.font||'normal')}">${['小','标准','大'][i]}</button>`).join('')}</div>
     <label>宽松行距<input type="checkbox" data-option="relaxed" ${state.relaxed?'checked':''}></label>
     <label>暖色纸张<input type="checkbox" data-option="warm" ${state.warm?'checked':''}></label>
@@ -671,6 +673,7 @@ function settings(){
       <dt><span class="termSample">缓存</span></dt><dd><span class="hoverHint">悬停看释义，</span>点击虚线词打开术语表</dd>
     </dl>
     </div>`);
+  mobileLayout.fullscreenControl();
 }
 function setReading(key,value){
   const point=position();
