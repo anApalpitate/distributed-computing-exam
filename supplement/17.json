@@ -89,7 +89,12 @@
         "多指令多线程"
       ],
       "answer": "B",
-      "why": "SIMT 中 T 代表线程。一个 warp 共同执行一条指令，各线程有独立状态。单指令多数据是 SIMD，另外两项都把单指令误作多指令。",
+      "why": {
+        "A": "单指令多数据缩写为 SIMD。",
+        "B": "SIMT 的 T 指线程，同一条指令由多个各有状态的线程执行。",
+        "C": "把单指令误作多指令，也没有体现多线程。",
+        "D": "同一 warp 共同执行一条指令，并非多条不同指令。"
+      },
       "evidence": [
         "",
         "Single-instruction, multiple-thread",
@@ -108,7 +113,12 @@
         "依次执行两条路径，每次屏蔽不走当前路径的线程"
       ],
       "answer": "D",
-      "why": "Tesla 先执行一条路径并屏蔽其他线程，再执行另一条路径。硬件不会把原 warp 拆成两个新 warp 或迁到不同的 SM，同一 warp 也不能同时发射两条分支路径的指令。",
+      "why": {
+        "A": "分歧线程仍留在同一个 SM。",
+        "B": "不会把原 warp 补成两个新 warp。",
+        "C": "同一 warp 不能同时向两组发射不同路径的指令。",
+        "D": "一个 warp 共用指令流，因此两条路径依次执行，每次只启用走该路径的线程。"
+      },
       "evidence": [
         "If threads of a warp diverge via a datadependent conditional branch, the warp ",
         "serially executes",
@@ -127,7 +137,12 @@
         "5"
       ],
       "answer": "B",
-      "why": "一个 warp 最多容纳 32 个线程。两个只能覆盖 64 个，第 65 个还需第三个 warp，末组其余位置闲置，不用再补成四组或五组。",
+      "why": {
+        "A": "2 × 32 = 64，漏了最后一个线程。",
+        "B": "65 = 2 × 32 + 1，前两个 warp 满员，剩下一个线程单独占第三组。",
+        "C": "末组可以不满，无须补到四组。",
+        "D": "第五个多余，前三个就能容纳 96 个线程。"
+      },
       "evidence": [
         "The SM’s SIMT multithreaded instruction unit creates, manages, schedules, and executes threads in groups of ",
         "32 parallel threads",
@@ -146,7 +161,12 @@
         "先执行依赖未返回数据的下一条指令"
       ],
       "answer": "B",
-      "why": "调度器可在就绪的 warp 之间切换，用别的工作覆盖等待时间。它不需要迁移线程，也不能忽略数据依赖。只有没有可发射的工作时才会出现空闲周期。",
+      "why": {
+        "A": "还有就绪任务，空等会浪费发射机会。",
+        "B": "调度器可发射同一 SM 上其他就绪 warp 的指令，用它们的计算覆盖访存等待。",
+        "C": "切换发射对象无须跨 SM 迁移。",
+        "D": "依赖的数据还没返回，指令不能执行。"
+      },
       "evidence": [
         "At each instruction issue time, the SIMT multithreaded instruction unit selects a warp that is ",
         "ready to execute",

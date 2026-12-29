@@ -41,6 +41,17 @@ $env:NODE_PATH = (Resolve-Path ./tmp/reader-qa/node_modules).Path
 - `--phrases` 标记学习标题中的疑问词、句末标点和笔记与讲稿标题不一致的情况。仅用于筛查，保留题干、复述提示和正文中的自然提问。另查标题能否区分相邻小节，删去套话后是否漏掉必要的条件或定义。
 - 查来源或答案时按 ID 和原件核实。不要把每个年份、倍率、相同句式都判为重复。课堂作答标准与论文论断分别列出处。
 
+## 答题分析验收
+
+```powershell
+& $py "$skill/scripts/audit_bank.py" ./index.html --reasons --before ./tmp/previous.html
+& $py "$skill/scripts/audit_bank.py" ./index.html --reasons --review 03
+```
+
+- **结构**　仅对使用逐项对象的新页面加 `--reasons`。核对可判分题量、选项总数、缺项、额外字母、空白和同题重复理由。旧版可作比较基线。用 `--review` 加单元 ID 并排看题干、选项、答案、解析与出处，按实际单元逐一通读。非选择题另核参考解，待核实题不强行判分。结构通过不能证明推理正确。
+- **版本**　比对稳定 ID、题源、归属、选项顺序、答案、引用和等价组。只改解析时核实没有意外题义变化。旧题面按旧记录回放，练习和交卷复盘对同一版题目给出相同理由。
+- **页面**　隔离会话中检查核对前、闭卷交卷前不泄题。逐一试选单选题的实际选项，核对正确依据、每个错因与本人误选标记。多选另测漏选、错选和全对。复盘未答题不得标为本人选错。检查重答、展开原文、跳讲解后返回、窄屏换行和大字号。用文字区分结果，不只靠颜色。Exam 可运行项目的 `test_study.py`、`test_reader.cjs`、`test_supplement.cjs`、`test_question_versions.cjs`，未覆盖的组合另测。
+
 ## 正文与原文
 
 ```powershell

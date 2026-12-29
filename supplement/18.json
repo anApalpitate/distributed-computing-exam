@@ -89,7 +89,12 @@
         "同一块按共享数据地址分散到多个 SM"
       ],
       "answer": "A",
-      "why": "同一 SM 提供该块所需的共享内存和屏障。块内不同 warp 不能拆到不同 SM，但同一网格中的其他块可以独立分配，不要求共用一个 SM。",
+      "why": {
+        "A": "同一块驻留在一个 SM，才能共用该处的共享内存和块内屏障。",
+        "B": "把 warp 拆到不同 SM 会分开块内共享资源。",
+        "C": "约束只针对一个块，其他块可以去别的 SM。",
+        "D": "硬件按块分派，不按数据地址拆块。"
+      },
       "evidence": [
         "Since threads in a block may share local memory and synchronize via barriers, they will reside on the ",
         "same physical processor",
@@ -108,7 +113,12 @@
         "__threadfence_block()"
       ],
       "answer": "A",
-      "why": "__syncthreads() 是块内屏障。atomicAdd 只保证一次加法更新的原子性。两个 fence 函数约束调用线程的访存顺序，不能代替所有线程到齐的屏障。",
+      "why": {
+        "A": "这是块内屏障，所有线程写完并到齐后才能继续读。",
+        "B": "atomicAdd 只保证一次加法更新不可分割。",
+        "C": "设备级内存栅栏约束访存顺序，不等其他线程。",
+        "D": "块级栅栏也不要求全块到齐。"
+      },
       "evidence": [
         "The SM implements the CUDA ",
         "__syncthreads",
@@ -127,7 +137,12 @@
         "128"
       ],
       "answer": "B",
-      "why": "7 块只能处理 896 个元素，余下 104 个需要第 8 块。最后一块检查下标即可，不需要第 9 块。128 是每块的容量。",
+      "why": {
+        "A": "7 × 128 = 896，还差 104 个。",
+        "B": "1 000 ÷ 128 商 7 余 104，余下元素需要第 8 块。",
+        "C": "8 块已覆盖 1 024 个位置，第 9 块多余。",
+        "D": "128 是每块容量。"
+      },
       "evidence": [
         "When a CUDA program on the host CPU invokes a kernel grid, the CWD (compute work distribution) unit enumerates the ",
         "blocks of the grid",
@@ -146,7 +161,12 @@
         "对计数器执行 atomicAdd"
       ],
       "answer": "D",
-      "why": "原子加把读取、修改和写回合成对该地址的原子操作。普通指令可能交错，块内屏障不能协调其他块，volatile 也不使整个读改写过程具有原子性。",
+      "why": {
+        "A": "普通读写交错会丢失一次更新。",
+        "B": "块内屏障管不到其他块。",
+        "C": "volatile 不保证读、改、写不可分割。",
+        "D": "atomicAdd 把读、加、写合成一次原子操作，每次加一都能保留。"
+      },
       "evidence": [
         "The latest Tesla-architecture GPUs also provide ",
         "atomic read-modify-write",

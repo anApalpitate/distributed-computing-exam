@@ -194,7 +194,10 @@ CUDA 是 NVIDIA 的 GPU 并行编程平台。程序员把计算拆成许多小�
 
 ### 18-q01　**答案 C**
 
-一次启动形成一个网格，网格下有线程块，块内线程又按 warp 调度。流用于组织按序执行的操作，一个流可包含多次启动。
+**C** 一次内核启动产生一个网格，网格包含这次启动的所有线程块。
+- **A** 一个块只是本次启动的一部分。
+- **B** warp 是块内一起调度的一组线程。
+- **D** 流组织有序操作，可包含多次启动。
 
 [原文第 3–5 页](../markdown/18-CUDA.md#p3) · [回看原理](#18-k01) · [重答本题](#18-q01)
 
@@ -214,7 +217,10 @@ CUDA 是 NVIDIA 的 GPU 并行编程平台。程序员把计算拆成许多小�
 
 ### 18-q02　**答案 A**
 
-全局编号为块号 × 每块线程数 + 块内编号，即 3 × 64 + 2 = 194。66 只跳过一块，192 是本块起点，130 少算了一整块。
+**A** 块号从 0 开始，块 3 前有三个完整块，全局编号为 3 × 64 + 2 = 194。
+- **B** 66 只跳过了一个块。
+- **C** 192 是块 3 的起点，漏了块内偏移。
+- **D** 130 对应块 2 的线程 2。
 
 [原文第 5–6 页](../markdown/18-CUDA.md#p5) · [回看原理](#18-k02) · [重答本题](#18-q02)
 
@@ -234,7 +240,10 @@ CUDA 是 NVIDIA 的 GPU 并行编程平台。程序员把计算拆成许多小�
 
 ### 18-q03　**答案 B**
 
-协作加载使一份数据只需搬一次，屏障确保同伴写入完成。各自加载仍会重复读，单独使用屏障不能搬运数据，普通线程也不能直接寻址同伴的私有寄存器。
+**B** 分工把数据搬到共享内存，屏障确保全块写完，此后各线程可反复读同一份数据。
+- **A** 每个线程都读整片，仍在重复取数。
+- **C** 屏障只同步，不能替代加载和复用。
+- **D** 其他线程不能直接寻址该线程的私有寄存器。
 
 [原文第 6–7 页](../markdown/18-CUDA.md#p6) · [回看原理](#18-k03) · [重答本题](#18-q03)
 
@@ -254,7 +263,10 @@ CUDA 是 NVIDIA 的 GPU 并行编程平台。程序员把计算拆成许多小�
 
 ### 18-q04　**答案 B**
 
-__syncthreads() 要求同一块的线程到齐，范围可跨多个 warp，却不包括任何其他块。块号或是否共用 SM 都不建立块间同步，另一块甚至可能还没启动。
+**B** `__syncthreads()` 只等本块线程。块 0 到齐时，其他块甚至可能还没启动。
+- **A** 同一块内的多个 warp 都要到齐。
+- **C** 块编号不建立等待关系。
+- **D** 共用一个 SM 也不能把块内屏障扩大到其他块。
 
 [原文第 6、11 页](../markdown/18-CUDA.md#p6) · [回看原理](#18-k04) · [重答本题](#18-q04)
 
@@ -274,7 +286,10 @@ __syncthreads() 要求同一块的线程到齐，范围可跨多个 warp，却�
 
 ### 18-q05　**答案 D**
 
-每个局部和只覆盖一部分数组。第二次归约把这些贡献全部相加。覆盖写只会留下最后一次写入的值，屏障只负责等待，编号最大的块也没有汇总其他块的结果。
+**D** 片段互不重叠且覆盖整个数组，再归约所有局部和，恰好把每个元素算一次。
+- **A** 最大编号的块也只算了自己的片段。
+- **B** 依次覆盖只会留下最后一次写入的值。
+- **C** 屏障只能等待，不执行加法。
 
 [原文第 12–13 页](../markdown/18-CUDA.md#p12) · [回看原理](#18-k05) · [重答本题](#18-q05)
 
@@ -300,7 +315,12 @@ __syncthreads() 要求同一块的线程到齐，范围可跨多个 warp，却�
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 B**　7 块只能处理 896 个元素，余下 104 个需要第 8 块。最后一块检查下标即可，不需要第 9 块。128 是每块的容量。
+**答案 B**
+
+**B** 1 000 ÷ 128 商 7 余 104，余下元素需要第 8 块。
+- **A** 7 × 128 = 896，还差 104 个。
+- **C** 8 块已覆盖 1 024 个位置，第 9 块多余。
+- **D** 128 是每块容量。
 
 <p lang="en">When a CUDA program on the host CPU invokes a kernel grid, the CWD (compute work distribution) unit enumerates the <strong>blocks of the grid</strong> and begins distributing them to SMs with available execution capacity.</p>
 
@@ -322,7 +342,12 @@ __syncthreads() 要求同一块的线程到齐，范围可跨多个 warp，却�
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 A**　同一 SM 提供该块所需的共享内存和屏障。块内不同 warp 不能拆到不同 SM，但同一网格中的其他块可以独立分配，不要求共用一个 SM。
+**答案 A**
+
+**A** 同一块驻留在一个 SM，才能共用该处的共享内存和块内屏障。
+- **B** 把 warp 拆到不同 SM 会分开块内共享资源。
+- **C** 约束只针对一个块，其他块可以去别的 SM。
+- **D** 硬件按块分派，不按数据地址拆块。
 
 <p lang="en">Since threads in a block may share local memory and synchronize via barriers, they will reside on the <strong>same physical processor</strong> or multiprocessor.</p>
 
@@ -344,7 +369,12 @@ __syncthreads() 要求同一块的线程到齐，范围可跨多个 warp，却�
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 A**　__syncthreads() 是块内屏障。atomicAdd 只保证一次加法更新的原子性。两个 fence 函数约束调用线程的访存顺序，不能代替所有线程到齐的屏障。
+**答案 A**
+
+**A** 这是块内屏障，所有线程写完并到齐后才能继续读。
+- **B** atomicAdd 只保证一次加法更新不可分割。
+- **C** 设备级内存栅栏约束访存顺序，不等其他线程。
+- **D** 块级栅栏也不要求全块到齐。
 
 <p lang="en">The SM implements the CUDA <strong>__syncthreads</strong>() barrier synchronization intrinsic with a single instruction.</p>
 
@@ -366,7 +396,12 @@ __syncthreads() 要求同一块的线程到齐，范围可跨多个 warp，却�
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 D**　原子加把读取、修改和写回合成对该地址的原子操作。普通指令可能交错，块内屏障不能协调其他块，volatile 也不使整个读改写过程具有原子性。
+**答案 D**
+
+**D** atomicAdd 把读、加、写合成一次原子操作，每次加一都能保留。
+- **A** 普通读写交错会丢失一次更新。
+- **B** 块内屏障管不到其他块。
+- **C** volatile 不保证读、改、写不可分割。
 
 <p lang="en">The latest Tesla-architecture GPUs also provide <strong>atomic read-modify-write</strong> memory instructions, facilitating parallel reductions and parallel-data structure management.</p>
 

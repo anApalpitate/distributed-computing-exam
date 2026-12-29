@@ -184,7 +184,10 @@ SIMT 允许按单个线程的思路写程序，硬件把 32 个线程组成一�
 
 ### 17-q01　**答案 B**
 
-统一着色架构允许同一批处理器执行不同类型的着色程序。固定对半分配和按典型画面预留都无法适应每帧比例的变化，扩充缓存也不能让闲置处理器接手另一阶段的工作。
+**B** 同一批处理器能执行两类着色程序，哪类工作多就能分到更多算力。
+- **A** 增大缓存仍不能让空闲处理器跨阶段帮忙。
+- **C** 各占一半只适合两类负载相当时。
+- **D** 固定比例无法适应逐帧变化。
 
 [原文第 1–3 页](../markdown/17-Tesla.md#p1) · [回看原理](#17-k01) · [重答本题](#17-q01)
 
@@ -204,7 +207,10 @@ SIMT 允许按单个线程的思路写程序，硬件把 32 个线程组成一�
 
 ### 17-q02　**答案 D**
 
-SM 内的 SIMT 指令单元管理和调度 warp。纹理单元负责采样，光栅操作单元处理像素输出，显存控制器负责存储器访问。
+**D** 流多处理器（SM）内有 SIMT 指令单元，能从就绪的 warp 中选择并发射指令。
+- **A** 纹理单元负责采样。
+- **B** 光栅操作单元处理像素输出。
+- **C** 显存控制器处理内存访问。
 
 [原文第 6 页](../markdown/17-Tesla.md#p6) · [回看原理](#17-k02) · [重答本题](#17-q02)
 
@@ -224,7 +230,10 @@ SM 内的 SIMT 指令单元管理和调度 warp。纹理单元负责采样，光
 
 ### 17-q03　**答案 D**
 
-分歧要求同一 warp 内活跃线程选择不同的控制路径。不同 warp 可以独立选择路径，块结束时间也可不同。访问地址不同影响访存合并，未必改变指令路径。
+**D** 同一 warp 内线程选择了不同路径，硬件要分开执行 if 和 else。
+- **A** 不同 warp 可独立选择路径。
+- **B** 地址不同可能影响访存合并，指令路径仍可相同。
+- **C** 块完成时间不同不说明块内有分支。
 
 [原文第 6 页](../markdown/17-Tesla.md#p6) · [回看原理](#17-k03) · [重答本题](#17-q03)
 
@@ -244,7 +253,10 @@ SM 内的 SIMT 指令单元管理和调度 warp。纹理单元负责采样，光
 
 ### 17-q04　**答案 C**
 
-对齐且相邻的地址更容易由少数内存事务覆盖。地址排列不决定控制流和寄存器需求，数据也不会因此自动转入共享内存。
+**C** 连续且对齐的地址能被少量内存事务覆盖，多个线程的读取因此可以合并。
+- **A** 地址连续不改变分支条件。
+- **B** 地址排列不直接改变寄存器需求。
+- **D** 访问的仍是全局内存，未搬到共享内存。
 
 [原文第 8 页](../markdown/17-Tesla.md#p8) · [回看原理](#17-k04) · [重答本题](#17-q04)
 
@@ -264,7 +276,10 @@ SM 内的 SIMT 指令单元管理和调度 warp。纹理单元负责采样，光
 
 ### 17-q05　**答案 A**
 
-普通网格的线程块可按不同顺序或并发执行。编号既不强制启动顺序，也不保证谁先完成。若块 1 的计算依赖块 0 的结果，应显式安排同步，例如在前一内核完成后启动下一内核。
+**A** 块号不规定执行次序，两块都可能先完成。要保证先写后读，可拆成依次执行的两个内核。
+- **B** 块 0 未必先启动。
+- **C** 块 1 可能在块 0 写完前就读取。
+- **D** 资源不足时还可能分批启动。
 
 [原文第 12–14 页](../markdown/17-Tesla.md#p12) · [回看原理](#17-k05) · [重答本题](#17-q05)
 
@@ -290,7 +305,12 @@ SM 内的 SIMT 指令单元管理和调度 warp。纹理单元负责采样，光
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 B**　SIMT 中 T 代表线程。一个 warp 共同执行一条指令，各线程有独立状态。单指令多数据是 SIMD，另外两项都把单指令误作多指令。
+**答案 B**
+
+**B** SIMT 的 T 指线程，同一条指令由多个各有状态的线程执行。
+- **A** 单指令多数据缩写为 SIMD。
+- **C** 把单指令误作多指令，也没有体现多线程。
+- **D** 同一 warp 共同执行一条指令，并非多条不同指令。
 
 <p lang="en"><strong>Single-instruction, multiple-thread</strong>.</p>
 
@@ -310,7 +330,12 @@ SM 内的 SIMT 指令单元管理和调度 warp。纹理单元负责采样，光
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 B**　一个 warp 最多容纳 32 个线程。两个只能覆盖 64 个，第 65 个还需第三个 warp，末组其余位置闲置，不用再补成四组或五组。
+**答案 B**
+
+**B** 65 = 2 × 32 + 1，前两个 warp 满员，剩下一个线程单独占第三组。
+- **A** 2 × 32 = 64，漏了最后一个线程。
+- **C** 末组可以不满，无须补到四组。
+- **D** 第五个多余，前三个就能容纳 96 个线程。
 
 <p lang="en">The SM’s SIMT multithreaded instruction unit creates, manages, schedules, and executes threads in groups of <strong>32 parallel threads</strong> called warps.</p>
 
@@ -330,7 +355,12 @@ SM 内的 SIMT 指令单元管理和调度 warp。纹理单元负责采样，光
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 B**　调度器可在就绪的 warp 之间切换，用别的工作覆盖等待时间。它不需要迁移线程，也不能忽略数据依赖。只有没有可发射的工作时才会出现空闲周期。
+**答案 B**
+
+**B** 调度器可发射同一 SM 上其他就绪 warp 的指令，用它们的计算覆盖访存等待。
+- **A** 还有就绪任务，空等会浪费发射机会。
+- **C** 切换发射对象无须跨 SM 迁移。
+- **D** 依赖的数据还没返回，指令不能执行。
 
 <p lang="en">At each instruction issue time, the SIMT multithreaded instruction unit selects a warp that is <strong>ready to execute</strong> and issues the next instruction to that warp’s active threads.</p>
 
@@ -352,7 +382,12 @@ SM 内的 SIMT 指令单元管理和调度 warp。纹理单元负责采样，光
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 D**　Tesla 先执行一条路径并屏蔽其他线程，再执行另一条路径。硬件不会把原 warp 拆成两个新 warp 或迁到不同的 SM，同一 warp 也不能同时发射两条分支路径的指令。
+**答案 D**
+
+**D** 一个 warp 共用指令流，因此两条路径依次执行，每次只启用走该路径的线程。
+- **A** 分歧线程仍留在同一个 SM。
+- **B** 不会把原 warp 补成两个新 warp。
+- **C** 同一 warp 不能同时向两组发射不同路径的指令。
 
 <p lang="en">If threads of a warp diverge via a datadependent conditional branch, the warp <strong>serially executes</strong> each branch path taken, disabling threads that are not on that path, and when all paths complete, the threads reconverge to the original execution path.</p>
 

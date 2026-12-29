@@ -15,10 +15,10 @@ const studyDesk=(()=>{
     node.innerHTML=html||'';
     return node.content.textContent.replace(/\s+/g,' ').trim();
   }
-  // The two supplemental lessons share their source with classroom answer notes.
+  // Keep the full classroom lessons separate from short, option-specific feedback.
   function supplement(t){
     if(owner.get(t.id)!=='more') return '';
-    const text=topicById.get(t.id).questions.find(q=>q.source==='class')?.analysis||'';
+    const text=topicById.get(t.id).classLesson||'';
     return text.replace(/^(<p><strong>)选 [A-D]，/,'$1');
   }
   function linkPages(root){

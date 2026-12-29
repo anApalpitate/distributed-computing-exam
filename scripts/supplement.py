@@ -22,6 +22,11 @@ def glossary():
     return dict(rows)
 
 
+def reason_lines(why, correct):
+    return "\n".join([f"**{correct}** {why[correct]}"] +
+                     [f"- **{k}** {why[k]}" for k in "ABCD" if k != correct])
+
+
 def load(name, topics):
     n = name[:2]
     src = json.loads((BASE / "supplement" / f"{n}.json").read_text("utf8"))
@@ -45,7 +50,9 @@ def load(name, topics):
                 and q["stem"] and len(q["options"]) == len(set(q["options"])) == 4
                 and all(q["options"]) and q["answer"] in list("ABCD")
                 and len(q["evidence"]) == 3 and q["evidence"][1].strip()
-                and 1 <= int(q["id"][-3:]) <= 600 and re.search(r"[一-鿿]", q["why"])):
+                and 1 <= int(q["id"][-3:]) <= 600 and isinstance(q["why"], dict)
+                and set(q["why"]) == set("ABCD")
+                and all(isinstance(v, str) and re.search("[一-鿿]", v) for v in q["why"].values())):
             raise ValueError(q["id"] + " 补充题、选项或依据异常")
     if sum(int(k[-3:]) <= 300 for k in ids) != 2:
         raise ValueError(name + " 每篇需两道基础题和两道应用题")
@@ -66,11 +73,10 @@ def attach(chapter):
         raise ValueError(chapter["file"] + " 补充资料页码异常")
     for q in questions:
         page, target, key = q["page"], q["topic"], q["id"]
-        why = f'<p>{escape(q["why"])}</p>' if q["why"] else ""
         topics[target]["questions"].append(dict(
             id=key, name=q["stem"], num="补" + key[-3:], source="peer",
             choices=dict(zip("ABCD", q["options"])), correct=q["answer"],
-            analysis=why + evidence(q),
+            analysis=q["why"], evidence=evidence(q),
             ref=(f'<span data-page="{page}">原文第 {page} 页</span> · '
                  f'<a href="#{target}">回看原理</a>'),
         ))
@@ -114,7 +120,7 @@ def markdown(name, topics):
             practice.extend([
                 f'<a id="{key}"></a>\n\n**补{key[-3:]} · {kind}　{q["stem"]}**', options,
                 "<details>\n<summary>核对答案与原文</summary>",
-                f'**答案 {q["answer"]}**　{q["why"]}'.rstrip(), evidence(q),
+                f'**答案 {q["answer"]}**', reason_lines(q["why"], q["answer"]), evidence(q),
                 f'{ref(q["page"])} · [回看原理](#{topic}) · [返回本题](#{key})', "</details>",
             ])
     return "\n\n".join(intro), "\n\n".join(practice)

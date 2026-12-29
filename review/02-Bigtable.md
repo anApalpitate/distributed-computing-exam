@@ -229,7 +229,10 @@ Bigtable 按行键的字典序存放数据。把 `news.example.com` 和 `shop.ex
 
 ### 02-q01　**答案 B**
 
-行键确定网页，完整列键选中正文，时间戳指定版本。列族不能代替具体列，tablet 编号、服务器地址和文件名描述存放位置，不能补齐缺少的三个索引维度。
+**B** 行键选网页，列键选正文，时间戳选抓取版本。
+- **A** 列族未指定具体列，tablet 编号也选不出版本。
+- **C** 服务器地址不能指定正文列。
+- **D** 文件名不能指定网页所在的行。
 
 [原文第 1–2 页](../markdown/02-Bigtable.md#p1) · [回看原理](#02-k01) · [重答本题](#02-q01)
 
@@ -249,7 +252,10 @@ Bigtable 按行键的字典序存放数据。把 `news.example.com` 和 `shop.ex
 
 ### 02-q02　**答案 D**
 
-倒序后 www.example.com 和 mail.example.com 都以 com.example. 开头，可用一次范围扫描覆盖。范围仍可跨 tablet。列族组织列，时间戳区分版本，都不决定行的顺序。
+**D** 倒序让同域行键都以 com.example. 开头，在字典序中相邻，可按范围扫描。
+- **A** 行按字典序排列，同域范围仍可能跨 tablet。
+- **B** 列族组织列，不决定行顺序。
+- **C** 时间戳区分抓取版本，与域名顺序无关。
 
 [原文第 2 页](../markdown/02-Bigtable.md#p2) · [回看原理](#02-k02) · [重答本题](#02-q02)
 
@@ -269,7 +275,10 @@ Bigtable 按行键的字典序存放数据。把 `news.example.com` 和 `shop.ex
 
 ### 02-q03　**答案 A**
 
-表按行键范围切分，Master 分配的单位是 tablet。列族按列组织权限，SSTable 是持久化文件，日志段用于恢复，都不能代替一段行的服务分配。
+**A** 表按行键切成连续范围，每段叫一个 tablet，由 Master 指派给服务器。
+- **B** 列族按列管理权限。
+- **C** SSTable 是存储文件，一个 tablet 可含多个文件。
+- **D** 日志段记录更新，供故障恢复。
 
 [原文第 2、4 页](../markdown/02-Bigtable.md#p2) · [回看原理](#02-k02) · [重答本题](#02-q03)
 
@@ -289,7 +298,10 @@ Bigtable 按行键的字典序存放数据。把 `news.example.com` 和 `shop.ex
 
 ### 02-q04　**答案 C**
 
-地址已知，客户端可以直接访问对应的 tablet 服务器。Master 管分配，Chubby 协助定位根，GFS 保存文件。组合内存与文件中的记录是 tablet 服务器的职责。
+**C** 缓存地址指向负责该行的 tablet 服务器，它能合并读取内存和文件。
+- **A** Master 管分配，不转发普通读。
+- **B** 地址有效，无须找 Chubby 定位根。
+- **D** GFS 文件里没有未刷盘的更新。
 
 [原文第 4–5 页](../markdown/02-Bigtable.md#p4) · [回看原理](#02-k03) · [重答本题](#02-q04)
 
@@ -309,7 +321,10 @@ Bigtable 按行键的字典序存放数据。把 `news.example.com` 和 `shop.ex
 
 ### 02-q05　**答案 B**
 
-Bigtable 在单行范围内保证原子性。甲跨列族但没有跨行，可以一次提交。乙虽然只涉及一个列族和一个 tablet，却修改了两行，超出这个事务接口的范围。
+**B** 原子操作以行为界。甲只改一行，可跨列族，乙改了两行。
+- **A** 乙跨两行，同属一个 tablet 也不能一起提交。
+- **C** 把同列族误当成原子性条件，乙仍跨行。
+- **D** 甲的两列在同一行，可一起提交。
 
 [原文第 2–3 页](../markdown/02-Bigtable.md#p2) · [回看原理](#02-k02) · [重答本题](#02-q05)
 
@@ -329,7 +344,10 @@ Bigtable 在单行范围内保证原子性。甲跨列族但没有跨行，可�
 
 ### 02-q06　**答案 D**
 
-正常读取把内存中的更新和已有文件视为有序数据一起查找。单查磁盘会漏掉尚未刷盘的新值。提交日志用于恢复，读取无须重放日志或等待大压实。
+**D** 把 memtable 和 SSTable 当作有序数据合并查询，才能比较版本并取到内存中的新值。
+- **A** 最新文件也没有尚未刷盘的值。
+- **B** 日志重放用于恢复，正常读可直接查内存。
+- **C** 新值已经可读，不必等压实。
 
 [原文第 6 页](../markdown/02-Bigtable.md#p6) · [回看原理](#02-k03) · [重答本题](#02-q06)
 
@@ -355,7 +373,12 @@ Bigtable 在单行范围内保证原子性。甲跨列族但没有跨行，可�
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 A**　SSTable 持久保存有序的键值映射，生成后不可变。后续更新进入内存结构，原文件不被原地改写。按到达顺序追加更像日志，驻留内存的可变结构是 memtable。
+**答案 A**
+
+**A** SSTable 把键值对按键排序并持久保存，生成后只读。
+- **B** 后续更新写入内存，旧文件不可原地改写。
+- **C** 按到达顺序追加是日志的写法。
+- **D** 可修改的内存结构是 memtable。
 
 <p lang="en">An SSTable provides a persistent, ordered <strong>immutable</strong> map from keys to values, where both keys and values are arbitrary byte strings.</p>
 
@@ -375,7 +398,12 @@ Bigtable 在单行范围内保证原子性。甲跨列族但没有跨行，可�
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 C**　新值写入 memtable 后就能参与合并读取。已有 SSTable 不可变，Bloom 过滤器只能辅助判断是否可能存在，METADATA 负责定位。
+**答案 C**
+
+**C** 写入 memtable 后，读请求可将内存更新与磁盘记录合并查询。
+- **A** 已有 SSTable 不可修改。
+- **B** 过滤器只帮助判断键是否可能存在。
+- **D** METADATA 记录位置，不存这次业务更新。
 
 <p lang="en">After the write has been committed, its contents are <strong>inserted into the memtable</strong>.</p>
 
@@ -395,7 +423,12 @@ Bigtable 在单行范围内保证原子性。甲跨列族但没有跨行，可�
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 A**　大压实会合并全部 SSTable，能清除已失效的删除标记。局部合并只处理一部分文件，不能据此清掉指向其他旧文件的标记。小压实把内存更新写成文件，分裂则把行范围拆开。
+**答案 A**
+
+**A** 合并全部文件时可同时丢弃被删旧值和失效标记，避免旧值重新出现。
+- **B** 小压实只把内存更新写成文件。
+- **C** 局部合并后其他文件可能仍有被删旧值，不能贸然清掉标记。
+- **D** 分裂把行范围拆成两段。
 
 <p lang="en">A merging compaction that rewrites all SSTables into exactly one SSTable is called a <strong>major compaction</strong>.</p>
 
@@ -415,7 +448,12 @@ Bigtable 在单行范围内保证原子性。甲跨列族但没有跨行，可�
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 D**　过滤器可能误报，只能在明确判定不存在时跳过文件。肯定结果不能直接算命中，也不包含版本值，仍需查文件确认。
+**答案 D**
+
+**D** “可能存在”仍可能误报，须在 SSTable 中找到匹配的键才能确认。
+- **A** 过滤器可能误报。
+- **B** 只有确定不存在才可跳过。
+- **C** 过滤器不保存版本值。
 
 <p lang="en">A Bloom filter allows us to ask whether an SSTable <strong>might contain</strong> any data for a specified row/column pair.</p>
 

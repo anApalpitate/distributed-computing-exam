@@ -89,7 +89,12 @@
         "All-reduce"
       ],
       "answer": "D",
-      "why": "All-reduce 先归约各节点的贡献，再让各节点得到结果。Reduce 只把结果交给指定节点，Broadcast 分发已有数据，All-gather 收齐各份梯度但不对它们求和。",
+      "why": {
+        "A": "Reduce 只把和交给指定节点。",
+        "B": "广播分发已有结果，不做加法。",
+        "C": "收集后得到各份梯度，尚未逐元素相加。",
+        "D": "All-reduce 对所有节点的梯度做求和归约，并让每个节点都得到相同的和。"
+      },
       "evidence": [
         "For training, most traffic is an ",
         "all-reduce over weight",
@@ -108,7 +113,12 @@
         "XLA 编译器"
       ],
       "answer": "D",
-      "why": "TensorFlow 前端描述计算，XLA 针对 TPU 进行图优化和代码生成。NVCC 面向 CUDA，通用 CPU 后端也不负责生成 TPU 程序。",
+      "why": {
+        "A": "前端负责描述计算图。",
+        "B": "NVCC 面向 CUDA 设备。",
+        "C": "CPU 后端生成的是 CPU 代码。",
+        "D": "XLA 针对 TPU 优化计算图，并生成设备可执行的程序。"
+      },
       "evidence": [
         "After explaining the TPUv2 architecture, we describe the domain specific language (TensorFlow) and ",
         "compiler (XLA)",
@@ -127,7 +137,12 @@
         "31.7 Tbit/s"
       ],
       "answer": "A",
-      "why": "32 × 496 = 15 872 Gbit/s，约为 15.9 Tbit/s。1.98 多做了比特到字节的转换，0.496 只计算一条，31.7 重复计算了方向。",
+      "why": {
+        "A": "32 × 496 = 15 872 Gbit/s，按十进制除以 1 000 得约 15.9 Tbit/s。",
+        "B": "1.98 又除以 8，单位已变成 TB/s。",
+        "C": "0.496 只算了一条链路。",
+        "D": "31.7 重复计算了反向流量。"
+      },
       "evidence": [
         "The TPUv2 supercomputer uses a 16x16 2D torus (256 chips), which is ",
         "32 links x 496",
@@ -146,7 +161,12 @@
         "FP32"
       ],
       "answer": "D",
-      "why": "论文将乘法输入与内部累加分开。FP32 累加保留更多有效位，FP16 和 BF16 的有效精度较低，INT8 还需要另外规定缩放和取整规则。",
+      "why": {
+        "A": "INT8 还要另定缩放和取整规则。",
+        "B": "FP16 有效位较少，连续累加更易损失小量。",
+        "C": "BF16 是乘法输入格式，尾数较短。",
+        "D": "用 FP32 累加能保留比 BF16 更多的有效位，减小反复相加的舍入误差。"
+      },
       "evidence": [
         "We found that: ˲ Matrix multiplication outputs and ",
         "internal sums must remain",

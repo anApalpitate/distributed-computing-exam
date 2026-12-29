@@ -83,6 +83,18 @@ class IntegrityTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "重号"):
             merge(self.name, self.ns, self.q.replace("10-q02", "10-q01"), self.a)
 
+    def test_option_reasons(self):
+        from build_html import choice
+        raw = "**1. 测试**\n\n- A. 甲\n- B. 乙\n- C. 丙"
+        good = "**B** 依据\n- **A** 条件\n- **C** 反例"
+        def build(why):
+            return choice("class-q15", raw, "B", why, "class")
+        self.assertEqual(build(good)["analysis"], {"A": "条件", "B": "依据", "C": "反例"})
+        for bad in (good.split("\n- **C")[0], good.replace("**C**", "**A**"),
+                    good.replace("**B**", "**C**"), good + "\n- **D** 多余"):
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "解析"):
+                build(bad)
+
     def test_missing_answer(self):
         with self.assertRaisesRegex(ValueError, "10-q06"):
             merge(self.name, self.ns, self.q, self.a.split('<a id="10-a06">')[0])

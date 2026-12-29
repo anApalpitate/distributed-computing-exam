@@ -131,8 +131,8 @@ def check():
                          and q["correct"] == row["answer"]
                          and f'data-page="{row["page"]}"' in q["ref"]
                          and f'href="#{key}"' in q["ref"]
-                         and plain(q["analysis"]) == " ".join(
-                             (row["why"] + "".join(row["evidence"])).split()), q["id"] + " 补充题不符")
+                         and q["analysis"] == row["why"]
+                         and plain(q["evidence"]) == " ".join("".join(row["evidence"]).split()), q["id"] + " 补充题不符")
                 if q["source"] != "mock":
                     continue
                 qid = q["id"]
@@ -143,7 +143,7 @@ def check():
                 a = answers[qid.replace("-q", "-a")]
                 head, *why, footer = a.split("\n\n")
                 fail(head == f'### {qid}　**答案 {q["correct"]}**' and
-                     plain(q["analysis"]) == plain(md.render("\n\n".join(why))), qid + " 答案差异")
+                     q["analysis"] == dict(re.findall(r"\*\*([A-D])\*\* (.+)", "\n".join(why))), qid + " 答案差异")
                 label = footer.split("]")[0][1:]
                 p = re.search(r"#p(\d+)\)", footer)[1]
                 fail(f"#{key})" in footer and label in plain(q["ref"]) and
@@ -157,8 +157,10 @@ def check():
          and peer_ids <= set(range(1, 601)), "精选题编号或基础、应用题量异常")
     extra = {q["id"]: q for c in chapters for t in c["topics"] for q in t["questions"] if q["source"] not in ("mock", "peer")}
     task = read(ROOT / "任务文档.md")
+    reasons = sections(read(ROOT / "answers/课堂示例.md"), r"class-q\d+", "课堂示例")
     for num, answer in [(1, "B"), (2, "B"), (14, "C"), (15, "B")]:
         q = extra[f"class-q{num:02}"]
+        fail(q["analysis"] == dict(re.findall(r"\*\*([A-D])\*\* (.+)", reasons[q["id"]])), q["id"])
         raw = task.split(f"**{num}. ")[1].split("\n\n", 2)
         fail(raw[0] == q["name"] + "**" and q["correct"] == answer and
              raw[1].splitlines() == [f"- {k}. {v}" for k, v in q["choices"].items()], q["id"])

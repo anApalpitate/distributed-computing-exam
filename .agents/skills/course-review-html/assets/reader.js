@@ -172,6 +172,16 @@ function choiceList(q){
     return `<label><input type="${input}" name="pick-${q.id}" data-pick="${q.id}" value="${a}" ${state.picks[q.id]?.includes(a)?'checked':''}><b>${a}</b><span>${esc(x)}</span></label>`;
   }).join('')}</div>`;
 }
+function reasons(q,picked){
+  if(!q.why) return '';
+  if(typeof q.why==='string') return `<p>${esc(q.why)}</p>`;
+  const others=q.options.map((_,i)=>letter(i)).filter(a=>!q.answer.includes(a));
+  return [...q.answer,...others].map(a=>{
+    const key=q.answer.includes(a), chosen=picked?.includes(a);
+    const label=key?(chosen||q.type!=='多选'?'应选':'漏选'):(chosen?'错选':'排除');
+    return `<p data-reason="${a}"><b>${a} · ${label}</b> ${esc(q.why[a])}</p>`;
+  }).join('');
+}
 function feedback(q){
   const {t}=member.get(q.id);
   const picked=state.picks[q.id], show=checked.has(q.id), objective=!!q.options;
@@ -184,7 +194,7 @@ function feedback(q){
     const label=objective?(correct?'回答正确':'再看一遍'):'自行核对';
     const answer=objective?[...q.answer].map(a=>a+'. '+q.options[a.charCodeAt(0)-65]).join('\n'):q.answer;
     result=`<div class="feedback ${objective&&!correct?'wrong':''}" role="status"><b>${label}</b>
-    <p>${esc(answer)}</p>${blocks(q.solution)}${q.why?`<p>${esc(q.why)}</p>`:''}
+    <p>${esc(answer)}</p>${blocks(q.solution)}${reasons(q,picked)}
     ${refs(q.refs||t.refs)}</div>`;
   }
   return `<div class="actions">${control}${note(q.id)}<label class="mark"><input type="checkbox" data-mark="${q.id}" ${state.marks[q.id]?'checked':''}>已掌握</label></div>${result}`;

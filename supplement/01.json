@@ -89,7 +89,12 @@
         "Map 任务编号 mod R"
       ],
       "answer": "A",
-      "why": "默认对中间键取哈希后对 R 取余。值、输入文件和 Map 编号都可能在同一键的不同记录间变化，用它们分区可能拆散同键数据。",
+      "why": {
+        "A": "同键的哈希值相同，对 R 取余得到 0 到 R−1 的分区号。",
+        "B": "同键的值可能不同，按值分会拆散同键记录。",
+        "C": "同一键可能来自不同文件，按文件分会拆散它。",
+        "D": "同一键可能由多个 Map 产生，按任务编号分可能拆散它。"
+      },
       "evidence": [
         "A default partitioning function is provided that uses hashing (e.g. “",
         "hash(key) mod R",
@@ -108,7 +113,12 @@
         "甲机架"
       ],
       "answer": "D",
-      "why": "甲机架的空闲工作机虽然要从别的机器读取副本，但数据不必跨机架。Master 只负责调度，Reduce 和最终输出的位置影响后续阶段，都不能缩短读取原始输入的路径。",
+      "why": {
+        "A": "丙接收的是后续的中间结果。",
+        "B": "丁存放最终输出，读取输入时用不到。",
+        "C": "乙的 Master 负责调度，没存输入副本。",
+        "D": "输入副本都在甲。即使存副本的机器忙，甲的空闲机器也能在机架内读取。"
+      },
       "evidence": [
         "Failing that, it attempts to schedule a map task ",
         "near a replica",
@@ -127,7 +137,12 @@
         "小组均分和最低分"
       ],
       "answer": "B",
-      "why": "把各组总分相加再除以总人数。各组人数不等时，直接平均组均分会让小组权重偏大。组号和最高、最低分都不能补出缺少的人数。",
+      "why": {
+        "A": "组号无法给均分提供人数权重。",
+        "B": "总分和人数都可分别相加，全班均分等于总分之和除以总人数。",
+        "C": "最高分推不出总人数，缺少分母。",
+        "D": "最低分无法说明均分代表多少人。"
+      },
       "evidence": [
         "We allow the user to specify an optional Combiner function that does ",
         "partial merging",
@@ -146,7 +161,12 @@
         "8、2、5、1"
       ],
       "answer": "A",
-      "why": "先在各分区内排序，分区 0 得到 2、8，分区 1 得到 1、5。拼接时不再跨分区排序。全局升序需要额外的范围划分或归并，直接按接收顺序输出会漏掉局部排序，先拼分区 1 又颠倒了分区顺序。",
+      "why": {
+        "A": "分区 0 排成 2、8，分区 1 排成 1、5，按编号直接拼接。",
+        "B": "哈希分区不保证跨区升序，还需归并。",
+        "C": "先拼了分区 1。",
+        "D": "沿用了接收顺序，漏了分区内排序。"
+      },
       "evidence": [
         "4.2 Ordering Guarantees We guarantee that within a given partition, the intermediate key/value pairs are processed in ",
         "increasing key",

@@ -150,10 +150,19 @@ function choices(q){
     <input type="radio" name="pick-${q.id}" data-pick="${q.id}" value="${letter}" ${picks[q.id]===letter?'checked':''}>
     <b>${letter}</b><span>${esc(text)}</span></label>`).join('')+'</div>';
 }
-function analysisWithEvidence(q){
-  if(q.source!=='peer') return q.analysis;
-  return q.analysis.replace(/<p lang="en">[\s\S]*?<\/p>/,excerpt=>
-    `<details class="evidence"><summary>英文依据 ${icon('down')}</summary>${excerpt}</details>`);
+function analysisWithEvidence(q,pick){
+  // Archived exams retain the paragraph that matches their original options.
+  if(typeof q.analysis==='string') return q.analysis;
+  const row=k=>{
+    const key=k===q.correct, missed=!key&&k===pick;
+    const why=esc(q.analysis[k]).replace(/`([^`]+)`/g,'<code>$1</code>');
+    const label=key?'正确':missed?'你的选择':'';
+    return `<li data-reason="${k}" class="${key?'reasonKey':missed?'reasonMiss':''}">
+      <b>${k}</b><span>${label?`<small>${label}</small>`:''}${why}</span></li>`;
+  };
+  const others=Object.keys(q.choices).filter(k=>k!==q.correct);
+  const evidence=q.evidence?`<details class="evidence"><summary>英文依据 ${icon('down')}</summary>${q.evidence}</details>`:'';
+  return `<ul class="choiceReasons">${row(q.correct)}${others.map(row).join('')}</ul>${evidence}`;
 }
 function results(q){
   const id=q.id, picked=picks[id], tested=checked.has(id);
@@ -161,7 +170,7 @@ function results(q){
   let feedback='', check='';
   if(q.choices){
     if(tested){
-      data.analysis=analysisWithEvidence(q);
+      data.analysis=analysisWithEvidence(q,picked);
       // Keep the original source citation. The single lesson action lives in the navigation row.
       if(data.ref) data.ref=data.ref.replace(` · <a href="#${topicOfQuestion.get(id)}">回看原理</a>`,'');
       data.answer=`<strong>${q.correct}.</strong> ${esc(q.choices[q.correct])}`;

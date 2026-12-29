@@ -89,7 +89,12 @@
         "由源 NPU 向目标 NPU 传输，无需其他主机代转"
       ],
       "answer": "D",
-      "why": "UB 支持超节点内 NPU 间的直接通信，跨机架也不要求先搬到同一机架、交给中心主机或沿固定的设备环转发。这里的直接通信允许经过互联交换设备，并不要求每对 NPU 各有一根专线。",
+      "why": {
+        "A": "跨机架互联已可达，无须先搬到同一机架。",
+        "B": "互联交换设备可转发，无须中心主机中转。",
+        "C": "不要求其他 NPU 按固定环序接力。",
+        "D": "UB 让超节点内的 NPU 跨机架直接交换数据，路径可经过交换设备，无须主机代转。"
+      },
       "evidence": [
         "Unlike conventional hierarchical designs, this architecture enables ",
         "direct all-to-all",
@@ -108,7 +113,12 @@
         "网络链路的带宽随其他通信任务的负载变化"
       ],
       "answer": "B",
-      "why": "每个词元都会参与路由选择。词元总数固定，分到各专家的数量仍可能不同。链路带宽和计算时间影响传输或完成速度，预留容量影响能否容纳数据，这些量都不决定模型为词元选中哪些专家。",
+      "why": {
+        "A": "缓冲区限制容量，不决定专家选择。",
+        "B": "路由器逐个词元选专家。每轮词元内容变化，即使总数相同，分到各设备的数量也可能不同。",
+        "C": "计算快慢影响完成时间，路由在计算前已确定。",
+        "D": "带宽影响传输速度，不决定目的设备。"
+      },
       "evidence": [
         "(2) Dynamic Shapes: Data shapes for all-to-all communication are dynamic because the ",
         "number of tokens assigned",
@@ -127,7 +137,12 @@
         "各设备在本轮传输前重新加载专家参数"
       ],
       "answer": "A",
-      "why": "路由结果在 NPU 上产生。CPU 若要使用其中的数量信息，就需要等待设备回传，产生同步开销。读取数量无须重新路由、加载专家权重或把词元转换成文本。",
+      "why": {
+        "A": "路由数量在 NPU 上产生。CPU 要据此安排操作，就得等数量回传，多了一次同步。",
+        "B": "安排缓冲区只需要数量，不需要文本。",
+        "C": "读取已有的路由统计无须重新选专家。",
+        "D": "通信量变化不要求重载专家参数。"
+      },
       "evidence": [
         "This dynamism reduces execution efficiency due to the need for dynamic memory allocation and ",
         "frequent CPU-NPU synchronization",
@@ -146,7 +161,12 @@
         "单独增加缓存实例"
       ],
       "answer": "A",
-      "why": "长提示先增加预填充的计算量。独立扩充这一阶段可以直接缓解排队。只加解码或缓存实例解决不了输入侧的计算瓶颈，同步扩充三类实例则浪费另外两类资源。",
+      "why": {
+        "A": "长提示增加输入计算，排队发生在预填充阶段，单独增加该阶段实例就能直接分担负载。",
+        "B": "同时扩三类会给负载正常的服务多分资源。",
+        "C": "解码负责后续生成，不能接手输入处理。",
+        "D": "缓存容量已足够，增加容量不能加快预填充计算。"
+      },
       "evidence": [
         "Aligned with prior work [41, 47, 48, 57], CloudMatrix-Infer adopts the strategy of disaggregating the ",
         "prefill and decode phases across",

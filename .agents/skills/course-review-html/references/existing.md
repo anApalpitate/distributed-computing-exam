@@ -51,6 +51,14 @@ $py = "..\.venv\Scripts\python.exe"
 
 改论文讲稿、笔记、题目、解析后先 `& $py scripts/study.py`，再 `& $py scripts/build_html.py`。只改案例步骤、图或阅读器通常只需后者。生成逻辑变动时运行项目已有的 `scripts/test_study.py` 和适用的 `scripts/test_reader.cjs`，浏览器依赖与调用方法见本地维护指南。
 
+### 维护逐项解析
+
+按[逐题复核答题分析](curation.md#逐题复核答题分析)检查内容。新版 Exam 的来源和通用构建器不同，先看项目脚本确认版本。
+
+- 自编题用 `answers/NN-*.md`，课堂短解析用 `answers/课堂示例.md`。答案标题之后的解析段首行如 `**C** 推理依据。`，接着按原字母顺序逐行写 `- **A** 错因。` 等，不漏项、不加空行。课堂题只写原有选项。RDD 和 Dynamo 的完整讲解来自 `notes/关联知识.md`，构建到 `classLesson`，保留学习入口。
+- 精选题在 `supplement/NN.json` 的 `why` 中按实际字母存理由。保留 `evidence` 的原文、重点和定位。构建后各类单选均由 `analysis` 对象绑定字母，`reader.js` 与 `exam.js` 共用展示。两版旧题存档仍按原选项读取旧解释。
+- 改后依次运行 `study.py`、`build_html.py`、`check_reader.py`，再做[答题分析验收](verification.md#答题分析验收)。只改解析时保持题面、选项、答案和计分版本，非选择题参考解的文字变化需逐条复核。
+
 ### 维护精选题、组卷与交互
 
 先读当前项目的 scripts/README.md 和题库清单。若存在 supplement、guides/exam_equivalents.json，区分原始题量、入选题量、同卷去重后可抽数量与实际卷长。检查入口、分组、搜索和旧记录。更动题库后更新校验基线并复查等价组；不能按连续编号推断当前题量。项目内的 test_exam_sources.cjs、test_supplement.cjs、test_ux.cjs 与 test_reader.cjs 使用独立浏览器，优先复用。对按题分批和课堂轮换进行跨卷验证，详见 [验收工具](verification.md)。

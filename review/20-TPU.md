@@ -200,7 +200,10 @@ TensorFlow 是描述和运行模型计算的机器学习框架。**XLA** 是把�
 
 ### 20-q01　**答案 B**
 
-比较达到相同质量所需的时间，能同时计入每步开销和收敛所需的步数。单步时间和样本吞吐没有反映要训练多久才达标，同步耗时又只覆盖一步中的一部分。
+**B** 达到同一精度的总时间同时计入每步开销和收敛所需步数，能直接比较谁先达标。
+- **A** 每步更快，若需要更多步，总时间仍可能更长。
+- **C** 梯度同步只是一步中的一部分。
+- **D** 处理样本多不代表更早达标。
 
 [原文第 2、10 页](../markdown/20-TPU.md#p2) · [回看原理](#20-k01) · [重答本题](#20-q01)
 
@@ -220,7 +223,10 @@ TensorFlow 是描述和运行模型计算的机器学习框架。**XLA** 是把�
 
 ### 20-q02　**答案 B**
 
-在脉动阵列中，数据按节拍在相邻单元间移动，经过多个单元时可反复使用。分别访问主存或缓冲区会产生重复读取，全阵列同时广播也不同于这种逐级传递。
+**B** 输入按节拍在相邻单元间传递，沿途参与多次乘加，因而能复用。
+- **A** 每次从主存取会重复搬运同一输入。
+- **C** 每个单元单独读缓冲区仍有重复访问。
+- **D** 中心同时广播与逐级传递的时序不同。
 
 [原文第 7 页](../markdown/20-TPU.md#p7) · [回看原理](#20-k02) · [重答本题](#20-q02)
 
@@ -240,7 +246,10 @@ TensorFlow 是描述和运行模型计算的机器学习框架。**XLA** 是把�
 
 ### 20-q03　**答案 A**
 
-两者各有一位符号位。bfloat16 使用 8 位指数和 7 位显式尾数，FP16 使用 5 位指数和 10 位显式尾数。前者扩大了指数范围，代价是有效精度降低，无法在总位数不变时单独增加尾数。
+**A** 两者都用 1 位符号位。BF16 的指数和显式尾数各占 8、7 位，FP16 各占 5、10 位。
+- **B** 把两种格式的分配方向说反了。
+- **C** 总位宽和符号位固定，指数不变就不能多分尾数位。
+- **D** 总位宽相同，指数却相差 3 位。
 
 [原文第 7 页](../markdown/20-TPU.md#p7) · [回看原理](#20-k03) · [重答本题](#20-q03)
 
@@ -260,7 +269,10 @@ TensorFlow 是描述和运行模型计算的机器学习框架。**XLA** 是把�
 
 ### 20-q04　**答案 A**
 
-行和列两个方向都有回绕连接，构成二维环面。普通二维网格没有回绕，一维环形只有一个方向，三维环面还需要第三个独立方向。
+**A** 行和列各自首尾相接，两个方向都能绕回起点，构成二维环面。
+- **B** 一维环只有一个回绕方向。
+- **C** 普通二维网格没有边界回绕链路。
+- **D** 还缺少第三个独立方向。
 
 [原文第 4 页](../markdown/20-TPU.md#p4) · [回看原理](#20-k04) · [重答本题](#20-q04)
 
@@ -280,7 +292,10 @@ TensorFlow 是描述和运行模型计算的机器学习框架。**XLA** 是把�
 
 ### 20-q05　**答案 A**
 
-融合后不必把前一个算子的输出单独保存到主存，中间值可以产生后立即消费。原始输入和所需权重仍要取得，最终结果若供外部使用也要保存。题设只保证能省掉中间值的往返。
+**A** 后一算子可直接在片上取用前一算子的结果，省去中间值的一写一读。
+- **B** 首个算子仍需原始输入。
+- **C** 最终输出仍可能供外部使用。
+- **D** 融合不会消除计算所需的权重。
 
 [原文第 7–8 页](../markdown/20-TPU.md#p7) · [回看原理](#20-k05) · [重答本题](#20-q05)
 
@@ -306,7 +321,12 @@ TensorFlow 是描述和运行模型计算的机器学习框架。**XLA** 是把�
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 D**　论文将乘法输入与内部累加分开。FP32 累加保留更多有效位，FP16 和 BF16 的有效精度较低，INT8 还需要另外规定缩放和取整规则。
+**答案 D**
+
+**D** 用 FP32 累加能保留比 BF16 更多的有效位，减小反复相加的舍入误差。
+- **A** INT8 还要另定缩放和取整规则。
+- **B** FP16 有效位较少，连续累加更易损失小量。
+- **C** BF16 是乘法输入格式，尾数较短。
 
 <p lang="en">We found that: ˲ Matrix multiplication outputs and <strong>internal sums must remain</strong> in fp32. ˲ The 5-bit exponent of fp16 matrix multiplication inputs leads to failure wires on its perimeter for the inputs, outputs, and control.</p>
 
@@ -328,7 +348,12 @@ TensorFlow 是描述和运行模型计算的机器学习框架。**XLA** 是把�
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 D**　All-reduce 先归约各节点的贡献，再让各节点得到结果。Reduce 只把结果交给指定节点，Broadcast 分发已有数据，All-gather 收齐各份梯度但不对它们求和。
+**答案 D**
+
+**D** All-reduce 对所有节点的梯度做求和归约，并让每个节点都得到相同的和。
+- **A** Reduce 只把和交给指定节点。
+- **B** 广播分发已有结果，不做加法。
+- **C** 收集后得到各份梯度，尚未逐元素相加。
 
 <p lang="en">For training, most traffic is an <strong>all-reduce over weight</strong> updates from all nodes of the machine.</p>
 
@@ -348,7 +373,12 @@ TensorFlow 是描述和运行模型计算的机器学习框架。**XLA** 是把�
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 A**　32 × 496 = 15 872 Gbit/s，约为 15.9 Tbit/s。1.98 多做了比特到字节的转换，0.496 只计算一条，31.7 重复计算了方向。
+**答案 A**
+
+**A** 32 × 496 = 15 872 Gbit/s，按十进制除以 1 000 得约 15.9 Tbit/s。
+- **B** 1.98 又除以 8，单位已变成 TB/s。
+- **C** 0.496 只算了一条链路。
+- **D** 31.7 重复计算了反向流量。
 
 <p lang="en">The TPUv2 supercomputer uses a 16x16 2D torus (256 chips), which is <strong>32 links x 496</strong>Gbits/s = 15.9Terabits/s of bisection bandwidth.</p>
 
@@ -370,7 +400,12 @@ TensorFlow 是描述和运行模型计算的机器学习框架。**XLA** 是把�
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 D**　TensorFlow 前端描述计算，XLA 针对 TPU 进行图优化和代码生成。NVCC 面向 CUDA，通用 CPU 后端也不负责生成 TPU 程序。
+**答案 D**
+
+**D** XLA 针对 TPU 优化计算图，并生成设备可执行的程序。
+- **A** 前端负责描述计算图。
+- **B** NVCC 面向 CUDA 设备。
+- **C** CPU 后端生成的是 CPU 代码。
 
 <p lang="en">After explaining the TPUv2 architecture, we describe the domain specific language (TensorFlow) and <strong>compiler (XLA)</strong> for TPUv2 and compare the architecture and technology choices for the TPUv2 versus a GPU, the most popular computer for DNN training.</p>
 

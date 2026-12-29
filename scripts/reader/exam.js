@@ -466,7 +466,7 @@ const examRoom=(()=>{
       ${q.hint?`<p class="hint">${esc(q.hint)}</p>`:''}
       ${Object.entries(q.choices).map(([k,text])=>`<div class="reviewChoice ${k===q.correct?'key':k===pick?'picked':''}">
         <b>${k}</b><span>${esc(text)}</span><small>${k===q.correct?(pick===k?'已选 · 正确':'正确答案'):k===pick?'你的选择':''}</small></div>`).join('')}
-      <div class="copy">${analysisWithEvidence(q)}</div>
+      <div class="copy">${analysisWithEvidence(q,pick)}</div>
       <div class="studyRow">${favoriteButton(q)}
       <button class="studyLink lessonLink" data-locate="${topicOf(q).id}">${icon('book')}查看讲解</button>
       <button class="studyLink" data-locate="${q.id}">原题与笔记</button></div></div></details>`;

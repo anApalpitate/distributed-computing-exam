@@ -89,7 +89,12 @@
         "只测微基准，再按理论计算量推算各应用的运行时间"
       ],
       "answer": "A",
-      "why": "微基准便于分别观察计算、缓存、带宽和功耗。研究者还在真实应用中测量这些因素共同作用的结果。只测一类负载或只实测其中一款卡，都缺少论文所做的直接对照。",
+      "why": {
+        "A": "微基准分别测计算、缓存和带宽等能力，实际应用再检验这些差异合起来的影响。",
+        "B": "只测应用无法单独观察硬件瓶颈。",
+        "C": "作者实测了两款卡，没有用峰值比例代替实测。",
+        "D": "只测微基准缺少实际应用验证。"
+      },
       "evidence": [
         "This paper serves as a comprehensive third-party evaluation of the AMD CDNA3 GPU, specifically the MI300X and MI325X, by characterizing their performance, power, and energy efficiency using ",
         "microbenchmark and real-world",
@@ -108,7 +113,12 @@
         "限功率配置的吞吐量更高，默认配置的能效更高"
       ],
       "answer": "C",
-      "why": "作者在第 2 页总结，默认功率下 MI325X 的吞吐量最高，限制功率后则取得了更好的能效。单位时间内做的工作更多，不一定意味着消耗同样能量也能做更多工作。两项指标的优势分属两种配置，不能对调，也不能把这组结果推广到所有任务。",
+      "why": {
+        "A": "默认配置每焦耳完成的运算更少。",
+        "B": "限功率提高了能效，未提高吞吐量。",
+        "C": "在这两项测试中，默认配置每秒完成的运算更多，限功率后每焦耳完成的运算更多。",
+        "D": "把两种配置各自占优的指标对调了。"
+      },
       "evidence": [
         "For GEMM and GEMV, the full-power MI325X achieves the highest throughput. The power-capped MI325X gives the ",
         "best energy efficiency",
@@ -127,7 +137,12 @@
         "0.74 TB/s"
       ],
       "answer": "D",
-      "why": "求绝对增量，用 5.58 − 4.84 = 0.74 TB/s。4.84 是原有带宽，10.42 是两项之和，0.15 近似于相对增幅，不能把这个比例当作带宽差。峰值差不能直接换算成应用加速比。",
+      "why": {
+        "A": "4.84 是原带宽。",
+        "B": "0.15 约为相对增幅，不能加上 TB/s 单位。",
+        "C": "10.42 是两卡带宽之和。",
+        "D": "求峰值的绝对差，用新值减原值，5.58 − 4.84 = 0.74 TB/s。"
+      },
       "evidence": [
         "Memory BW1 & Clock ",
         "4.84 TBps @ 1300 MHz 5.58 TBps @ 1500 MHz",
@@ -146,7 +161,12 @@
         "甲，9 000 J"
       ],
       "answer": "B",
-      "why": "这组算例中，甲耗能 900 × 10 = 9 000 J，乙耗能 700 × 11 = 7 700 J。乙多运行一秒，却少耗能 1 300 J。900 和 700 是功率数值，9 000 J 是耗能更多的甲的结果。",
+      "why": {
+        "A": "甲的功率漏乘了 10 秒。",
+        "B": "甲耗能 900 × 10 = 9 000 J，乙耗能 700 × 11 = 7 700 J，乙更省。",
+        "C": "选对了乙，但漏乘 11 秒。",
+        "D": "甲的能耗算对了，却比乙高。"
+      },
       "evidence": [
         "We use wall clock (i.e., hipEventElapsedTime) and clock64 to measure time in seconds and clock cycles, respectively. ",
         "To measure power",

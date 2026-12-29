@@ -89,7 +89,12 @@
         "32 位浮点"
       ],
       "answer": "A",
-      "why": "硬件实现选用 16 位定点数。16 位浮点有独立的指数表示，8 位定点的位宽不同，32 位浮点是用于比较精度的基准之一。",
+      "why": {
+        "A": "论文的 65 nm 实现用 16 位定点运算，以降低存储和计算开销。",
+        "B": "位宽相同，但浮点有独立的指数字段。",
+        "C": "同为定点，位宽只有实现的一半。",
+        "D": "32 位浮点用于精度对照。"
+      },
       "evidence": [
         "We present a design at 65nm which can perform 496 ",
         "16-bit fixed-point",
@@ -108,7 +113,12 @@
         "对整个输入范围使用同一条直线"
       ],
       "answer": "B",
-      "why": "不同区间使用不同斜率和截距，能用简单乘加逼近曲线。直接计算指数代价高，符号判定只有阶跃，单条直线难以同时拟合中间区域和两端。",
+      "why": {
+        "A": "直接计算指数仍然昂贵。",
+        "B": "按输入区间选斜率和截距，用乘加就能分段逼近曲线。",
+        "C": "只按正负输出会变成阶跃，丢掉中间过渡。",
+        "D": "单条直线难以兼顾陡峭中段和平缓两端。"
+      },
       "evidence": [
         "As previously proposed in the literature [23, 38], the sigmoid of NFU-3 (for classifier and convolutional layers) can be efficiently implemented using ",
         "piecewise linear interpolation",
@@ -127,7 +137,12 @@
         "8"
       ],
       "answer": "C",
-      "why": "各级剩余结果数为 8 → 4 → 2 → 1，共 3 级。7 是总加法次数，4 是第一级的加法器数，8 是输入项数。",
+      "why": {
+        "A": "7 是总加法次数，同级能并行。",
+        "B": "4 是第一级的加法次数。",
+        "C": "每级两两相加，剩余项数为 8 → 4 → 2 → 1，共 3 级。",
+        "D": "8 是输入项数。"
+      },
       "evidence": [
         "Note that the adders have multiple inputs, they are in fact ",
         "adder trees",
@@ -146,7 +161,12 @@
         "f(3 × 4)"
       ],
       "answer": "B",
-      "why": "点积的部分和先相加得到 7，随后计算 f(7)。用差或积都会改变点积。一般非线性函数不满足可加性，所以不能把两次激活的结果相加。",
+      "why": {
+        "A": "两段都是点积的贡献，相减会抵消一部分。",
+        "B": "先把部分和相加得到 7，偏置为零，最后计算 f(7)。",
+        "C": "非线性函数一般不满足 f(3 + 4) = f(3) + f(4)。",
+        "D": "两段相乘会把激活输入改成 12。"
+      },
       "evidence": [
         "We can pipeline all 2 or 3 operations, but the pipeline must be staggered: the first or first two stages (respectively for pooling, and for classifier and convolutional layers) operate as normal pipeline stages, but the ",
         "third stage is only active",

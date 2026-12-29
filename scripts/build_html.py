@@ -82,8 +82,17 @@ def choice(key, raw, correct, analysis, source, ref=""):
     fail("".join(opts) == letters and correct in opts and
          len(options.splitlines()) == len(opts), key + " 选项或答案异常")
     num = key[:2] + "-" + number if source == "mock" else "第 " + number + " 题"
+    # The first line explains the key. The list must cover every remaining option once.
+    order = correct + letters.replace(correct, "")
+    reasons = {}
+    lines = analysis.splitlines()
+    fail(len(lines) == len(order), key + " 解析条数与选项不符")
+    for i, (letter, line) in enumerate(zip(order, lines)):
+        prefix = ("" if i == 0 else "- ") + f"**{letter}** "
+        fail(line.startswith(prefix), f"{key} 解析应先解释正确项，再依次解释错项，缺 {letter}")
+        reasons[letter] = line[len(prefix):].strip()
     return dict(id=key, name=name, num=num, choices=opts, correct=correct,
-                source=source, analysis=render(analysis), ref=ref)
+                source=source, analysis=reasons, ref=ref)
 
 
 def topic(key, name, text=""):
@@ -251,6 +260,7 @@ def extras(chapters, images):
     chapters.append(dict(id="more", name="RDD 与 Dynamo", group="课堂延伸", topics=more))
     class_raw = re.findall(r"^\*\*\d+\. .+?\*\*\n\n(?:- [A-D]\. .+\n)+", task.split('<a id="rpc">')[0], re.M)
     mapping = {1: "10-k02", 2: "more-k01", 14: "more-k02", 15: "02-k01"}
+    reasons = sections(read(ROOT / "answers/课堂示例.md"), r"class-q\d+", "课堂示例")
     for raw in class_raw:
         number = int(re.match(r"\*\*(\d+)", raw)[1])
         target = mapping[number]
@@ -265,10 +275,15 @@ def extras(chapters, images):
             analysis = section.split("\n\n", 1)[1]
             correct = re.match(r"\*\*选 ([A-D])", analysis)[1]
             ref = ""
-        q = choice(f"class-q{number:02}", raw, correct, analysis, "class", ref)
+            topics[target]["classLesson"] = render(analysis)
+        key = f"class-q{number:02}"
+        title, why = reasons.pop(key).split("\n\n", 1)
+        q = choice(key, raw, correct, why, "class", ref)
+        fail(title == f'### {q["num"]}　{q["name"]}', key + " 课堂解析与题干不符")
         if number == 15:
             q["hint"] = re.search(r"^> (第 15 题.*)$", task, re.M)[1]
         topics[target]["questions"].insert(0, q)
+    fail(not reasons, "多余的课堂解析")
     rpc = task.split("**练习题（根据课堂要求整理）**")[1].split("<!--")[0].strip()
     prompt, graphic, answer = rpc.split("\n\n", 2)
     caption, path = re.fullmatch(r"!\[(.+?)\]\(\./(.+?)\)", graphic).groups()
@@ -316,6 +331,11 @@ def library(only=None):
             supplement.attach(chapter)
     topics = [t for c in chapters for t in c["topics"]]
     questions = [q for t in topics for q in t["questions"]]
+    for q in questions:
+        if q.get("choices"):
+            why = q["analysis"]
+            fail(why.keys() == q["choices"].keys() and all(s.strip() for s in why.values())
+                 and len(set(why.values())) == len(why), q["id"] + " 逐项解析缺失或重复")
     assign_exam_groups(questions, partial=bool(only))
     ids = [item["id"] for item in chapters + topics + questions]
     fail(len(set(ids)) == len(ids), "阅读器编号重复")

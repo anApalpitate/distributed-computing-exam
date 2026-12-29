@@ -89,7 +89,12 @@
         "符号推理、检索和翻译"
       ],
       "answer": "B",
-      "why": "数学应用题考算术，判断事件是否合理要用常识，末字母拼接和翻硬币考符号推理。翻译、分类、摘要和检索均不属于论文按这三类组织的实验。",
+      "why": {
+        "A": "阅读理解和翻译不在论文的三类任务中。",
+        "B": "数学应用题考算术，合理性判断考常识，末字母拼接和翻硬币考符号推理。",
+        "C": "分类和摘要替换掉了算术与符号推理。",
+        "D": "检索和翻译替换掉了算术与常识推理。"
+      },
       "evidence": [
         "Experiments on three large language models show that chain-of-thought prompting improves performance on a range of ",
         "arithmetic, commonsense",
@@ -108,7 +113,12 @@
         "同时保留算式和说明"
       ],
       "answer": "A",
-      "why": "只保留算式，仍能展示计算关系，同时去掉文字说明，这就是 Equation only 对照。只留文字删掉了算式，点号连计算关系也去掉了，两者都保留则是完整示范。",
+      "why": {
+        "A": "只去掉文字、保留原有计算关系，才能单独比较文字说明的作用。",
+        "B": "只留文字检验的是删掉算式的影响。",
+        "C": "点号连计算关系也删了，改变了两个因素。",
+        "D": "两者都留就和原示例一样，无法形成对照。"
+      },
       "evidence": [
         "we test a variation where the model is prompted to output ",
         "only a mathematical equation",
@@ -127,7 +137,12 @@
         "准确率提升超过先推理后作答时的增幅"
       ],
       "answer": "C",
-      "why": "在生成最终答案时，模型还不能利用随后才生成的推理。论文报告的结果接近普通提示基线，既没有明显下降，也没有保留或超过先推理后作答的收益。点号实验另行检验生成步数的作用。",
+      "why": {
+        "A": "先给答案没有保留先推理的明显增益。",
+        "B": "实测结果接近基准，没有明显下降。",
+        "C": "生成答案时还看不到后写的推理，实测准确率接近只给问题和答案的基准。",
+        "D": "答案后补推理未超过先推理的增幅。"
+      },
       "evidence": [
         "the chain of thought prompt is only given after the answer, isolating whether the model actually depends on the produced chain of thought to give the final answer. This variant ",
         "performs about the same as the baseline",
@@ -146,7 +161,12 @@
         "rbs"
       ],
       "answer": "A",
-      "why": "三个末字母依次是 d、e、r。red 是把三个末字母倒序排列，dar 把 blue 的末字母取错，rbs 取的是各词首字母。",
+      "why": {
+        "A": "red 取 d，blue 取 e，star 取 r，依次拼成 der。",
+        "B": "red 把三个末字母倒序拼接了。",
+        "C": "blue 末字母是 e，不能取 a。",
+        "D": "r、b、s 是三个词的首字母。"
+      },
       "evidence": [
         "Q: Take the ",
         "last letters of the words",

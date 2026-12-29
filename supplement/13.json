@@ -89,7 +89,12 @@
         "按向量欧氏距离从小到大排序"
       ],
       "answer": "B",
-      "why": "DPR 的打分函数是问题与文档向量的内积，系统执行最大内积搜索。词项重合和编辑距离是文本层面的度量，未归一化向量的欧氏距离排序也未必与内积一致。",
+      "why": {
+        "A": "词面重合数用不到 DPR 的向量表示。",
+        "B": "DPR 用问题与段落向量的内积打分，取内积最大的 K 个候选。",
+        "C": "编辑距离比较文本的增删改次数。",
+        "D": "向量长度不同时，欧氏距离最小未必内积最大。"
+      },
       "evidence": [
         "For query x, we use ",
         "Maximum Inner Product",
@@ -108,7 +113,12 @@
         "训练时直接更新的生成器参数"
       ],
       "answer": "A",
-      "why": "文档未必有逐题标注。模型用检索权重对各文档条件下的预测求和，这称为边缘化。文档提供证据，不要求逐字输出，也不是生成器权重。",
+      "why": {
+        "A": "不必指定唯一证据。模型对不同文档条件下的生成概率加权求和，即对隐变量 z 做边缘化。",
+        "B": "训练可以只有问题和答案，无须标注文档。",
+        "C": "文档提供证据，答案可以重新表述。",
+        "D": "文档是检索到的内容，不属于生成器权重。"
+      },
       "evidence": [
         "For final prediction y, we treat z as a ",
         "latent variable",
@@ -127,7 +137,12 @@
         "0.40"
       ],
       "answer": "D",
-      "why": "分别计算整句的加权贡献，0.6 × 0.5 + 0.4 × 0.25 = 0.40。0.30 只算了第一项，0.125 把两个条件概率相乘，0.75 直接相加而遗漏检索权重。",
+      "why": {
+        "A": "0.30 只算了第一份文档的贡献。",
+        "B": "0.125 把两个条件概率直接相乘。",
+        "C": "0.75 直接相加，漏了检索权重。",
+        "D": "对同一完整答案按文档加权求和，0.6 × 0.5 + 0.4 × 0.25 = 0.40。"
+      },
       "evidence": [
         "The RAG-Sequence model uses the same retrieved document to generate the complete sequence. Technically, it treats the retrieved document as a ",
         "single latent variable",
@@ -146,7 +161,12 @@
         "证据段已传入生成器，但答案把段落中的数字抄错了"
       ],
       "answer": "A",
-      "why": "证据段已入库却排在前 K 名之外，检索器没有召回它。其余三种情况中，段落已经被检索出来，问题分别出在输入截断、生成内容和生成结束时机。",
+      "why": {
+        "A": "证据已入索引却排在前 K 名之外，说明检索器没把它选出来。",
+        "B": "证据已送达，生成器过早停止。",
+        "C": "检索已成功，证据在拼接输入时被截掉。",
+        "D": "生成器已读到证据，错误出在数字复述。"
+      },
       "evidence": [
         "We introduce RAG models where the parametric memory is a pre-trained seq2seq model and the non-parametric memory is a ",
         "dense vector index",

@@ -173,6 +173,11 @@ async function studyTools(browser,url,phone=false){
     assert.equal(await get('.sheet.v1'),null);
     assert.equal(await get('.picks.v3'),null);
     assert.equal(await count('#options .solution'),22);
+    assert.equal(await count('.solution .reasonKey'),22);
+    assert.equal(await count('.solution .reasonMiss'),1);
+    assert.equal(await count('.solution.blank .reasonMiss'),0);
+    assert.equal(await find('.solution.incorrect .reasonMiss').getAttribute('data-reason'),
+      await find('.solution.incorrect .reviewChoice.picked b').textContent());
     await click('.myDrawing summary');
     assert.equal(await count('.myDrawing polyline'),1);
     assert.equal(await find('.myDrawing p').innerText(),'第一步 <本地练习> & 画图');
@@ -222,6 +227,7 @@ async function studyTools(browser,url,phone=false){
     const wrongPick=Object.keys(missed.choices).find(k=>k!==missed.correct);
     await click('[data-pick="'+missed.id+'"][value='+wrongPick+']');
     await click('[data-check="'+missed.id+'"]');
+    assert.equal(await find('.result.analysis .reasonMiss').getAttribute('data-reason'),wrongPick);
 
     assert.equal(await p.innerText('#mistakeCount'),'1');
     assert.equal(await count('.mark input:checked'),1);

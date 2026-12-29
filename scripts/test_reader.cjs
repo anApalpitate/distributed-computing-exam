@@ -52,7 +52,13 @@ async function inventory(p){
       if(!el.querySelector('[data-mark]:checked')||!link.classList.contains('done'))errors.push(q.id+' mastery');
       if(!el.querySelector('.right')||!el.querySelector('.result.answer').textContent.endsWith(q.choices[q.correct])||
         !el.querySelector('.result.analysis').textContent.trim())errors.push(q.id+' grading');
-      if(q.id==='01-q03'&&el.querySelectorAll('.result.analysis ul>li').length!==2) errors.push(q.id+' Reduce cases');
+      const rows=[...el.querySelectorAll('.result.analysis [data-reason]')];
+      const order=[q.correct,...Object.keys(q.choices).filter(k=>k!==q.correct)];
+      if(rows.length!==order.length||rows.some((r,i)=>r.dataset.reason!==order[i]||
+        !r.textContent.includes(q.analysis[order[i]].replaceAll('`',''))||
+        r.classList.contains('reasonKey')!==(i===0)||r.classList.contains('reasonMiss'))) errors.push(q.id+' reasons');
+      if(q.id==='01-q03'&&(!rows[0].textContent.includes('未取数')||
+        !rows.find(r=>r.dataset.reason==='C').textContent.includes('已取到'))) errors.push(q.id+' Reduce cases');
       count++;
     }
     return {errors,count,total:qs.length};

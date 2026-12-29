@@ -89,7 +89,12 @@
         "IEDT 与 NetFilter"
       ],
       "answer": "D",
-      "why": "IEDT 标明数据，NetFilter 描述操作。序列号和翻转位用于去重，窗口控制流量，应用标识和精度只是具体字段，都不是这两个接口层抽象。",
+      "why": {
+        "A": "序列号和翻转位用来识别重传。",
+        "B": "窗口控制发送量。",
+        "C": "应用标识和精度只是配置字段。",
+        "D": "IEDT 指明哪些数据可在网内处理，NetFilter 指明对它们做什么。"
+      },
       "evidence": [
         "It is built on gRPC with ",
         "two extensions",
@@ -108,7 +113,12 @@
         "是否启用了条件转发"
       ],
       "answer": "A",
-      "why": "序列号定位位图槽位，翻转位随窗口轮次交替，使交换机能判断该槽位上的本次更新是否已执行。溢出、清空和条件转发字段描述计算行为，不记录轮次。",
+      "why": {
+        "A": "序列号定位槽位，翻转位随轮次交替，同一槽位便能区分新一轮与本轮重传。",
+        "B": "溢出只反映计算结果是否越界。",
+        "C": "清空指令不记录包的轮次。",
+        "D": "条件转发控制去向，不识别重复包。"
+      },
       "evidence": [
         "Every packet contains a sequence number (seq), and ",
         "a flip bit",
@@ -127,7 +137,12 @@
         "ACK"
       ],
       "answer": "A",
-      "why": "乘以 100 对应保留两位小数，乘以 1 000 对应保留三位，因此要修改 Precision。seq 表示序列号，ACK 用于确认，AppName 标识应用，都不决定整数化的缩放尺度。",
+      "why": {
+        "A": "Precision 决定保留的小数位数，乘数从 100 变为 1 000 对应从两位改为三位。",
+        "B": "seq 标识包序号。",
+        "C": "AppName 标识应用。",
+        "D": "ACK 表示确认状态。"
+      },
       "evidence": [
         "It contains a AppName that uniquely identifies an application, a ",
         "Precision field that specifies",
@@ -146,7 +161,12 @@
         "上一轮第 i 个包已超时"
       ],
       "answer": "C",
-      "why": "两个窗口的第 i 个包使用同一槽位。旧包被确认后才可用新翻转位复用该位置。只发出首包或确认别处的包不能证明该位置已处理，超时还可能需要重传。",
+      "why": {
+        "A": "首包发出不能证明第 i 个包已处理。",
+        "B": "其他槽位的确认与此槽无关。",
+        "C": "两轮的第 i 个包共用一个槽。确认旧包后，才能用新的翻转位复用它。",
+        "D": "超时可能还要重传旧包。"
+      },
       "evidence": [
         "Recall that the client agent sends out the i-th packet in window t (denoted as P) ",
         "only after the i-th packet",

@@ -89,7 +89,12 @@
         "BF16、FP16、FP64"
       ],
       "answer": "C",
-      "why": "新增的是 BF16、TF32 和 FP64。另三组都混入了 V100 张量核心已经支持的 FP16，且各漏掉一种新格式。这里比较的是张量核心的能力。",
+      "why": {
+        "A": "FP16 已支持，漏了 BF16。",
+        "B": "FP16 已支持，漏了 FP64。",
+        "C": "对比两代张量核心，V100 已能做 FP16，A100 才加入 BF16、TF32 和 FP64。",
+        "D": "FP16 已支持，漏了 TF32。"
+      },
       "evidence": [
         "Inside the A100 SM are new third-generation tensor cores with support for fine-grain sparsity and new BFloat16 (BF16), ",
         "TensorFloat-32",
@@ -108,7 +113,12 @@
         "在若干完整的列内将所有权重置零"
       ],
       "answer": "A",
-      "why": "张量核心按小组识别规定的非零位置模式。全矩阵的零值比例相同，局部分布仍可能不同。仅清空整行或整列也不能保证各组都符合要求。",
+      "why": {
+        "A": "硬件按相邻小组压缩和跳过零值，要求每组都满足规定模式，例如每 4 个位置中至少 2 个为零。",
+        "B": "全局一半为零，也可能有小组全非零。",
+        "C": "清空几行不能约束其余行的分布。",
+        "D": "清空几列可能把零集中在少数组里。"
+      },
       "evidence": [
         "Inside the A100 SM are new third-generation tensor cores with support for ",
         "fine-grain sparsity",
@@ -127,7 +137,12 @@
         "升至两倍"
       ],
       "answer": "B",
-      "why": "论文第 3 页报告，共享内存带宽需求减半。V100 以 8 个线程为一组，A100 以 32 个线程为一组，这是协作粒度的变化，不能据此把带宽需求除以 4。这里比较的是加载数据所需的带宽，硬件的峰值带宽是另一个指标。",
+      "why": {
+        "A": "协作线程从 8 个增至 32 个，不代表带宽需求除以 4。",
+        "B": "协同加载减少重复读取。论文第 3 页报告，相同计算所需的共享内存带宽降至一半。",
+        "C": "忽略了重复读取减少带来的节省。",
+        "D": "把带宽需求的变化方向颠倒了。"
+      },
       "evidence": [
         "This reduces the number of times data needs to be loaded and ",
         "reduces SMEM bandwidth by half",
@@ -146,7 +161,12 @@
         "将这块显存指定为异步复制的源地址"
       ],
       "answer": "B",
-      "why": "CUDA 11 的接口允许程序在分配时声明缓冲区可以尝试压缩，实际能否压缩还取决于数据。异步复制控制搬运路径，跨卡映射控制可见性，L2 驻留策略控制缓存保留，三者都没有申请压缩。",
+      "why": {
+        "A": "驻留策略只影响 L2 保留偏好。",
+        "B": "分配时申请可压缩属性，硬件才可尝试压缩，实际收益还取决于数据内容。",
+        "C": "跨卡映射改变可访问范围。",
+        "D": "指定复制源只决定从哪里搬数据。"
+      },
       "evidence": [
         "Compression is initiated by marking buffers available for compressibility using ",
         "new APIs in CUDA 11",

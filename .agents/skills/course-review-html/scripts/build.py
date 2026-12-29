@@ -194,7 +194,15 @@ def validate_question(q, seen, root, sources, tid):
         require(all("A" <= a < chr(65 + len(q["options"])) for a in answer) and
                 answer == "".join(sorted(set(answer))) and
                 (len(answer) >= 2 if kind == "多选" else len(answer) == 1), key + " 答案与题型或选项不符")
-        string(q.get("why"), key + ".why")
+        why = q.get("why")
+        if isinstance(why, dict):
+            labels = set("ABCDEFGHIJKLMNOPQRSTUVWXYZ"[:len(q["options"])])
+            require(why.keys() == labels, key + " 解析应逐一对应选项")
+            for label, reason in why.items():
+                string(reason, f"{key}.why.{label}")
+            require(len({s.strip() for s in why.values()}) == len(labels), key + " 选项解析重复")
+        else:
+            string(why, key + ".why")  # Legacy paragraph.
     elif "why" in q:
         string(q["why"], key + ".why")
 

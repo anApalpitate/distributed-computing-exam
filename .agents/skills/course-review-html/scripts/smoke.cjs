@@ -162,11 +162,32 @@ async function exercise(browser, phone) {
       await roundTrip(false);
       if(q.type!=='待核实'){
         if(q.options) {
+          if(typeof q.why==='object'){
+            const wrong=Object.keys(q.why).find(a=>!q.answer.includes(a));
+            if(wrong){
+              await use(`${byId('pick',q.id)}[value="${wrong}"]`);
+              assert.equal(await count('[data-reason]'),0);
+              await use(byId('verify',q.id));
+              assert.equal(await count('.feedback [data-reason]'),q.options.length);
+              assert.equal(await page.textContent(byId('reason',wrong)),wrong+' · 错选 '+q.why[wrong]);
+              const keyLabel=q.type==='多选'?'漏选':'应选';
+              for(const a of q.answer) assert.equal(await page.textContent(byId('reason',a)),a+' · '+keyLabel+' '+q.why[a]);
+              await layout();
+              await use(byId('retry',q.id));
+              assert.equal(await count('[data-reason]'),0);
+            }
+          }
           for(const a of q.answer) await use(`${byId('pick',q.id)}[value="${a}"]`);
           assert.equal(await count('.feedback'),0);
         }
         await use(byId('verify',q.id));
         if(q.options) assert.equal(await count('.feedback.wrong'),0);
+        if(q.options&&typeof q.why==='object'){
+          for(const [a,text] of Object.entries(q.why)){
+            const label=q.answer.includes(a)?'应选':'排除';
+            assert.equal(await page.textContent(byId('reason',a)),a+' · '+label+' '+text);
+          }
+        }
         assert.equal(await count('.feedback'),1);
       }
       const button=page.locator(byId('favorite',q.id));

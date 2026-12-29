@@ -43,7 +43,9 @@ def normalize(text):
     return re.sub(r"[\W_]", "", unicodedata.normalize("NFKC", text).casefold())
 
 
-def scan(data):
+def scan(data, *, reasons=False, review=None):
+    checked = options_checked = 0
+    details = []
     units = data.get("units", data.get("chapters"))
     if not isinstance(units, list) or not units:
         raise ValueError("未找到 units 或 chapters")
@@ -72,6 +74,7 @@ def scan(data):
                     options = ["正确", "错误"]
                 if kind == "待核实" and answer is not None:
                     raise ValueError(f"{key} 待核实题含答案")
+                why = q.get("analysis", q.get("why"))
                 if (options is not None and kind != "待核实") or kind in ("单选", "多选", "判断"):
                     if not isinstance(options, (list, dict)) or len(options) < 2 or len(options) > 26:
                         raise ValueError(f"{key} 缺少有效选项")
@@ -80,13 +83,32 @@ def scan(data):
                             or len(set(answer)) != len(answer)
                             or (len(answer) < 2 if kind == "多选" else len(answer) != 1)):
                         raise ValueError(f"{key} 选项与答案不匹配")
+                    if reasons:
+                        if not isinstance(why, dict) or set(why) != set(labels):
+                            raise ValueError(f"{key} 逐项解析应覆盖 {list(labels)}")
+                        if not all(isinstance(s, str) and s.strip() for s in why.values()):
+                            raise ValueError(f"{key} 有空白或无效解析")
+                        if len({s.strip() for s in why.values()}) != len(labels):
+                            raise ValueError(f"{key} 选项解析重复")
+                        checked += 1
+                        options_checked += len(labels)
                 groups[normalize(text)].append(key)
                 rows[key] = dict(unit=uid, topic=tid, source=source, prompt=text, options=options,
                                  option_order=list(options) if isinstance(options, dict) else None,
                                  answer=answer, kind=kind, examGroup=q.get("examGroup"),
                                  refs=q.get("refs", q.get("ref", topic.get("refs"))))
-    return rows, dict(units=len(units), questions=len(rows), by_source=sources,
-                      repeated_stems=[g for g in groups.values() if len(g)>1])
+                if review == uid:
+                    details.append(dict(id=key, **rows[key], reasons=why, evidence=q.get("evidence"),
+                                        given=q.get("given"), solution=q.get("solution"), note=q.get("note")))
+    info = dict(units=len(units), questions=len(rows), by_source=sources,
+                repeated_stems=[g for g in groups.values() if len(g)>1])
+    if reasons:
+        info.update(graded_questions=checked, option_reasons=options_checked)
+    if review is not None:
+        if not any(u["id"] == review for u in units):
+            raise ValueError(f"找不到单元 {review}")
+        info["review"] = details
+    return rows, info
 
 
 def main():
@@ -96,13 +118,15 @@ def main():
     p.add_argument("--before", type=Path, help="上版 HTML 或 JSON")
     p.add_argument("--expect", type=int, help="核对题量")
     p.add_argument("--strict", action="store_true", help="旧题删除、改绑、题文变化或重复题干时退出非零")
+    p.add_argument("--reasons", action="store_true", help="检查当前客观题的逐项解析与实际选项是否对应")
+    p.add_argument("--review", metavar="UNIT", help="按单元 ID 输出题面、参考答案、解析与依据供通读")
     args = p.parse_args()
     if args.inventory:
-        if args.before or args.strict or args.expect is not None:
+        if args.before or args.strict or args.expect is not None or args.reasons or args.review is not None:
             p.error("--inventory 单独使用")
         print(json.dumps(inventory(args.input), ensure_ascii=False, indent=2))
         return 0
-    rows, info = scan(load(args.input))
+    rows, info = scan(load(args.input), reasons=args.reasons, review=args.review)
     changed, removed = {}, []
     if args.before:
         old, _ = scan(load(args.before))

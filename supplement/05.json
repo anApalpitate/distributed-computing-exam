@@ -89,7 +89,12 @@
         "查询远端日志的持久化进度"
       ],
       "answer": "C",
-      "why": "请求方设置粗粒度超时，长时间收不到响应就触发异常处理。版本用于发现冲突，日志用于恢复，正常收发无需逐包进行多数派确认。超时也可能由延迟造成。",
+      "why": {
+        "A": "正常收发不逐包收集副本投票。",
+        "B": "版本差异提示并发修改。",
+        "C": "超时说明迟迟没收到响应，可能丢包也可能只是延迟，需进入异常处理。",
+        "D": "日志进度反映持久化状态，无法直接判断响应是否丢失。"
+      },
       "evidence": [
         "We detect these losses using ",
         "coarse-grained timeouts",
@@ -108,7 +113,12 @@
         "对等反熵复制"
       ],
       "answer": "A",
-      "why": "FaSST 为记录区分主副本和备份，操作以主副本为中心。多主允许多个写入口，无主仲裁依赖副本集合，对等反熵依靠节点交换差异，均不符合论文的角色分工。",
+      "why": {
+        "A": "每条记录有主副本和备份，由主副本处理正常访问，备份用于故障恢复。",
+        "B": "多个独立写入口与指定主副本矛盾。",
+        "C": "无主仲裁不指定主副本。",
+        "D": "反熵靠节点互相比较差异，与主备分工不同。"
+      },
       "evidence": [
         "It uses optimistic concurrency control, two-phase commit, and ",
         "primary-backup replication",
@@ -127,7 +137,12 @@
         "保留锁直到冲突事务替它解锁"
       ],
       "answer": "C",
-      "why": "中止时要主动释放本事务已取得的锁，避免继续阻塞其他事务。不能提交部分写入，也不能把锁转给备份或指望冲突方代为释放。",
+      "why": {
+        "A": "转交备份不能解除主副本上的占用。",
+        "B": "中止要放弃全部写入，部分提交破坏原子性。",
+        "C": "协调者向已加锁节点发解锁 RPC，释放本事务的锁，其他事务才能继续。",
+        "D": "冲突方不能替本事务释放已持有的锁。"
+      },
       "evidence": [
         "If any key in R or W is already locked, the coordinator aborts the transaction by sending ",
         "unlock RPCs",
@@ -146,7 +161,12 @@
         "CPU 发起的 PCIe 事务数"
       ],
       "answer": "D",
-      "why": "合并的是 CPU 向网卡提交工作的通知，因此 PCIe 事务数减少。网络上的包仍相互独立，包的内容和应用访问的记录数无需改变。",
+      "why": {
+        "A": "网络上仍是多个独立数据报。",
+        "B": "合并通知不改变载荷。",
+        "C": "访问哪些记录由事务决定。",
+        "D": "多个请求共用一次网卡通知，减少 CPU 经 PCIe 写通知的次数。"
+      },
       "evidence": [
         "This is made possible by using RDMA’s datagram transport that provides scalability, and allows “Doorbell batching” which saves CPU cycles by reducing ",
         "CPU-initiated PCIe",

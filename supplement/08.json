@@ -89,7 +89,12 @@
         "向块设备提交读写命令"
       ],
       "answer": "C",
-      "why": "映射后可按内存语义执行 load 和 store。文件、套接字和块设备分别需要文件操作、收发消息和块设备操作，均不是这里的直接访问接口。",
+      "why": {
+        "A": "文件读写需文件接口。",
+        "B": "套接字通过消息收发数据。",
+        "C": "映射后共享区有可访问的内存地址，应用可直接执行加载和存储指令。",
+        "D": "块设备按块提交命令，不能直接按内存地址取值。"
+      },
       "evidence": [
         "By leveraging CXL, HydraRPC can benefit from memory sharing, ",
         "memory semantics",
@@ -108,7 +113,12 @@
         "sfence 与 lfence"
       ],
       "answer": "D",
-      "why": "sfence 约束存储，lfence 约束加载。mmap 与 munmap 管理映射，send 与 recv 收发消息，monitor 与 mwait 用于监视和等待，不能替代这里的访存屏障。",
+      "why": {
+        "A": "这对调用建立和解除映射。",
+        "B": "这对调用发送和接收消息。",
+        "C": "这对指令监视地址并等待变化。",
+        "D": "sfence 约束存储顺序，lfence 约束加载顺序，符合题设次序。"
+      },
       "evidence": [
         "Then it is followed by a memory store/load fence (",
         "sfence/lfence",
@@ -127,7 +137,12 @@
         "由两级内存分配器按需分配空间"
       ],
       "answer": "D",
-      "why": "正文长度变化较大，两级分配器能降低灵活分配的开销。固定槽和队列内存池适合尺寸固定的对象，反复映射整个设备则把地址映射和对象分配混为一谈。",
+      "why": {
+        "A": "定长槽难以适应长短不一的正文。",
+        "B": "队列条目尺寸固定，正文大小可变。",
+        "C": "映射设备建立地址范围，不能代替分配单条消息的空间。",
+        "D": "两级分配器按正文长度取用空间，兼顾变长需求和分配开销。"
+      },
       "evidence": [
         "For the data area, we employ a ",
         "two-tier allocator",
@@ -146,7 +161,12 @@
         "对端在其他位置更新了统计量"
       ],
       "answer": "B",
-      "why": "新消息到达时，对端修改受监视的位置，可唤醒等待的处理器去检查消息。分配内存、调整窗口或写入无关地址都没有触及该位置。",
+      "why": {
+        "A": "分配其他区域不会写到到达标志。",
+        "B": "monitor 指定监视范围，对端写入其中的标志可唤醒执行 mwait 的接收方。",
+        "C": "发送窗口与被监视的接收标志不在同一处。",
+        "D": "统计量地址在监视范围外。"
+      },
       "evidence": [
         "The CPU is then awakened when the ",
         "monitored data is modified",

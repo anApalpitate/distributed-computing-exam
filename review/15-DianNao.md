@@ -188,7 +188,10 @@ DianNao 是神经网络专用加速器。大网络的数据无法一次装进芯
 
 ### 15-q01　**答案 B**
 
-一次读取供多次运算使用，能减少实际从片外读取的字节数。拆分或合并传输改变了请求次数，提前读取能隐藏一部分等待，但若每次使用仍需从片外取数，读取总量并不会减少。
+**B** 留在片上就能一次读取、多次使用，减少重复从片外搬入的字节数。
+- **A** 提前读取只改变取数时间，仍可能重复读。
+- **C** 合并请求减少次数，重复读取的字节还在。
+- **D** 拆分传输不会减少总字节数。
 
 [原文第 3–4 页](../markdown/15-DianNao.md#p3) · [回看原理](#15-k01) · [重答本题](#15-q01)
 
@@ -208,7 +211,10 @@ DianNao 是神经网络专用加速器。大网络的数据无法一次装进芯
 
 ### 15-q02　**答案 D**
 
-NFU-1 分别计算输入与权重的乘积，NFU-2 归并累加，NFU-3 处理非线性函数。先汇总输入会丢掉与各自权重的对应关系，提前激活输入或部分乘积一般也会改变结果。
+**D** NFU-1 并行计算输入与权重的乘积，NFU-2 累加，NFU-3 对总和做非线性激活。
+- **A** 先求和就不能给各输入分别加权。
+- **B** 激活作用于加权和，不能先处理输入。
+- **C** 非线性函数通常不能拆到各项上计算。
 
 [原文第 6–7 页](../markdown/15-DianNao.md#p6) · [回看原理](#15-k02) · [重答本题](#15-q02)
 
@@ -228,7 +234,10 @@ NFU-1 分别计算输入与权重的乘积，NFU-2 归并累加，NFU-3 处理�
 
 ### 15-q03　**答案 A**
 
-SB 存放突触权重，NBin 保存输入神经元的值，NBout 接收计算后的输出。把权重放在神经元缓冲区会混淆两类数据，把 NBin 和 NBout 对调又颠倒了输入和输出。
+**A** SB 保存突触权重，NBin 提供输入神经元值，计算结果写入 NBout。
+- **B** 把权重区和输出区对调了。
+- **C** NBin 放输入，SB 放权重，前两项顺序反了。
+- **D** 最后两项颠倒了输入和输出。
 
 [原文第 7 页](../markdown/15-DianNao.md#p7) · [回看原理](#15-k03) · [重答本题](#15-q03)
 
@@ -248,7 +257,10 @@ SB 存放突触权重，NBin 保存输入神经元的值，NBout 接收计算后
 
 ### 15-q04　**答案 D**
 
-片上暂存部分和可以接续累加，最后才计算非线性函数。逐轮写回虽能保留结果却增加流量。分开激活一般不等价，只留末轮则丢失了先前的贡献。
+**D** 部分和留在片上可接着累加，省掉往返，最后对完整的加权和激活才符合计算顺序。
+- **A** 每轮写出再读回会增加片外流量。
+- **B** 非线性激活通常不能拆到各轮分别计算。
+- **C** 只留末轮会漏掉前几轮的贡献。
 
 [原文第 8–9 页](../markdown/15-DianNao.md#p8) · [回看原理](#15-k04) · [重答本题](#15-q04)
 
@@ -268,7 +280,10 @@ SB 存放突触权重，NBin 保存输入神经元的值，NBout 接收计算后
 
 ### 15-q05　**答案 C**
 
-缩短表示可节省存储和计算资源，有限的精度与范围也可能引入误差。只测电路会漏掉任务表现，只看预测结果又看不到硬件收益。网络规模本身不能衡量改用定点数的影响。
+**C** 缩短位宽能省硬件资源，却可能增加数值误差，同一任务上要同时比较这两项。
+- **A** 面积和频率看不出预测误差。
+- **B** 网络规模相同也可能有不同精度和开销。
+- **D** 预测结果看不出省了多少硬件资源。
 
 [原文第 7、11–12 页](../markdown/15-DianNao.md#p7) · [回看原理](#15-k05) · [重答本题](#15-q05)
 
@@ -294,7 +309,12 @@ SB 存放突触权重，NBin 保存输入神经元的值，NBout 接收计算后
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 B**　不同区间使用不同斜率和截距，能用简单乘加逼近曲线。直接计算指数代价高，符号判定只有阶跃，单条直线难以同时拟合中间区域和两端。
+**答案 B**
+
+**B** 按输入区间选斜率和截距，用乘加就能分段逼近曲线。
+- **A** 直接计算指数仍然昂贵。
+- **C** 只按正负输出会变成阶跃，丢掉中间过渡。
+- **D** 单条直线难以兼顾陡峭中段和平缓两端。
 
 <p lang="en">As previously proposed in the literature [23, 38], the sigmoid of NFU-3 (for classifier and convolutional layers) can be efficiently implemented using <strong>piecewise linear interpolation</strong> (f(x) = ai × x + bi, x ∈[xi; xi+1]) with negligible loss of accuracy (16 segments are sufficient) [24], see Figure 9.</p>
 
@@ -314,7 +334,12 @@ SB 存放突触权重，NBin 保存输入神经元的值，NBout 接收计算后
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 C**　各级剩余结果数为 8 → 4 → 2 → 1，共 3 级。7 是总加法次数，4 是第一级的加法器数，8 是输入项数。
+**答案 C**
+
+**C** 每级两两相加，剩余项数为 8 → 4 → 2 → 1，共 3 级。
+- **A** 7 是总加法次数，同级能并行。
+- **B** 4 是第一级的加法次数。
+- **D** 8 是输入项数。
 
 <p lang="en">Note that the adders have multiple inputs, they are in fact <strong>adder trees</strong>, see Figure 11; the second stage also contains shifters and max operators for pooling layers.</p>
 
@@ -336,7 +361,12 @@ SB 存放突触权重，NBin 保存输入神经元的值，NBout 接收计算后
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 B**　点积的部分和先相加得到 7，随后计算 f(7)。用差或积都会改变点积。一般非线性函数不满足可加性，所以不能把两次激活的结果相加。
+**答案 B**
+
+**B** 先把部分和相加得到 7，偏置为零，最后计算 f(7)。
+- **A** 两段都是点积的贡献，相减会抵消一部分。
+- **C** 非线性函数一般不满足 f(3 + 4) = f(3) + f(4)。
+- **D** 两段相乘会把激活输入改成 12。
 
 <p lang="en">We can pipeline all 2 or 3 operations, but the pipeline must be staggered: the first or first two stages (respectively for pooling, and for classifier and convolutional layers) operate as normal pipeline stages, but the <strong>third stage is only active</strong> after all additions have been performed (for classifier and convolutional layers; for pooling layers, there is no operation in the third stage).</p>
 
@@ -358,7 +388,12 @@ SB 存放突触权重，NBin 保存输入神经元的值，NBout 接收计算后
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 A**　硬件实现选用 16 位定点数。16 位浮点有独立的指数表示，8 位定点的位宽不同，32 位浮点是用于比较精度的基准之一。
+**答案 A**
+
+**A** 论文的 65 nm 实现用 16 位定点运算，以降低存储和计算开销。
+- **B** 位宽相同，但浮点有独立的指数字段。
+- **C** 同为定点，位宽只有实现的一半。
+- **D** 32 位浮点用于精度对照。
 
 <p lang="en">We present a design at 65nm which can perform 496 <strong>16-bit fixed-point</strong> operations in parallel every 1.02ns, i.e., 452 GOP/s, in a 3.02mm2, 485mW footprint (excluding main memory accesses).</p>
 
