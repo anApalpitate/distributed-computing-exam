@@ -81,64 +81,64 @@
       "id": "12-s159",
       "topic": "12-k04",
       "page": 3,
-      "stem": "Transformer 解码器的掩码自注意力为什么要屏蔽后续位置？",
+      "stem": "训练 Transformer 解码器时，可以一次提供整段目标序列。为什么仍要在自注意力中屏蔽当前位置之后的词元？",
       "options": [
-        "让各头使用相同的注意力权重",
-        "去除目标序列的位置编码",
-        "避免看到未来输出",
-        "限制编码器只读取源句前缀"
+        "避免不同注意力头使用同一组键",
+        "避免解码器读取源句的末尾",
+        "防止模型利用尚未生成的目标词作答",
+        "防止相同词元重复出现在输出中"
       ],
       "answer": "C",
-      "why": "训练时目标序列可以并行提供，因果掩码阻止当前位置利用未来的正确输出，使可用信息符合逐步生成的条件。",
+      "why": "训练时后面的正确词元已经可用，生成时却看不到。因果掩码让预测只依赖允许的目标前缀。它不控制注意力头分工、源句访问范围或词元能否重复。",
       "evidence": [
         "We also modify the self-attention sub-layer in the decoder stack to prevent positions from attending to ",
         "subsequent positions",
-        ". This masking, combined with fact that the output embeddings are offset by one position, ensures that the predictions for position i can depend only on the known outputs at positions less than i."
+        "."
       ]
     },
     {
       "id": "12-s167",
       "topic": "12-k01",
       "page": 3,
-      "stem": "原始 Transformer 在每个子层外围采用什么连接，让输入可以直接与子层输出相加？",
+      "stem": "原始 Transformer 在每个子层外都保留一条直接传递输入的路径，让输入与子层输出相加。这种连接叫什么？",
       "options": [
-        "全局池化",
-        "循环反馈",
-        "跨位置拼接",
+        "稠密拼接",
+        "门控连接",
+        "循环连接",
         "残差连接"
       ],
       "answer": "D",
-      "why": "残差连接保留直接的输入通路。多头输出的拼接发生在注意力模块内部，与子层外的相加不同。",
+      "why": "残差连接计算 x + 子层输出。拼接会增加特征维度，门控要用门值调节信息，循环连接会把状态传给其他时间步，均不同于这里的直接相加。",
       "evidence": [
         "We employ a ",
         "residual connection",
-        " [11] around each of the two sub-layers, followed by layer normalization [1]. That is, the output of each sub-layer is LayerNorm(x + Sublayer(x)), where Sublayer(x) is the function implemented by the sub-layer itself."
+        " [11] around each of the two sub-layers, followed by layer normalization [1]."
       ]
     },
     {
       "id": "12-s458",
       "topic": "12-k01",
       "page": 3,
-      "stem": "按原始 Transformer 的设计，子层输出与残差相加后紧接什么操作？",
+      "stem": "按原始 Transformer 的子层结构，输入与子层计算结果相加后，紧接着对这个和做什么？",
       "options": [
-        "位置编码",
-        "缩放点积",
-        "词表 softmax",
-        "层归一化"
+        "加入位置编码",
+        "计算缩放点积",
+        "计算词表概率",
+        "进行层归一化"
       ],
       "answer": "D",
-      "why": "原文采用先相加再做层归一化的顺序。不要把后续模型常见的前置归一化顺序套到原论文。",
+      "why": "原论文采用先相加再层归一化的顺序。位置编码用于序列输入，缩放点积在注意力内部计算，词表概率在解码器末端产生。其他架构的归一化顺序可能不同。",
       "evidence": [
         "We employ a residual connection [11] around each of the two sub-layers, ",
         "followed by layer normalization",
-        " [1]. That is, the output of each sub-layer is LayerNorm(x + Sublayer(x)), where Sublayer(x) is the function implemented by the sub-layer itself."
+        " [1]."
       ]
     },
     {
       "id": "12-s461",
       "topic": "12-k02",
-      "page": 4,
-      "stem": "某个注意力头对两个位置的权重为 0.25 和 0.75，对应标量值 4 和 8，输出为多少？",
+      "page": 3,
+      "stem": "某个注意力头只关注两个位置，归一化权重依次为 0.25 和 0.75，值分别为 4 和 8。在输出投影前，这个头的加权结果是多少？",
       "options": [
         "12",
         "7",
@@ -146,11 +146,11 @@
         "6"
       ],
       "answer": "B",
-      "why": "把每个 Value 乘以自己的权重再相加，得到 0.25 × 4 + 0.75 × 8 = 7。直接取均值会得到 6。",
+      "why": "按位置配对后求和，0.25 × 4 + 0.75 × 8 = 7。12 漏了权重，5 对调了两项权重，6 则假设两个位置权重相等。",
       "evidence": [
-        "We compute the dot products of the query with all keys, divide each by √dk, and apply a ",
-        "softmax function",
-        " to obtain the weights on the values. In practice, we compute the attention function on a set of queries simultaneously, packed together into a matrix Q."
+        "The output is computed as a ",
+        "weighted sum",
+        ""
       ]
     }
   ]

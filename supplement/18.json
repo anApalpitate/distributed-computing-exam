@@ -81,26 +81,26 @@
       "id": "18-s243",
       "topic": "18-k03",
       "page": 6,
-      "stem": "CUDA 同一线程块的线程要共享片上数据并执行块内同步，硬件会如何放置这组线程？",
+      "stem": "CUDA 中同一个线程块的线程需要共享片上数据并执行块内同步。硬件怎样安排这个块？",
       "options": [
-        "驻留在同一个 SM",
-        "每个 warp 必须驻留在不同 SM",
-        "同一块可分到不同 GPU",
-        "所有线程块都必须驻留在同一个 SM"
+        "整个块驻留在同一个 SM 上",
+        "块内每个 warp 分配到不同 SM",
+        "同一网格的所有块集中在一个 SM",
+        "同一块按共享数据地址分散到多个 SM"
       ],
       "answer": "A",
-      "why": "同一块的线程驻留在同一个多处理器上，从而访问共同的共享内存并执行块内屏障。不同线程块可独立调度。",
+      "why": "同一 SM 提供该块所需的共享内存和屏障。块内不同 warp 不能拆到不同 SM，但同一网格中的其他块可以独立分配，不要求共用一个 SM。",
       "evidence": [
         "Since threads in a block may share local memory and synchronize via barriers, they will reside on the ",
         "same physical processor",
-        " or multiprocessor. The number of thread blocks can, however, greatly exceed the number of processors."
+        " or multiprocessor."
       ]
     },
     {
       "id": "18-s244",
       "topic": "18-k04",
       "page": 3,
-      "stem": "CUDA 中，线程块协作加载数据后，需要全块线程到齐才能继续。应使用哪个函数？",
+      "stem": "CUDA 线程块中的线程已分工把数据加载到共享内存。每个线程都必须等全块写完才能继续读取，应共同调用哪个函数？",
       "options": [
         "__syncthreads()",
         "atomicAdd()",
@@ -108,7 +108,7 @@
         "__threadfence_block()"
       ],
       "answer": "A",
-      "why": "__syncthreads() 是块内屏障。内存栅栏约束访存次序，单个原子操作只保证相应更新的原子性。",
+      "why": "__syncthreads() 是块内屏障。atomicAdd 只保证一次加法更新的原子性。两个 fence 函数约束调用线程的访存顺序，不能代替所有线程到齐的屏障。",
       "evidence": [
         "The SM implements the CUDA ",
         "__syncthreads",
@@ -119,7 +119,7 @@
       "id": "18-s539",
       "topic": "18-k02",
       "page": 3,
-      "stem": "CUDA 每块负责 128 个元素，数组共有 1000 个元素，覆盖全数组至少启动几个块？",
+      "stem": "一维 CUDA 网格中，每个块最多处理 128 个互不重复的元素。要覆盖一个含 1 000 个元素的数组，最少需要启动多少个块？",
       "options": [
         "7",
         "8",
@@ -127,7 +127,7 @@
         "128"
       ],
       "answer": "B",
-      "why": "7 块只能覆盖 896 个元素，第 8 块负责余下的 104 个元素，还要检查线程下标是否越界。",
+      "why": "7 块只能处理 896 个元素，余下 104 个需要第 8 块。最后一块检查下标即可，不需要第 9 块。128 是每块的容量。",
       "evidence": [
         "When a CUDA program on the host CPU invokes a kernel grid, the CWD (compute work distribution) unit enumerates the ",
         "blocks of the grid",
@@ -138,15 +138,15 @@
       "id": "18-s547",
       "topic": "18-k05",
       "page": 5,
-      "stem": "多个 CUDA 线程并发给同一个计数器加一，怎样避免读改写相互覆盖？",
+      "stem": "同一 GPU 上多个线程块的线程都要给全局内存中的同一个计数器加一。怎样避免两个线程读出同一个旧值后相互覆盖更新？",
       "options": [
-        "普通加载后写回",
-        "只在加法前执行块内屏障",
-        "仅把变量声明为 volatile",
-        "使用原子加"
+        "分别用普通读取、加一和写回指令",
+        "每次普通加一前执行一次块内屏障",
+        "把计数器声明为 volatile 后用普通加法",
+        "对计数器执行 atomicAdd"
       ],
       "answer": "D",
-      "why": "原子加确保对同一地址的读改写不会互相覆盖。仅在普通加法前后设置屏障，仍可能有多个线程读到同一个旧值。",
+      "why": "原子加把读取、修改和写回合成对该地址的原子操作。普通指令可能交错，块内屏障不能协调其他块，volatile 也不使整个读改写过程具有原子性。",
       "evidence": [
         "The latest Tesla-architecture GPUs also provide ",
         "atomic read-modify-write",

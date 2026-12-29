@@ -1,7 +1,7 @@
 // A local, additive transfer. No browser storage dump, no automatic file upload.
 const progressFile=(()=>{
-  const format='distributed-computing.exam.records.v1';
-  const labels={notes:'笔记',favorites:'收藏',marks:'掌握',picks:'日常选项',results:'单选核对'};
+  const v1='distributed-computing.exam.records.v1',format='distributed-computing.exam.records.v2';
+  const labels={notes:'笔记',favorites:'收藏',marks:'掌握',picks:'日常选项',results:'单选核对',oldPicks:'旧版选项',oldResults:'旧版核对'};
   const fields=Object.keys(labels);
   const has=(obj,id)=>Object.hasOwn(obj,id);
   const size=obj=>Object.keys(obj).length;
@@ -14,7 +14,8 @@ const progressFile=(()=>{
       favorites:Object.fromEntries([...favorites].map(id=>[id,true])),
       marks:Object.fromEntries(bank.filter(q=>state.marks[q.id]).map(q=>[q.id,true])),
       picks:Object.fromEntries(bank.filter(q=>validPick(q.id,picks[q.id])).map(q=>[q.id,picks[q.id]])),
-      results:examRoom.getAttempts()
+      results:examRoom.getAttempts(),oldPicks:previousPicks(),
+      oldResults:Object.fromEntries(Object.keys(previous).map(id=>[id,examRoom.previousAttempt(id)]).filter(([,a])=>a))
     };
   }
   function tally(data){
@@ -23,7 +24,7 @@ const progressFile=(()=>{
   function open(){
     incoming=null;
     dialog('studyPanel recordsPanel','学习记录备份与导入',`<h3>导出本机记录</h3>${tally(snapshot())}
-      <p class="studyHint">将这五类记录保存为本地 JSON 文件，含笔记原文，请妥善保管。备份不含阅读位置、显示设置、未交卷草稿和上次答卷。</p>
+      <p class="studyHint">将以上记录保存为本地 JSON 文件，含笔记原文，请妥善保管。备份不含阅读位置、显示设置、未交卷草稿和上次答卷。</p>
       <button class="studyPrimary" data-download-records>下载备份文件</button>
       <hr><h3>从其他设备带回记录</h3>
       <p class="studyHint">选择本课程导出的文件，先查看将新增的条数。只补缺项，本机已有的笔记、选项和核对结果优先。文件只在本机读取。</p>
@@ -44,8 +45,12 @@ const progressFile=(()=>{
        Object.keys(data).some(k=>k!=='format'&&!fields.includes(k))) return false;
     return fields.every(k=>Object.entries(data[k]).every(([id,v])=>{
       if(k==='notes') return owner.has(id)&&typeof v==='string'&&!!v.trim();
+      if(k==='oldPicks'||k==='oldResults'){
+        if(!revised(id)) return false;
+        if(k==='oldPicks') return validPick(id,v);
+      }
       if(k==='picks') return validPick(id,v);
-      if(k==='results') return object(v)&&size(v)===2&&validPick(id,v.pick)&&
+      if(k==='results'||k==='oldResults') return object(v)&&size(v)===2&&validPick(id,v.pick)&&
           Number.isSafeInteger(v.errors)&&v.errors>=Number(v.pick!==byId.get(id).correct);
       return byId.has(id)&&v===true;
     }));
@@ -79,6 +84,17 @@ const progressFile=(()=>{
       if(input!==$('recordInput')||input.files[0]!==file) return;
       // Skip only IDs from the retired bank. Other unknown IDs still fail validation.
       let removed=0;
+      if(object(data)&&data.format===v1&&!has(data,'oldPicks')&&!has(data,'oldResults')){
+        data.format=format;
+        for(const [field,archive] of [['picks','oldPicks'],['results','oldResults']]){
+          data[archive]={};
+          if(!object(data[field])) continue;
+          for(const id of Object.keys(data[field])) if(revised(id)){
+            data[archive][id]=data[field][id];
+            delete data[field][id];
+          }
+        }
+      }
       if(object(data)&&data.format===format&&fields.every(k=>object(data[k]))){
         for(const k of fields) for(const id of Object.keys(data[k])){
           if(retiredPeer(id)){ delete data[k][id]; removed++; }
@@ -103,16 +119,22 @@ const progressFile=(()=>{
     const nextPicks={...picks,...extra.picks};
     for(const [id,v] of Object.entries(extra.notes)) writes.push([noteKey(id),v]);
     for(const id of Object.keys(extra.favorites)) writes.push([favoritePrefix+id,'1']);
-    for(const [id,v] of Object.entries(extra.results)) writes.push([examRoom.historyKey+id,JSON.stringify(v)]);
+    for(const [id,v] of Object.entries(extra.results)) writes.push([examRoom.historyFor(id),JSON.stringify(v)]);
+    for(const [id,v] of Object.entries(extra.oldResults)) writes.push([examRoom.oldHistoryKey+id,JSON.stringify(v)]);
     const before=[];
     try{
       // Do not overwrite updates another tab made since the preview.
       const stale=()=>{throw Error('stale');};
       for(const [key] of writes) if(localStorage.getItem(key)!==null) stale();
       if(size(extra.picks)){
-        const disk=JSON.parse(localStorage.getItem(picksKey)||'{}');
+        const disk=readPicks();
         if(JSON.stringify(disk)!==JSON.stringify(picks)) stale();
         writes.push([picksKey,JSON.stringify(nextPicks)]);
+      }
+      if(size(extra.oldPicks)){
+        const disk=JSON.parse(localStorage.getItem(oldPicksKey)||'{}');
+        for(const id of Object.keys(extra.oldPicks)) if(has(disk,id)) stale();
+        writes.push([oldPicksKey,JSON.stringify({...disk,...extra.oldPicks})]);
       }
       if(size(extra.marks)){
         const disk=JSON.parse(localStorage.getItem(storeKey)||'{}');

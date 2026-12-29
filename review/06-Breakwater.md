@@ -171,103 +171,101 @@ Breakwater 把服务器发给客户端的发送许可叫作**请求信用**。�
 
 <a id="06-q01"></a>
 
-**1. 当请求处理只需几微秒且服务端已过载时，Breakwater 为什么让客户端先取得信用再发送，而不把所有多余请求都留给服务端拒绝？**
+**1. 服务端处理一次短 RPC 只需几微秒。过载时，Breakwater 为什么要求客户端先取得信用再发送常规请求？**
 
-- A. 客户端一定知道未来负载
-- B. 短请求不会排队
-- C. 接收并丢弃的代价接近服务本身
-- D. 网络完全不会丢包
+- A. 让客户端按请求的执行时间排序
+- B. 让服务端省去跟踪客户需求的工作
+- C. 避免服务端为拒绝请求付出接近处理它的开销
+- D. 减少客户端在发送前为请求分配的缓冲空间
 
 <details>
 <summary>查看答案与依据 · 06-q01</summary>
 
 ### 06-q01　**答案 C**
 
-服务端即使拒绝请求也要收包、检查并作出响应。这些步骤的开销可能接近处理一个短请求的成本。过载时，大量拒绝操作会挤占正常服务的 CPU 时间，让无信用的请求先留在客户端可以减少这种开销。
+即使要拒绝请求，服务器也得收包、检查并回复。短 RPC 的处理成本与这些操作相近，提前限流能留出处理正常请求的时间。信用不负责排序，服务端仍要跟踪需求，等待发送的请求还可能占用客户端缓冲区。
 
-[原文第 2–5 页](../markdown/06-Breakwater.md#p2) · [回看原理](#06-k01) · [重答本题](#06-q01)
+[原文第 2 页](../markdown/06-Breakwater.md#p2) · [回看原理](#06-k01) · [重答本题](#06-q01)
 
 </details>
 
 <a id="06-q02"></a>
 
-**2. 论文主要依据哪项反馈调整总信用？**
+**2. Breakwater 的控制器主要根据哪项反馈调整服务端的总信用额度？**
 
-- A. 排队请求的数量
-- B. 客户端测得的端到端延迟
-- C. 服务端测得的排队时延
-- D. 服务端实际执行一次请求的时间
+- A. 服务端队列里等待的请求数
+- B. 客户端测到的往返时延
+- C. 服务端测到的排队时延
+- D. 工作线程处理请求的耗时
 
 <details>
 <summary>查看答案与依据 · 06-q02</summary>
 
 ### 06-q02　**答案 C**
 
-同样排着十个请求，等待十次查表和等待十次复杂计算的耗时可能相差很大。服务端测得的排队时延直接反映请求等待处理的时间。端到端延迟还包含网络传输和实际执行时间。
+同样排着十个请求，前面是查表还是复杂计算会影响等待时间。排队时延直接反映这段等待。队长没有体现工作量，往返时延还包括网络传输，处理耗时则不包含开始处理前的等待。
 
-[原文第 6–7 页](../markdown/06-Breakwater.md#p6) · [回看原理](#06-k02) · [重答本题](#06-q02)
+[原文第 6 页](../markdown/06-Breakwater.md#p6) · [回看原理](#06-k02) · [重答本题](#06-q02)
 
 </details>
 
 <a id="06-q03"></a>
 
-**3. Breakwater 服务端测得的排队时延持续高于目标值时，控制器如何调整总信用额度来抑制后续负载？**
+**3. Breakwater 测得排队时延高于目标值。控制器怎样根据过载程度调整总信用额度？**
 
-- A. 乘性增加
-- B. 每轮固定减去一个
-- C. 乘性减少
-- D. 保持不变，只改变客户端超时
+- A. 按当前额度的一定比例增加
+- B. 每轮扣除固定数量的信用
+- C. 按当前额度的一定比例减少
+- D. 每轮增加固定数量的信用
 
 <details>
 <summary>查看答案与依据 · 06-q03</summary>
 
 ### 06-q03　**答案 C**
 
-排队时延过高说明请求来不及处理。控制器按比例削减总信用，减少客户端随后能发出的请求，让服务端有机会消化积压。低于目标时才加性增加信用。
+过载时采用乘性减少，当前额度乘以小于 1 的保留比例，削减幅度受单轮上限保护。固定扣除不会随当前额度同比变化。两种增加方案都会放宽发送限制，其中固定增加用于排队时延低于目标时。
 
-[原文第 6–8 页](../markdown/06-Breakwater.md#p6) · [回看原理](#06-k03) · [重答本题](#06-q03)
+[原文第 7 页](../markdown/06-Breakwater.md#p7) · [回看原理](#06-k03) · [重答本题](#06-q03)
 
 </details>
 
 <a id="06-q04"></a>
 
-**4. Breakwater 根据最近一次收到的需求信息预发信用，但客户端的实际需求可能已经改变。此时适度超额发放信用主要想避免什么？**
+**4. 服务端按最近一次收到的需求预发信用，部分客户端随后可能用不完。Breakwater 适度超额发放信用，主要想避免哪种情况？**
 
-- A. 重传产生重复请求
-- B. 多个客户端的时钟偏差
-- C. 部分信用闲置，导致服务端的处理能力未被用足
-- D. 交换机按流分配带宽不均
+- A. 活跃客户端同时用完信用，引起瞬时排队
+- B. 客户端频繁上报需求，挤占请求带宽
+- C. 有请求的客户端缺少信用，服务器却空闲
+- D. 客户端长时间持有信用，服务端无法回收
 
 <details>
 <summary>查看答案与依据 · 06-q04</summary>
 
 ### 06-q04　**答案 C**
 
-需求信息可能过时，部分信用会发给暂时没有请求的客户端。若只按处理能力等额发放，其他客户端即使有请求也可能缺少信用，导致服务器空闲。适度多发能降低这种风险，代价是多方同时用完信用时可能短暂过载。
+需求可能过时。多发少量信用能让仍有请求的客户端继续发送，减少处理能力闲置。同时用完信用造成突发是这种做法的风险。捎带需求降低上报成本，撤回信用才负责回收。
 
-[原文第 7–8 页](../markdown/06-Breakwater.md#p7) · [回看原理](#06-k04) · [重答本题](#06-q04)
+[原文第 3、7 页](../markdown/06-Breakwater.md#p3) · [回看原理](#06-k04) · [重答本题](#06-q04)
 
 </details>
 
 <a id="06-q05"></a>
 
-**5. Breakwater 中，一批突发请求已经进入服务端队列，排队时延超过了保护阈值。哪项机制能直接处置这批积压请求？**
+**5. 一批突发请求已经进入 Breakwater 服务端队列，等待时间超过保护阈值。哪项措施能直接减少这批积压请求？**
 
-- A. 服务端延迟型 AQM
-- B. 客户端请求重试
-- C. 服务端只等下轮信用调整
-- D. 客户端增加在途请求上限
+- A. 触发基于排队时延的主动队列管理
+- B. 降低下一轮发给客户端的总信用额度
+- C. 收回空闲客户端尚未用完的信用
+- D. 减少按历史需求预发的额外信用
 
 <details>
 <summary>查看答案与依据 · 06-q05</summary>
 
 ### 06-q05　**答案 A**
 
-两种机制的区别在于能影响哪一批请求。
-- **调整信用**限制客户端后续能发出的请求，已经入队的请求仍在等待。
-- **延迟型 AQM** 能在排队时延超过保护阈值时，直接丢弃部分积压请求，防止队列继续拖慢后续请求。
+基于时延的主动队列管理（AQM）可以在服务端丢弃部分已排队请求。其余三种做法都改变客户端以后能发多少请求，无法移走已经进入队列的请求。
 
-[原文第 7–9 页](../markdown/06-Breakwater.md#p7) · [回看原理](#06-k05) · [重答本题](#06-q05)
+[原文第 3、8 页](../markdown/06-Breakwater.md#p3) · [回看原理](#06-k05) · [重答本题](#06-q05)
 
 </details>
 
@@ -281,19 +279,19 @@ Breakwater 把服务器发给客户端的发送许可叫作**请求信用**。�
 
 <a id="06-s077"></a>
 
-**补077 · 基础　Breakwater 测得排队延迟低于目标时，信用总量怎样调整？**
+**补077 · 基础　客户端数量不变，Breakwater 测得排队时延低于目标值。下一轮如何调整总信用？**
 
-- A. 保持不变
-- B. 乘性增加
-- C. 加性增加
-- D. 乘性减少
+- A. 维持当前额度
+- B. 按当前额度成比例增加
+- C. 在当前额度上加一个固定量
+- D. 按当前额度成比例减少
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 C**　控制器每轮增加固定量 A，逐步试探可用容量。出现过载时才按比例缩减。
+**答案 C**　时延低于目标时，控制器用加性增加逐步试探余量。固定增量与按比例放大不同。恰好达到目标时额度不变，高于目标时才按比例缩减。
 
-<p lang="en">If dm is less than dt, Breakwater <strong>increases Ctotal additively</strong>. Ctotal ←Ctotal +A (1) Otherwise, it decreases Ctotal multiplicatively, proportional to the level of overload.</p>
+<p lang="en">If dm is less than dt, Breakwater <strong>increases Ctotal additively</strong>.</p>
 
 [原文第 7 页](../markdown/06-Breakwater.md#p7) · [回看原理](#06-k03) · [返回本题](#06-s077)
 
@@ -301,19 +299,19 @@ Breakwater 把服务器发给客户端的发送许可叫作**请求信用**。�
 
 <a id="06-s078"></a>
 
-**补078 · 基础　Breakwater 客户端在正常发起 RPC 时，如何低成本地报告未满足的需求？**
+**补078 · 基础　Breakwater 客户端有更多请求等待发送。正常发起 RPC 时，它怎样把尚未满足的需求告诉服务端？**
 
-- A. 向所有客户端广播
-- B. 另建专用控制连接
-- C. 捎带在服务端响应中
-- D. 捎带在请求中
+- A. 单独发送一条信用申请消息
+- B. 定期发送汇总需求的心跳包
+- C. 把需求附在本次 RPC 的响应中
+- D. 把需求附在本次 RPC 的请求中
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 D**　请求从客户端发往服务端，正好携带需求。反方向的响应可顺带把新信用交给客户端。
+**答案 D**　请求从客户端发往服务端，可以直接捎带需求，不用另发申请或定期心跳。响应沿相反方向传送，适合带回新信用。
 
-<p lang="en">Moreover, it <strong>piggybacks</strong> client-side demand information in RPC requests and credits in RPC responses. To cope with the occasional bursts in load caused by demand speculation, Breakwater drops requests when overloaded using active queue management.</p>
+<p lang="en">Moreover, it <strong>piggybacks</strong> client-side demand information in RPC requests and credits in RPC responses.</p>
 
 [原文第 2 页](../markdown/06-Breakwater.md#p2) · [回看原理](#06-k03) · [返回本题](#06-s078)
 
@@ -321,7 +319,7 @@ Breakwater 把服务器发给客户端的发送许可叫作**请求信用**。�
 
 <a id="06-s373"></a>
 
-**补373 · 应用　Breakwater 的总信用为 100，排队反馈算出的保留比例为 0.2。按论文的单轮缩减下限，剩多少信用？**
+**补373 · 应用　Breakwater 当前有 100 份信用。根据排队时延算出的初步保留比例为 0.2。按每轮最低保留比例的规定，调整后还剩多少份信用？**
 
 - A. 50
 - B. 80
@@ -331,9 +329,9 @@ Breakwater 把服务器发给客户端的发送许可叫作**请求信用**。�
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 A**　公式规定保留比例至少为 0.5，因此剩下 100 × max(0.2, 0.5) = 50。20 忽略了单轮保护。
+**答案 A**　每轮最多减半，实际保留比例为 max(0.2, 0.5) = 0.5，剩下 100 × 0.5 = 50 份。80 把保留比例当成削减比例，0 假设过载就收回全部信用，20 漏掉了最低保留比例。
 
-<p lang="en">Ctotal ←Ctotal +A (1) Otherwise, it <strong>decreases Ctotal multiplicatively</strong>, proportional to the level of overload. Ctotal ←Ctotal ·max(1.0-β· dm -dt dt ,0.5) (2) Note that A controls the overcommitment and aggressiveness of the generation of credits.</p>
+<p lang="en">Otherwise, it decreases Ctotal multiplicatively, proportional to the level of overload. Ctotal ← Ctotal · <strong>max(1.0 − β · (dm − dt) / dt, 0.5)</strong> (2)</p>
 
 [原文第 7 页](../markdown/06-Breakwater.md#p7) · [回看原理](#06-k03) · [返回本题](#06-s373)
 
@@ -343,19 +341,19 @@ Breakwater 把服务器发给客户端的发送许可叫作**请求信用**。�
 
 <a id="06-s378"></a>
 
-**补378 · 应用　Breakwater 中某客户端需求骤降，积攒了过多未用信用。服务端如何释放这部分额度？**
+**补378 · 应用　某客户端的需求突然下降，持有的未用信用超过了最新需求与允许的额外额度之和。Breakwater 服务端怎样重新利用这部分已发出的额度？**
 
-- A. 冻结其他客户端的信用
-- B. 延长该客户端的信用持有时间
-- C. 撤回多余信用
-- D. 提高该客户端的预发额度
+- A. 暂停给活跃客户端分配新信用
+- B. 等该客户端发完原额度再调整
+- C. 从该客户端收回多余的信用
+- D. 按上一次的需求继续预发信用
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 C**　已发信用也能撤回。只停止继续发放，无法立即回收这个客户端已经持有的多余份额。
+**答案 C**　服务端根据新需求撤回多余信用，才能把这部分额度重新分配。等待用完会让信用长期闲置，按旧需求继续发放会加重闲置，暂停其他客户端也不能收回这笔额度。
 
-<p lang="en">Coc = max(Ctotal -Cissued nc ,1) (4) The server makes sure that each client does not have unused credits more than its (latest) demand plus Coc by <strong>revoking already issued</strong> credits if necessary.</p>
+<p lang="en">The server makes sure that each client does not have unused credits more than its (latest) demand plus Coc by <strong>revoking already issued credits</strong> if necessary.</p>
 
 [原文第 7 页](../markdown/06-Breakwater.md#p7) · [回看原理](#06-k04) · [返回本题](#06-s378)
 

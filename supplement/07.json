@@ -81,34 +81,34 @@
       "id": "07-s090",
       "topic": "07-k03",
       "page": 7,
-      "stem": "NEBULA 的网络缓冲区管理器用什么结构跟踪接收槽是否被占用？",
+      "stem": "NEBULA 的缓冲区管理器需要快速标记每个接收槽是否占用。它在网卡上维护哪种数据结构？",
       "options": [
-        "每连接一张页表",
-        "应用维护的键值索引",
-        "按核心排列的就绪队列",
-        "网卡内的位向量"
+        "每条连接的地址映射表",
+        "按到达时间排列的请求队列",
+        "每个核的负载计数器",
+        "每个槽对应一位的位向量"
       ],
       "answer": "D",
-      "why": "网卡内的位向量为每个缓存块大小的槽保留一位，分配与释放时更新相应位即可。",
+      "why": "位向量为每个槽保存一个占用位，分配与释放时修改对应位。连接映射、请求先后次序和每核负载都不直接记录每个槽的空闲状态。",
       "evidence": [
         "The buffer manager uses a ",
         "bitvector built into",
-        " the NIC, containing a bit for every cache-block-sized (64B) slot in the receive buffer. Bits corresponding to allocated slots are set to 1 (shaded in Fig."
+        " the NIC, containing a bit for every cache-block-sized (64B) slot in the receive buffer."
       ]
     },
     {
       "id": "07-s095",
       "topic": "07-k03",
       "page": 3,
-      "stem": "NEBULA 论文中，传统网络接收缓冲区按连接预分配，目的是同时实现什么？",
+      "stem": "在 NEBULA 讨论的传统方案中，系统事先为每条连接划定专用接收缓冲区。这样做主要想同时获得哪两项好处？",
       "options": [
-        "减少连接数和握手次数",
-        "拥塞控制和丢包重传",
-        "缩小数据包和合并请求",
-        "零拷贝和免同步接收"
+        "减少网络重传和链路排队",
+        "均衡核心负载和缩短执行时间",
+        "减少连接数量和握手次数",
+        "避免接收时复制数据和争用共享空间"
       ],
       "answer": "D",
-      "why": "每条连接事先有专属接收位置，消息可以直接写入，减少到达时的拷贝与同步。但空闲连接也可能占用空间。",
+      "why": "消息可直接写入预定位置，不用在到达时再复制，也省去了争抢空闲位置的同步。专用空间不会改变连接数、网络重传或请求在各核上的分配。",
       "evidence": [
         "To provide the latency benefits of zero-copy and ",
         "synchronization-free",
@@ -119,7 +119,7 @@
       "id": "07-s385",
       "topic": "07-k03",
       "page": 7,
-      "stem": "NEBULA 每个接收槽有 64 字节。一个总长 130 字节的 RPC 至少占几个槽？",
+      "stem": "NEBULA 的接收槽大小为 64 字节。假设一条 RPC 需要连续存放 130 字节的数据，且只能按整槽分配，至少需要几个槽？",
       "options": [
         "4",
         "1",
@@ -127,26 +127,26 @@
         "3"
       ],
       "answer": "D",
-      "why": "槽是分配单位。两个槽只容纳 128 字节，剩余 2 字节也要占用第三个槽。",
+      "why": "两个槽只有 128 字节，剩余 2 字节还要占用第三个槽。一个更不够，三个已能容纳 192 字节，无须第四个。",
       "evidence": [
         "The buffer manager uses a ",
         "bitvector built",
-        " into the NIC, containing a bit for every cache-block-sized (64B) slot in the receive buffer. Bits corresponding to allocated slots are set to 1 (shaded in Fig."
+        " into the NIC, containing a bit for every cache-block-sized (64B) slot in the receive buffer."
       ]
     },
     {
       "id": "07-s394",
       "topic": "07-k02",
       "page": 8,
-      "stem": "NEBULA 确定下一个 RPC 的目标核后，预取载荷主要依据什么信息？",
+      "stem": "NEBULA 的网卡要提前把 RPC 载荷送入即将处理它的核心的 L1 缓存。网卡根据什么确定预取目标？",
       "options": [
-        "上一条请求的访问步长",
-        "同一连接最近查询的键",
-        "本次请求的实际分配结果",
-        "整个应用的平均消息长度"
+        "同一连接上一次使用的核心",
+        "上一批请求的平均访问步长",
+        "这条 RPC 的实际分派结果",
+        "处理同类请求最频繁的核心"
       ],
       "answer": "C",
-      "why": "网卡已知请求的实际位置和目标核，可以给出准确提示。不同连接到达顺序不固定，历史地址步长难以预测。",
+      "why": "网卡参与本次分派，已经知道载荷位置和目标核。上一条请求、历史热点只能用来猜测，访问步长描述地址规律，不能确定这次由哪个核执行。",
       "evidence": [
         "The accuracy of such RPC payload prefetching is not probabilistic, as it is based on ",
         "prescience",

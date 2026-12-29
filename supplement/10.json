@@ -81,45 +81,45 @@
       "id": "10-s135",
       "topic": "10-k03",
       "page": 7,
-      "stem": "PagedAttention 用什么追踪一个物理 KV 块被几个逻辑块共享？",
+      "stem": "vLLM 需要判断一个物理 KV 块是否仍被其他序列使用。它为每个物理块维护什么信息？",
       "options": [
-        "序列长度",
-        "访问时间戳",
-        "哈希取模",
-        "引用计数"
+        "序列中的词元总数",
+        "该块最近的访问时刻",
+        "该块所对应的逻辑编号",
+        "指向该块的引用计数"
       ],
       "answer": "D",
-      "why": "引用计数反映仍有多少映射指向物理块。一个序列结束时只减少自己的引用，计数归零才可回收。",
+      "why": "同一物理块可由多个逻辑块引用。计数降为零才表示没有引用，可以回收。序列长度、访问时刻和某一个逻辑编号都无法给出剩余引用数。",
       "evidence": [
         "Since a single physical block can be mapped to multiple logical blocks, we introduce a ",
         "reference count for each",
-        " physical block. In this case, the reference counts for physical blocks 7 and 1 are both 2."
+        " physical block."
       ]
     },
     {
       "id": "10-s137",
       "topic": "10-k04",
       "page": 8,
-      "stem": "按原论文，vLLM 在请求之间采用什么优先策略？",
+      "stem": "在 PagedAttention 原论文描述的 vLLM 中，调度器按什么原则确定请求的先后顺序？",
       "options": [
-        "最近到达优先",
-        "最长作业优先",
-        "先来先服务",
-        "最短作业优先"
+        "最近到达的请求优先",
+        "预计生成最长的请求优先",
+        "先到达的请求优先",
+        "预计生成最短的请求优先"
       ],
       "answer": "C",
-      "why": "论文按到达次序安排请求，内存不足时可抢占后到的请求。请求更短不代表优先级更高。",
+      "why": "原系统采用先来先服务（FCFS）。因此依据是到达顺序，较早的请求优先。优先处理新请求会把次序倒过来，另外两种策略都需要用输出长度排序。",
       "evidence": [
         "In vLLM, we adopt the ",
         "first-come-first-serve",
-        " (FCFS) scheduling policy for all requests, ensuring fairness and preventing starvation. When vLLM needs to preempt requests, it ensures that the earliest arrived requests are served first and the latest requests are preempted first."
+        " (FCFS) scheduling policy for all requests, ensuring fairness and preventing starvation."
       ]
     },
     {
       "id": "10-s429",
       "topic": "10-k02",
       "page": 6,
-      "stem": "每个 KV 块有 4 个位置，块表为 [6,2,9]。从零开始编号，位置 5 的 KV 在哪个物理块？",
+      "stem": "每个 KV 块能存放 4 个词元，逻辑块 0、1、2 的块表为 [6, 2, 9]。词元位置从 0 开始编号，位置 5 的 KV 存在哪个物理块？",
       "options": [
         "5",
         "2",
@@ -127,26 +127,26 @@
         "6"
       ],
       "answer": "B",
-      "why": "5 除以 4 的商为 1，余数为 1。查块表下标 1 得物理块 2，余数决定块内偏移。",
+      "why": "5 除以 4 的商为 1，余数为 1。查块表下标 1 得物理块 2，余数是块内偏移。5 是词元位置，6 和 9 分别对应逻辑块 0 和 2。",
       "evidence": [
         "The KV block manager also maintains block tables—the ",
         "mapping between logical and physical KV",
-        " blocks of each request. Each block table entry records the corresponding physical blocks of a logical block and the number of filled positions."
+        " blocks of each request."
       ]
     },
     {
       "id": "10-s437",
       "topic": "10-k04",
       "page": 8,
-      "stem": "vLLM 抢占请求时释放其 KV 块，也不将缓存换出到主机。恢复该请求的代价是什么？",
+      "stem": "vLLM 抢占一个请求时释放了它独占的 KV 块，也没有把缓存换到主机内存。恢复时怎样重建这部分状态？",
       "options": [
-        "重新训练模型权重",
-        "从 CPU 换回原 KV 块",
-        "重新编译注意力内核",
-        "重新计算历史 KV"
+        "重新训练模型以恢复序列信息",
+        "从主机换回此前保存的物理块",
+        "重新编译注意力内核来恢复缓存",
+        "用输入和已生成的词元重算 KV"
       ],
       "answer": "D",
-      "why": "恢复时要重算历史词元的键和值。换出再换入则主要付出传输和存储成本。",
+      "why": "词元序列仍在，可以重新做前向计算得到历史键和值。主机没有副本可换回，模型权重也未改变，训练或重新编译内核都不能直接还原这次请求的缓存。",
       "evidence": [
         "In this case, ",
         "we simply recompute",

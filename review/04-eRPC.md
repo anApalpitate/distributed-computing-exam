@@ -181,59 +181,59 @@ eRPC 用**会话信用**限制已发出但尚未确认的包数。这里有 4 �
 
 <a id="04-q01"></a>
 
-**1. 什么条件最能体现 eRPC 的通用性？**
+**1. 哪种部署方式符合 eRPC 对通用数据中心网络的设计目标？**
 
-- A. 必须改写交换机程序
-- B. 只接受固定长度的读操作
-- C. 可在普通 CPU 和有损以太网上工作
-- D. 只允许无损网络
+- A. 为每次调用在可编程交换机上安装处理逻辑
+- B. 把请求限制为网卡可以直接执行的固定长度读取
+- C. 在普通 CPU 上运行协议，使用允许丢包的以太网
+- D. 把可靠传输交给要求无损网络的专用网卡
 
 <details>
 <summary>查看答案与依据 · 04-q01</summary>
 
 ### 04-q01　**答案 C**
 
-其主张是通用软件也可以很快，绑定特定网络条件会缩小适用范围。
+eRPC 在通用 CPU 上处理协议，也能在有损以太网上处理丢包。它支持由应用定义的处理函数和多包消息，无须固定为读取操作，也不要求改交换机或使用无损网络。
 
-[原文第 2–4 页](../markdown/04-eRPC.md#p2) · [回看原理](#04-k01) · [重答本题](#04-q01)
+[原文第 2–3 页](../markdown/04-eRPC.md#p2) · [回看原理](#04-k01) · [重答本题](#04-q01)
 
 </details>
 
 <a id="04-q02"></a>
 
-**2. eRPC 的收发线程正在执行耗时很长的请求处理函数，其他会话的短请求也开始排队。怎样让事件循环及时处理这些短请求？**
+**2. eRPC 的收发线程正在执行耗时很长的处理函数，其他会话的短请求开始排队。怎样让收发线程及时回到事件循环？**
 
-- A. 让长计算阻塞到下一次轮询
-- B. 把长处理程序交给后台线程
-- C. 把所有处理函数改成同步执行
-- D. 只增加单个会话的发送信用
+- A. 增加长请求所在会话的发送额度
+- B. 把长请求交给后台工作线程处理
+- C. 延长收发线程单次轮询的间隔
+- D. 先在收发线程上批量执行长请求
 
 <details>
 <summary>查看答案与依据 · 04-q02</summary>
 
 ### 04-q02　**答案 B**
 
-收发线程执行长回调时无法继续轮询网卡。把长处理函数交给后台线程后，收发线程就能继续处理其他会话。增加发送信用只会允许更多包在途，无法腾出这个线程。
+把长回调交给工作线程，收发线程就能继续轮询网卡。增加额度不释放线程，拉长轮询间隔和批量执行长回调都可能让短请求等得更久。
 
-[原文第 4–5 页](../markdown/04-eRPC.md#p4) · [回看原理](#04-k02) · [重答本题](#04-q02)
+[原文第 5 页](../markdown/04-eRPC.md#p5) · [回看原理](#04-k02) · [重答本题](#04-q02)
 
 </details>
 
 <a id="04-q03"></a>
 
-**3. eRPC 客户端以零拷贝方式异步提交请求。提交函数刚返回，应用还没收回请求缓冲区的使用权。此时覆写缓冲区有什么风险？**
+**3. eRPC 客户端以零拷贝方式提交异步请求，函数已经返回，但应用还没收回请求缓冲区。此时覆写这块内存有什么风险？**
 
-- A. 已排队的消息会自动获得独立副本
-- B. 尚未完成的发送或重传可能读取新内容
-- C. 仅会改变接收端的超时阈值
-- D. 发送函数一返回，网卡就必定已读完
+- A. 首次发送会改用另一个会话的队列
+- B. 尚未完成的发送或重传会读到改写后的数据
+- C. 服务端已收到的旧副本会被同步覆盖
+- D. 发送端会把这次写入识别成新的 RPC
 
 <details>
 <summary>查看答案与依据 · 04-q03</summary>
 
 ### 04-q03　**答案 B**
 
-提交函数返回只表示请求已交给 eRPC。网卡可能尚未读完原缓冲区，发生丢包时 eRPC 还可能再次从中取数。提前覆写会让本次发送或重传带上新内容，因此应用要等 eRPC 交还缓冲区后再复用。
+提交返回只说明 eRPC 接受了请求。网卡可能尚未读完，丢包时也可能再读同一缓冲区。改写字节不会改变会话、发起新调用或远程修改对方已经收到的副本。
 
 [原文第 6–7 页](../markdown/04-eRPC.md#p6) · [回看原理](#04-k03) · [重答本题](#04-q03)
 
@@ -241,43 +241,41 @@ eRPC 用**会话信用**限制已发出但尚未确认的包数。这里有 4 �
 
 <a id="04-q04"></a>
 
-**4. 在 eRPC 的单个会话中，客户端发送一个请求包会消耗一份信用。信用尚未返还时，这个机制直接限制什么？**
+**4. eRPC 的一个会话每发出一个请求包就占用一份信用，收到相应反馈后归还。信用总数直接限制哪个量？**
 
-- A. 应用可注册的函数数
-- B. 整个数据中心的节点数
-- C. 尚未确认的在途包数
-- D. 服务器总线程数
+- A. 该会话每秒传输的字节数
+- B. 该会话一次 RPC 可以包含的总包数
+- C. 该会话中尚未确认的在途包数
+- D. 该客户端所有会话的在途包总数
 
 <details>
 <summary>查看答案与依据 · 04-q04</summary>
 
 ### 04-q04　**答案 C**
 
-每发一个包就占用一份信用，收到相应的返回包才能补回。信用耗尽时，即使应用还有请求，客户端也得暂停发包。因此受限的是该会话尚未确认的包数，一条多包请求可能占用多份信用。
+每个未确认包占一份信用，额度用完就要等反馈。信用可以循环利用，所以长消息能分轮发送。额度按会话计算，也没有时间单位，不能直接给出每秒速率。
 
-[原文第 7–8 页](../markdown/04-eRPC.md#p7) · [回看原理](#04-k04) · [重答本题](#04-q04)
+[原文第 8 页](../markdown/04-eRPC.md#p8) · [回看原理](#04-k04) · [重答本题](#04-q04)
 
 </details>
 
 <a id="04-q05"></a>
 
-**5. 多个 eRPC 会话各自遵守信用上限。为什么仍可能需要根据网络拥塞情况限制发送速率？**
+**5. 各个 eRPC 会话都遵守自己的信用上限，为什么还要根据网络拥塞情况调整发送速率？**
 
-- A. 一个会话就能获知整条路径的实时负载
-- B. 多个会话可能争用同一条链路
-- C. 窗口保证所有包按序到达
-- D. 信用只对小消息生效
+- A. 信用只在第一个请求包上生效
+- B. 多个会话的流量可能汇聚到同一条链路
+- C. 同一会话的信用会随路径跳数逐跳增加
+- D. 每收到一份信用都要重发上一个请求包
 
 <details>
 <summary>查看答案与依据 · 04-q05</summary>
 
 ### 04-q05　**答案 B**
 
-多条会话可能共用同一条链路。即使每条会话都遵守信用上限，合计到达速率仍可能超过链路的转发能力。
-- **会话信用**限制单条会话的在途包数，保护接收缓冲区。
-- **发送限速**控制单位时间内发出的流量，减轻共享链路上的排队和丢包。
+会话信用保护接收缓冲区，却没有限制不同会话合计到达瓶颈链路的速率。后续请求包也消耗信用，额度不按路由跳数累加，归还信用只表示可以继续发送。
 
-[原文第 8–11 页](../markdown/04-eRPC.md#p8) · [回看原理](#04-k05) · [重答本题](#04-q05)
+[原文第 8–10 页](../markdown/04-eRPC.md#p8) · [回看原理](#04-k05) · [重答本题](#04-q05)
 
 </details>
 
@@ -291,17 +289,17 @@ eRPC 用**会话信用**限制已发出但尚未确认的包数。这里有 4 �
 
 <a id="04-s052"></a>
 
-**补052 · 基础　eRPC 把耗时较长的处理函数放在调度线程上执行，直接风险是什么？**
+**补052 · 基础　eRPC 的多个会话共用一个调度线程。若该线程直接执行一段很长的用户代码，最先受到什么影响？**
 
-- A. 额外产生一次后台线程切换
-- B. 阻塞其他调度工作
-- C. 改变会话的端点数量
-- D. 使网卡降低每包的最大载荷
+- A. 当前请求多了一次后台线程切换
+- B. 其他会话的收发事件得不到及时处理
+- C. 其他会话的接收缓冲区会被重新划分
+- D. 本次响应需要拆成更多数据包
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 B**　调度线程忙于用户代码时，其他请求的收发、回调与拥塞反馈都要等。耗时任务可交给后台线程。
+**答案 B**　调度线程执行用户代码时不能同时推进事件循环，其他会话的收发和拥塞反馈都得等。直接执行没有切换到后台，也不会重新分配缓冲区或改变响应大小。
 
 <p lang="en">This latter approach suffers from two drawbacks when executing <strong>long request handlers</strong>: First, such handlers block other dispatch processing, increasing tail latency.</p>
 
@@ -313,7 +311,7 @@ eRPC 用**会话信用**限制已发出但尚未确认的包数。这里有 4 �
 
 <a id="04-s348"></a>
 
-**补348 · 应用　eRPC 会话有 8 份包信用，仍有 6 包未确认。仅考虑该窗口，还能再发几包？**
+**补348 · 应用　一个 eRPC 会话有 8 份信用，目前有 6 个请求包尚未确认。在收到下一份反馈之前，仅考虑会话信用，最多还能发几个请求包？**
 
 - A. 2
 - B. 6
@@ -323,9 +321,9 @@ eRPC 用**会话信用**限制已发出但尚未确认的包数。这里有 4 �
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 A**　每个未确认包占一份信用。剩余 8 − 6 = 2 份，计数单位是包，一条消息可能占多份。
+**答案 A**　每个在途请求包占一份信用，剩余 8 − 6 = 2 份。6 是已用量，8 是上限，14 误把已用量加回了总额。
 
-<p lang="en">4.3.1 Session credits eRPC limits the number of <strong>unacknowledged packets</strong> on a session for two reasons. First, to avoid dropping packets due to an empty RQ with no descriptors, the number of packets that may be sent to an Rpc must not exceed the size of its RQ (|RQ|).</p>
+<p lang="en">4.3.1 Session credits eRPC limits the number of <strong>unacknowledged packets</strong> on a session for two reasons.</p>
 
 [原文第 8 页](../markdown/04-eRPC.md#p8) · [回看原理](#04-k04) · [返回本题](#04-s348)
 
@@ -335,19 +333,19 @@ eRPC 用**会话信用**限制已发出但尚未确认的包数。这里有 4 �
 
 <a id="04-s046"></a>
 
-**补046 · 基础　eRPC 的客户端驱动协议主要把限速开销放在哪一端？**
+**补046 · 基础　在 eRPC 的客户端驱动协议中，哪一方负责控制发包节奏，从而承担主要的限速开销？**
 
-- A. 服务端
-- B. 交换机
-- C. 客户端
-- D. 两端均分
+- A. 服务端应用线程
+- B. 路径上的交换机
+- C. 发起 RPC 的客户端
+- D. 客户端和服务端各承担一半
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 C**　服务端按客户端发来的包作出响应，客户端控制发包节奏，减轻了服务端为大量连接限速的负担。
+**答案 C**　客户端安排请求发包和后续响应的拉取，服务端按收到的包作出响应。限速工作因此集中在客户端，无须由交换机代管或由双方平均分担。
 
-<p lang="en">A client-driven protocol also <strong>shifts the overhead of rate limiting</strong> entirely to clients, freeing server CPU that is often more valuable. 5.1 Protocol messages Figure 3 shows the packets sent with C = 2 for a small single-packet RPC, and for an RPC whose request and response require three packets each.</p>
+<p lang="en">A client-driven protocol also <strong>shifts the overhead of rate limiting</strong> entirely to clients, freeing server CPU that is often more valuable.</p>
 
 [原文第 8 页](../markdown/04-eRPC.md#p8) · [回看原理](#04-k05) · [返回本题](#04-s046)
 
@@ -355,19 +353,19 @@ eRPC 用**会话信用**限制已发出但尚未确认的包数。这里有 4 �
 
 <a id="04-s343"></a>
 
-**补343 · 应用　eRPC 客户端收到多包响应的第一包后，靠什么请求后续响应包？**
+**补343 · 应用　eRPC 客户端已收到多包响应的第一包。它要通知服务端继续发送余下的数据，应发送什么包？**
 
-- A. 信用归还包 CR
-- B. 后续响应请求包 RFR
-- C. 连接建立消息
-- D. 重新发送首个请求包
+- A. 信用归还包（CR）
+- B. 响应请求包（RFR）
+- C. 会话建立请求包
+- D. 原 RPC 的首个请求包
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 B**　RFR 表示 Request-for-Response。它由客户端请求服务端继续发送，区别于服务端归还请求包信用的 CR。
+**答案 B**　客户端用 RFR 拉取后续响应。CR 由服务端发出，归还请求包信用。建立会话发生在通信之前，重发原请求针对丢包恢复。
 
-<p lang="en">Only the client maintains Client Server Client Server Single-packet RPC Three-packet RPC Credit return Request data Response data <strong>Request-for-response</strong> Figure 3: Examples of eRPC’s wire protocol, with 2 credits/session.</p>
+<p lang="en">Subsequent response packets are triggered by <strong>request-for-response (RFR)</strong> packets that the client sends after receiving the first response packet.</p>
 
 [原文第 8 页](../markdown/04-eRPC.md#p8) · [回看原理](#04-k05) · [返回本题](#04-s343)
 

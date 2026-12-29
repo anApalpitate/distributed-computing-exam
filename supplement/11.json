@@ -81,15 +81,15 @@
       "id": "11-s145",
       "topic": "11-k03",
       "page": 2,
-      "stem": "AlpaServe 把可装入单卡的模型拆到多张卡上，关键权衡是什么？",
+      "stem": "一个模型能在单张 GPU 上运行。AlpaServe 判断是否值得把它切分到多张 GPU 上与其他模型共享设备时，主要比较哪两项时间？",
       "options": [
-        "模型精度与词表大小",
-        "并行开销与复用带来的排队收益",
-        "副本版本数与日志容量",
-        "输入长度与输出质量"
+        "加载权重所需时间与模型训练时间",
+        "并行开销与共享设备节省的排队时间",
+        "请求分词时间与结果序列化时间",
+        "启动设备所需时间与编译模型所需时间"
       ],
       "answer": "B",
-      "why": "模型并行可能增加通信与执行时间，共享设备则可能缩短排队。只有排队收益盖过额外代价，端到端延迟才会降低。",
+      "why": "并行执行可能增加通信和协调时间，共享设备则可能缩短排队。只有后者节省的时间更多，端到端延迟才会下降。训练、预处理和启动编译都没有衡量这一权衡。",
       "evidence": [
         "Our work reveals a ",
         "fundamental trade-off",
@@ -100,15 +100,15 @@
       "id": "11-s149",
       "topic": "11-k02",
       "page": 4,
-      "stem": "按 AlpaServe 的分类，模型并行分成哪两类？",
+      "stem": "AlpaServe 按计算图的切分粒度，把模型并行分为哪两类？",
       "options": [
-        "同步训练与异步训练",
-        "算子内和算子间",
-        "静态批处理与动态批处理",
-        "单模型部署与多模型部署"
+        "同步并行与异步并行",
+        "算子内并行与算子间并行",
+        "数据并行与副本并行",
+        "静态合批与动态合批"
       ],
       "answer": "B",
-      "why": "算子内并行拆分单个运算，算子间并行把计算图划分为不同阶段。分界在于拆分发生在算子内部还是算子之间。",
+      "why": "把一个矩阵乘法拆开属于算子内并行，把网络层分到不同阶段属于算子间并行。同步方式、模型复制和请求合批分别描述其他组织方式。",
       "evidence": [
         "At a high level, distributed execution of deep learning models can be classified into ",
         "two categories: intra",
@@ -119,15 +119,15 @@
       "id": "11-s443",
       "topic": "11-k03",
       "page": 2,
-      "stem": "采用模型并行后，单次执行增加 4 毫秒，排队减少 12 毫秒。其余条件相同，端到端时间怎样变化？",
+      "stem": "引入模型并行后，一个请求的执行时间增加 4 毫秒，排队时间减少 12 毫秒。其余耗时不变，端到端延迟怎样变化？",
       "options": [
         "减少 8 毫秒",
         "减少 16 毫秒",
-        "不变",
-        "增加 8 毫秒"
+        "增加 8 毫秒",
+        "减少 12 毫秒"
       ],
       "answer": "A",
-      "why": "两项变化相加为 4 − 12 = −8 毫秒。执行变慢仍可能让用户更早收到结果。",
+      "why": "执行和排队是两段时间，变化量为 4 − 12 = −8 毫秒。16 把两个变化当成同向，增加 8 颠倒了符号，减少 12 漏掉执行开销。",
       "evidence": [
         "Our work reveals a ",
         "fundamental trade-off",
@@ -138,19 +138,19 @@
       "id": "11-s450",
       "topic": "11-k04",
       "page": 9,
-      "stem": "在 AlpaServe 算法 1 中，某放置方案预测延迟很低，但显存需求超过设备容量。如何处理？",
+      "stem": "AlpaServe 的算法 1 尝试把一个模型加入设备组。新方案需要的显存超过该组容量，即使它有望减少排队，算法接下来怎样处理？",
       "options": [
-        "按预计时延直接排到首位",
-        "保留候选并扣除部分达标率",
-        "只按副本数量决定是否保留",
-        "不纳入可行候选"
+        "先按预测的延迟对方案排序",
+        "给该方案的达标率扣分后参与比较",
+        "将超出容量的部分计入排队时间",
+        "跳过该方案，继续检查其他候选"
       ],
       "answer": "D",
-      "why": "算法先检查显存约束，再模拟可行候选的达标率。更好的延迟预测无法弥补资源不足。",
+      "why": "算法先检查显存约束，只有满足条件才模拟达标率。超容量的方案无法按当前配置部署，因此不能靠延迟排序、扣分或折算等待时间继续参选。",
       "evidence": [
-        "mparallelized ←parallelize(m,g, p) sel′ ←sel.add_model_to_group(mparallelized,g) if sel′ ",
+        "if sel′ ",
         "is in memory constraint",
-        " then sel′.slo_attainment ←simulate(sel′,W) new_sels.append(sel′) if new_sels = /0 then break beam_sels ←top-k_SLO_attainment(new_sels) sel∗←pick_highest_SLO_attainment(beam_sels) if sel∗.slo_att > best_sel.slo_att then best_sel ←sel∗ return best_sel an arbitrary arrival distribution."
+        " then sel′.slo_attainment ← simulate(sel′,W)"
       ]
     }
   ]

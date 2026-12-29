@@ -81,45 +81,45 @@
       "id": "06-s077",
       "topic": "06-k03",
       "page": 7,
-      "stem": "Breakwater 测得排队延迟低于目标时，信用总量怎样调整？",
+      "stem": "客户端数量不变，Breakwater 测得排队时延低于目标值。下一轮如何调整总信用？",
       "options": [
-        "保持不变",
-        "乘性增加",
-        "加性增加",
-        "乘性减少"
+        "维持当前额度",
+        "按当前额度成比例增加",
+        "在当前额度上加一个固定量",
+        "按当前额度成比例减少"
       ],
       "answer": "C",
-      "why": "控制器每轮增加固定量 A，逐步试探可用容量。出现过载时才按比例缩减。",
+      "why": "时延低于目标时，控制器用加性增加逐步试探余量。固定增量与按比例放大不同。恰好达到目标时额度不变，高于目标时才按比例缩减。",
       "evidence": [
         "If dm is less than dt, Breakwater ",
         "increases Ctotal additively",
-        ". Ctotal ←Ctotal +A (1) Otherwise, it decreases Ctotal multiplicatively, proportional to the level of overload."
+        "."
       ]
     },
     {
       "id": "06-s078",
       "topic": "06-k03",
       "page": 2,
-      "stem": "Breakwater 客户端在正常发起 RPC 时，如何低成本地报告未满足的需求？",
+      "stem": "Breakwater 客户端有更多请求等待发送。正常发起 RPC 时，它怎样把尚未满足的需求告诉服务端？",
       "options": [
-        "向所有客户端广播",
-        "另建专用控制连接",
-        "捎带在服务端响应中",
-        "捎带在请求中"
+        "单独发送一条信用申请消息",
+        "定期发送汇总需求的心跳包",
+        "把需求附在本次 RPC 的响应中",
+        "把需求附在本次 RPC 的请求中"
       ],
       "answer": "D",
-      "why": "请求从客户端发往服务端，正好携带需求。反方向的响应可顺带把新信用交给客户端。",
+      "why": "请求从客户端发往服务端，可以直接捎带需求，不用另发申请或定期心跳。响应沿相反方向传送，适合带回新信用。",
       "evidence": [
         "Moreover, it ",
         "piggybacks",
-        " client-side demand information in RPC requests and credits in RPC responses. To cope with the occasional bursts in load caused by demand speculation, Breakwater drops requests when overloaded using active queue management."
+        " client-side demand information in RPC requests and credits in RPC responses."
       ]
     },
     {
       "id": "06-s373",
       "topic": "06-k03",
       "page": 7,
-      "stem": "Breakwater 的总信用为 100，排队反馈算出的保留比例为 0.2。按论文的单轮缩减下限，剩多少信用？",
+      "stem": "Breakwater 当前有 100 份信用。根据排队时延算出的初步保留比例为 0.2。按每轮最低保留比例的规定，调整后还剩多少份信用？",
       "options": [
         "50",
         "80",
@@ -127,30 +127,30 @@
         "20"
       ],
       "answer": "A",
-      "why": "公式规定保留比例至少为 0.5，因此剩下 100 × max(0.2, 0.5) = 50。20 忽略了单轮保护。",
+      "why": "每轮最多减半，实际保留比例为 max(0.2, 0.5) = 0.5，剩下 100 × 0.5 = 50 份。80 把保留比例当成削减比例，0 假设过载就收回全部信用，20 漏掉了最低保留比例。",
       "evidence": [
-        "Ctotal ←Ctotal +A (1) Otherwise, it ",
-        "decreases Ctotal multiplicatively",
-        ", proportional to the level of overload. Ctotal ←Ctotal ·max(1.0-β· dm -dt dt ,0.5) (2) Note that A controls the overcommitment and aggressiveness of the generation of credits."
+        "Otherwise, it decreases Ctotal multiplicatively, proportional to the level of overload. Ctotal ← Ctotal · ",
+        "max(1.0 − β · (dm − dt) / dt, 0.5)",
+        " (2)"
       ]
     },
     {
       "id": "06-s378",
       "topic": "06-k04",
       "page": 7,
-      "stem": "Breakwater 中某客户端需求骤降，积攒了过多未用信用。服务端如何释放这部分额度？",
+      "stem": "某客户端的需求突然下降，持有的未用信用超过了最新需求与允许的额外额度之和。Breakwater 服务端怎样重新利用这部分已发出的额度？",
       "options": [
-        "冻结其他客户端的信用",
-        "延长该客户端的信用持有时间",
-        "撤回多余信用",
-        "提高该客户端的预发额度"
+        "暂停给活跃客户端分配新信用",
+        "等该客户端发完原额度再调整",
+        "从该客户端收回多余的信用",
+        "按上一次的需求继续预发信用"
       ],
       "answer": "C",
-      "why": "已发信用也能撤回。只停止继续发放，无法立即回收这个客户端已经持有的多余份额。",
+      "why": "服务端根据新需求撤回多余信用，才能把这部分额度重新分配。等待用完会让信用长期闲置，按旧需求继续发放会加重闲置，暂停其他客户端也不能收回这笔额度。",
       "evidence": [
-        "Coc = max(Ctotal -Cissued nc ,1) (4) The server makes sure that each client does not have unused credits more than its (latest) demand plus Coc by ",
-        "revoking already issued",
-        " credits if necessary."
+        "The server makes sure that each client does not have unused credits more than its (latest) demand plus Coc by ",
+        "revoking already issued credits",
+        " if necessary."
       ]
     }
   ]

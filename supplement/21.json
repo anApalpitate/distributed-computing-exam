@@ -81,15 +81,15 @@
       "id": "21-s276",
       "topic": "21-k01",
       "page": 1,
-      "stem": "CDNA3 论文如何判断某项底层优化能否转化为真实应用收益？",
+      "stem": "研究者想了解 CDNA3 的底层性能差异能否在实际任务中体现。他们怎样安排测试？",
       "options": [
-        "微基准与真实应用结合",
-        "只比较单个 CU 的运算峰值",
-        "仅比较产品规格表",
-        "只测整卡的空载功率"
+        "先用微基准测单项能力，再用实际应用验证",
+        "先按峰值规格排序，再按芯片数量外推性能",
+        "先测单个计算单元，再线性推算应用吞吐量",
+        "先测空载功率，再按功率上限估计任务耗时"
       ],
       "answer": "A",
-      "why": "微基准有助于隔离计算或带宽瓶颈，真实应用还会受到访存、调度和功耗等共同影响。",
+      "why": "微基准可以隔离计算、缓存和带宽等因素，真实应用能反映这些因素和功耗共同作用的结果。规格、单元外推和空载测量都缺少应用运行数据。",
       "evidence": [
         "This paper serves as a comprehensive third-party evaluation of the AMD CDNA3 GPU, specifically the MI300X and MI325X, by characterizing their performance, power, and energy efficiency using ",
         "microbenchmark and real-world",
@@ -100,15 +100,15 @@
       "id": "21-s286",
       "topic": "21-k04",
       "page": 1,
-      "stem": "CDNA3 论文中，MI325X 的哪种功率配置经常取得较好的能效？",
+      "stem": "论文比较了 MI325X 的不同功率设置。哪种设置在多项测试中取得了更高的单位能耗性能？",
       "options": [
-        "按显存容量同比提高功率上限",
-        "按峰值时钟同比提高功率上限",
-        "将功率限制在 MI300X 水平",
-        "始终使用最高功率上限"
+        "按显存容量增幅上调功率上限",
+        "按显存带宽增幅上调功率上限",
+        "把功率上限降到 MI300X 的水平",
+        "保留 MI325X 默认的最高功率上限"
       ],
       "answer": "C",
-      "why": "把上限压到 MI300X 的水平后，MI325X 仍可能受益于 HBM3E 带宽。最高吞吐配置未必有最佳单位能耗表现。",
+      "why": "把 MI325X 限制到与 MI300X 相同的 750 W 时，它仍可利用较高的显存带宽。默认满功率可能提高吞吐量，但额外功耗可能抵消收益。按容量或带宽比例提高上限也没有这组实测支持。",
       "evidence": [
         "Although MI325X gives the highest performance, the ",
         "best energy efficiency",
@@ -119,38 +119,38 @@
       "id": "21-s581",
       "topic": "21-k03",
       "page": 3,
-      "stem": "MI300X 与 MI325X 的标称显存带宽分别为 4.84 和 5.58 TB/s。仅比较峰值，两者相差多少？",
+      "stem": "MI300X 与 MI325X 的标称显存带宽分别为 4.84 TB/s 和 5.58 TB/s。后者的峰值带宽比前者高多少？",
       "options": [
         "4.84 TB/s",
-        "1.50 TB/s",
+        "0.15 TB/s",
         "10.42 TB/s",
         "0.74 TB/s"
       ],
       "answer": "D",
-      "why": "5.58 − 4.84 = 0.74 TB/s。这是标称带宽差值，不能据此直接推断某个应用的运行时间。",
+      "why": "求绝对增量，用 5.58 − 4.84 = 0.74 TB/s。4.84 是原有带宽，10.42 是两项之和，0.15 近似于相对增幅，不能把这个比例当作带宽差。峰值差不能直接换算成应用加速比。",
       "evidence": [
-        ", LL Caches 304×32 KB L1, 8×4 MB L2, 256 MB LL Caches Memory Size & Type 192 GB HBM3 (8H) 256 GB HBM3E (12H) Memory Chip & Bus Eight HBM chips, 8192-bit bus width (1024-bit×8) Memory BW1 & Clock ",
-        "4.84 TBps",
-        " @ 1300 MHz 5.58 TBps @ 1500 MHz CPU (2 CPUs in FCLGA4677 Sockets) Model (# Cores) Intel Xeon Platinum 8460Y+ (40 cores per socket) Base / Turbo Clock 2.00 GHz / 3.70 GHz, 300 W TDP per socket Memory Size & BW2 1024 GB ("
+        "Memory BW1 & Clock ",
+        "4.84 TBps @ 1300 MHz 5.58 TBps @ 1500 MHz",
+        ""
       ]
     },
     {
       "id": "21-s587",
       "topic": "21-k04",
-      "page": 1,
-      "stem": "同一任务中，甲平均 900 W 跑 10 秒，乙平均 700 W 跑 11 秒。哪个设置更省能量？",
+      "page": 4,
+      "stem": "两种 GPU 配置完成同一任务。甲平均功率为 900 W，用时 10 秒。乙平均功率为 700 W，用时 11 秒。哪种配置更省能量，它完成任务共消耗多少焦耳？",
       "options": [
         "甲，900 J",
-        "乙，7700 J",
+        "乙，7 700 J",
         "乙，700 J",
-        "两者能量相同"
+        "甲，9 000 J"
       ],
       "answer": "B",
-      "why": "能量约等于平均功率乘时间。甲耗能 9000 J，乙耗能 7700 J，乙虽然慢一秒却少用 1300 J。",
+      "why": "这组算例中，甲耗能 900 × 10 = 9 000 J，乙耗能 700 × 11 = 7 700 J。乙多运行一秒，却少耗能 1 300 J。900 和 700 是功率数值，9 000 J 是耗能更多的甲的结果。",
       "evidence": [
-        "Although MI325X gives the highest performance, the ",
-        "best energy efficiency",
-        " is often obtained by capping the MI325X at the same power level as MI300X, with the higher HBM3E bandwidth solely contributing to performance improvements."
+        "We use wall clock (i.e., hipEventElapsedTime) and clock64 to measure time in seconds and clock cycles, respectively. ",
+        "To measure power",
+        ", clock frequencies, and xGMI Infinity Fabric utilization, we use amd-smi."
       ]
     }
   ]

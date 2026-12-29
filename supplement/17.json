@@ -81,34 +81,34 @@
       "id": "17-s228",
       "topic": "17-k02",
       "page": 5,
-      "stem": "Tesla 架构的 SM 使用 SIMT 执行模型。SIMT 的含义是什么？",
+      "stem": "Tesla 的流多处理器以 SIMT 方式执行线程。SIMT 的全称是什么？",
       "options": [
         "单指令多数据",
         "单指令多线程",
         "多指令单数据",
-        "多指令多数据"
+        "多指令多线程"
       ],
       "answer": "B",
-      "why": "同一条指令作用于一组线程，每个线程保留自己的状态。SIMD 的名称强调数据通道，SIMT 强调线程。",
+      "why": "SIMT 中 T 代表线程。一个 warp 共同执行一条指令，各线程有独立状态。单指令多数据是 SIMD，另外两项都把单指令误作多指令。",
       "evidence": [
         "",
         "Single-instruction, multiple-thread",
-        ". To manage and execute hundreds of threads running Figure 3."
+        "."
       ]
     },
     {
       "id": "17-s231",
       "topic": "17-k03",
       "page": 6,
-      "stem": "按 Tesla 论文，同一 warp 中的线程选择不同分支，硬件如何执行？",
+      "stem": "在 Tesla 架构上，同一个 warp 的活跃线程分别进入 if 和 else。硬件如何处理这两条路径？",
       "options": [
-        "为每条路径分配一个新 SM",
-        "只运行线程较多的分支",
-        "让每个线程独立发射不同指令",
-        "串行执行不同路径"
+        "将两个分支分别分配到不同的 SM",
+        "先执行线程较多的路径并丢弃另一条",
+        "让两个分支在同一 warp 中同时发射指令",
+        "依次执行两条路径，暂时屏蔽未走当前路径的线程"
       ],
       "answer": "D",
-      "why": "执行某条路径时，走其他路径的线程被暂时屏蔽。依次完成各条路径后再汇合。",
+      "why": "Tesla 对同一 warp 实际走到的路径串行执行，再让线程汇合。它不会因分歧迁移到别的 SM、舍弃少数线程或在同一 warp 中并行发射两个分支。",
       "evidence": [
         "If threads of a warp diverge via a datadependent conditional branch, the warp ",
         "serially executes",
@@ -119,34 +119,34 @@
       "id": "17-s525",
       "topic": "17-k02",
       "page": 6,
-      "stem": "在 Tesla 上，同一个线程块有 65 个线程，至少需要多少个 warp？",
+      "stem": "Tesla 上一个线程块共有 65 个线程。硬件需要为它组织多少个 warp？",
       "options": [
-        "1",
+        "2",
         "3",
         "4",
-        "2"
+        "5"
       ],
       "answer": "B",
-      "why": "每个 warp 有 32 个线程位置。两个 warp 只能容纳 64 个线程，剩下的一个线程也需要第三个 warp。",
+      "why": "一个 warp 最多容纳 32 个线程。两个只能覆盖 64 个，第 65 个还需第三个 warp，末组其余位置闲置，不用再补成四组或五组。",
       "evidence": [
         "The SM’s SIMT multithreaded instruction unit creates, manages, schedules, and executes threads in groups of ",
         "32 parallel threads",
-        " called warps. The term warp originates from weaving, the first parallelthread technology."
+        " called warps."
       ]
     },
     {
       "id": "17-s529",
       "topic": "17-k02",
       "page": 6,
-      "stem": "Tesla 的一个 warp 正等待内存数据，SM 怎样利用这段空闲时间？",
+      "stem": "一个 warp 正等待访存结果，已经没有可执行的独立指令。若同一 SM 还有其他就绪的 warp，它如何利用这段时间？",
       "options": [
-        "等这个 warp 的全部访存结束",
-        "调度其他就绪 warp",
-        "把未完成的指令迁往另一个 GPU",
-        "跳过依赖该数据的指令并丢弃结果"
+        "等当前 warp 的数据返回后再发射指令",
+        "选择另一个就绪的 warp 发射指令",
+        "把等待中的 warp 迁移到其他 SM",
+        "先执行依赖未返回数据的下一条指令"
       ],
       "answer": "B",
-      "why": "调度器选择就绪的 warp 发射指令，用其他线程的工作覆盖等待。原访存操作本身仍然需要时间。",
+      "why": "调度器可在就绪的 warp 之间切换，用别的工作覆盖等待时间。它不需要迁移线程，也不能忽略数据依赖。只有没有可发射的工作时才会出现空闲周期。",
       "evidence": [
         "At each instruction issue time, the SIMT multithreaded instruction unit selects a warp that is ",
         "ready to execute",

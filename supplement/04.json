@@ -81,34 +81,34 @@
       "id": "04-s046",
       "topic": "04-k05",
       "page": 8,
-      "stem": "eRPC 的客户端驱动协议主要把限速开销放在哪一端？",
+      "stem": "在 eRPC 的客户端驱动协议中，哪一方负责控制发包节奏，从而承担主要的限速开销？",
       "options": [
-        "服务端",
-        "交换机",
-        "客户端",
-        "两端均分"
+        "服务端应用线程",
+        "路径上的交换机",
+        "发起 RPC 的客户端",
+        "客户端和服务端各承担一半"
       ],
       "answer": "C",
-      "why": "服务端按客户端发来的包作出响应，客户端控制发包节奏，减轻了服务端为大量连接限速的负担。",
+      "why": "客户端安排请求发包和后续响应的拉取，服务端按收到的包作出响应。限速工作因此集中在客户端，无须由交换机代管或由双方平均分担。",
       "evidence": [
         "A client-driven protocol also ",
         "shifts the overhead of rate limiting",
-        " entirely to clients, freeing server CPU that is often more valuable. 5.1 Protocol messages Figure 3 shows the packets sent with C = 2 for a small single-packet RPC, and for an RPC whose request and response require three packets each."
+        " entirely to clients, freeing server CPU that is often more valuable."
       ]
     },
     {
       "id": "04-s052",
       "topic": "04-k02",
       "page": 5,
-      "stem": "eRPC 把耗时较长的处理函数放在调度线程上执行，直接风险是什么？",
+      "stem": "eRPC 的多个会话共用一个调度线程。若该线程直接执行一段很长的用户代码，最先受到什么影响？",
       "options": [
-        "额外产生一次后台线程切换",
-        "阻塞其他调度工作",
-        "改变会话的端点数量",
-        "使网卡降低每包的最大载荷"
+        "当前请求多了一次后台线程切换",
+        "其他会话的收发事件得不到及时处理",
+        "其他会话的接收缓冲区会被重新划分",
+        "本次响应需要拆成更多数据包"
       ],
       "answer": "B",
-      "why": "调度线程忙于用户代码时，其他请求的收发、回调与拥塞反馈都要等。耗时任务可交给后台线程。",
+      "why": "调度线程执行用户代码时不能同时推进事件循环，其他会话的收发和拥塞反馈都得等。直接执行没有切换到后台，也不会重新分配缓冲区或改变响应大小。",
       "evidence": [
         "This latter approach suffers from two drawbacks when executing ",
         "long request handlers",
@@ -119,26 +119,26 @@
       "id": "04-s343",
       "topic": "04-k05",
       "page": 8,
-      "stem": "eRPC 客户端收到多包响应的第一包后，靠什么请求后续响应包？",
+      "stem": "eRPC 客户端已收到多包响应的第一包。它要通知服务端继续发送余下的数据，应发送什么包？",
       "options": [
-        "信用归还包 CR",
-        "后续响应请求包 RFR",
-        "连接建立消息",
-        "重新发送首个请求包"
+        "信用归还包（CR）",
+        "响应请求包（RFR）",
+        "会话建立请求包",
+        "原 RPC 的首个请求包"
       ],
       "answer": "B",
-      "why": "RFR 表示 Request-for-Response。它由客户端请求服务端继续发送，区别于服务端归还请求包信用的 CR。",
+      "why": "客户端用 RFR 拉取后续响应。CR 由服务端发出，归还请求包信用。建立会话发生在通信之前，重发原请求针对丢包恢复。",
       "evidence": [
-        "Only the client maintains Client Server Client Server Single-packet RPC Three-packet RPC Credit return Request data Response data ",
-        "Request-for-response",
-        " Figure 3: Examples of eRPC’s wire protocol, with 2 credits/session."
+        "Subsequent response packets are triggered by ",
+        "request-for-response (RFR)",
+        " packets that the client sends after receiving the first response packet."
       ]
     },
     {
       "id": "04-s348",
       "topic": "04-k04",
       "page": 8,
-      "stem": "eRPC 会话有 8 份包信用，仍有 6 包未确认。仅考虑该窗口，还能再发几包？",
+      "stem": "一个 eRPC 会话有 8 份信用，目前有 6 个请求包尚未确认。在收到下一份反馈之前，仅考虑会话信用，最多还能发几个请求包？",
       "options": [
         "2",
         "6",
@@ -146,11 +146,11 @@
         "14"
       ],
       "answer": "A",
-      "why": "每个未确认包占一份信用。剩余 8 − 6 = 2 份，计数单位是包，一条消息可能占多份。",
+      "why": "每个在途请求包占一份信用，剩余 8 − 6 = 2 份。6 是已用量，8 是上限，14 误把已用量加回了总额。",
       "evidence": [
         "4.3.1 Session credits eRPC limits the number of ",
         "unacknowledged packets",
-        " on a session for two reasons. First, to avoid dropping packets due to an empty RQ with no descriptors, the number of packets that may be sent to an Rpc must not exceed the size of its RQ (|RQ|)."
+        " on a session for two reasons."
       ]
     }
   ]

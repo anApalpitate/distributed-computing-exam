@@ -170,62 +170,59 @@ CPU 和 GPU 共享易于使用的指针表示后，程序员不必为每一次�
 
 <a id="19-q01"></a>
 
-**1. GP100 上的程序反复从本卡显存读取大数组，瓶颈是显存到计算单元的供数带宽。哪项硬件设计直接改善这条数据路径？**
+**1. GP100 上的程序反复读取本卡显存中的大型数组，性能受显存向计算单元供数的带宽限制。哪项设计直接提高了这条路径的带宽？**
 
-- A. 增加 NVLink 链路数
-- B. 封装内高带宽存储
-- C. 增强主机与 GPU 的 PCIe 连接
-- D. 提高设备间的消息并发度
+- A. 增加 GPU 之间的 NVLink 链路
+- B. 在封装内使用宽接口的 HBM2
+- C. 提高主机与 GPU 的 PCIe 传输速率
+- D. 增大每个线程可使用的寄存器数量
 
 <details>
 <summary>查看答案与依据 · 19-q01</summary>
 
 ### 19-q01　**答案 B**
 
-题目中的瓶颈在本卡显存与计算单元之间。要按数据经过的路径区分三种接口。
-- **HBM2** 通过宽接口为本卡 GPU 供数，直接影响本地显存带宽。
-- **NVLink** 用于设备间传输，增加链路数不会加宽本卡显存接口。
-- **PCIe** 在这里连接主机和 GPU，主要影响主机与设备之间的传输。
+HBM2 通过宽接口提高本卡的显存带宽。NVLink 和 PCIe 主要承担设备间传输，寄存器增多可能减少溢出访存，但不提高显存接口本身的带宽。
 
-[原文第 1–3 页](../markdown/19-Pascal-NVLink.md#p1) · [回看原理](#19-k01) · [重答本题](#19-q01)
+[原文第 2–3 页](../markdown/19-Pascal-NVLink.md#p2) · [回看原理](#19-k01) · [重答本题](#19-q01)
 
 </details>
 
 <a id="19-q02"></a>
 
-**2. 在相同元素个数下把 FP32 存储换成 FP16，直接变化是什么？**
+**2. 把连续存储的数组从 FP32 改用 FP16，元素个数不变且不考虑填充。哪项变化可以直接确定？**
 
-- A. 数据的动态范围必定扩大
-- B. 表示数据所需的字节数减少
-- C. 计算吞吐量一定翻倍
-- D. 有效数字位数保持不变
+- A. 可表示的数值范围扩大
+- B. 数组占用的字节数减半
+- C. 内核运行时间缩短一半
+- D. 每个元素的有效精度不变
 
 <details>
 <summary>查看答案与依据 · 19-q02</summary>
 
 ### 19-q02　**答案 B**
 
-连续存放 100 个元素时，FP32 的数据占 400 字节，FP16 占 200 字节。数据量减半可以减少搬运，但程序还要执行计算和其他操作，不能据此断定吞吐翻倍。FP16 的有效精度也会降低。
+每个元素由 4 字节减到 2 字节。FP16 的指数位和尾数位更少，范围和精度都会受影响。字节数减半也不能保证计算和其他开销一起减半。
 
-[原文第 3–5 页](../markdown/19-Pascal-NVLink.md#p3) · [回看原理](#19-k02) · [重答本题](#19-q02)
+[原文第 3–4 页](../markdown/19-Pascal-NVLink.md#p3) · [回看原理](#19-k02) · [重答本题](#19-q02)
 
 </details>
 
 <a id="19-q03"></a>
 
-**3. 在 GP100 上，一个运行时间很长的线程块迟迟不结束。若希望高优先级任务能在它结束前获得执行机会，应关注哪项机制？**
+**3. 一个长时间运行的线程块还没结束。GP100 要让更高优先级的计算任务提前获得执行机会，可以用什么机制暂停当前计算？**
 
-- A. 指令边界抢占
-- B. 多实例 GPU 的空间隔离
-- C. 通过 NVLink 复制数据
-- D. 等待所有线程块正常结束
+- A. 在指令边界抢占并保存执行状态
+- B. 等待当前线程块结束后再切换
+- C. 在当前网格结束后调整启动次序
+- D. 让同一线程块的线程执行一次屏障
 
 <details>
 <summary>查看答案与依据 · 19-q03</summary>
 
 ### 19-q03　**答案 A**
 
-指令级抢占允许在指令边界暂停正在运行的程序，保存执行状态，把设备让给其他任务，之后再恢复。这样能缩短新任务等候的时间，但保存和恢复状态本身也有开销。
+指令级抢占可以保存运行状态，让出设备后再恢复。等块或整个网格结束都达不到提前切换的要求，块内屏障只协调到达同步点的线程。
 
 [原文第 5–6 页](../markdown/19-Pascal-NVLink.md#p5) · [回看原理](#19-k03) · [重答本题](#19-q03)
 
@@ -233,19 +230,19 @@ CPU 和 GPU 共享易于使用的指针表示后，程序员不必为每一次�
 
 <a id="19-q04"></a>
 
-**4. 下列哪项最贴近统一内存的意义？**
+**4. 使用 GP100 的 CUDA 统一内存后，CPU 和 GPU 交替访问同一份受管数据时，程序员可以怎样简化代码？**
 
-- A. 让所有数据物理上只在 CPU 缓存
-- B. 保证任何访问延迟相同
-- C. 阻止 GPU 处理缺页
-- D. 简化共享指针和底层页面管理
+- A. 按 CPU 缓存地址直接指定显存物理页
+- B. 为每个处理器分别分配副本并维护两套指针
+- C. 在 CPU 和 GPU 每次交接前手动更新页表
+- D. 共用一个受管指针，让系统按需管理页面迁移
 
 <details>
 <summary>查看答案与依据 · 19-q04</summary>
 
 ### 19-q04　**答案 D**
 
-统一的编程接口不会消除物理位置和数据移动的代价。
+统一内存允许两端用同一指针访问受管数据，系统处理缺页和页面迁移。程序无须维护两份副本或直接操作物理地址和页表。迁移仍有成本，共享数据仍须正确同步。
 
 [原文第 6–7 页](../markdown/19-Pascal-NVLink.md#p6) · [回看原理](#19-k04) · [重答本题](#19-q04)
 
@@ -253,11 +250,11 @@ CPU 和 GPU 共享易于使用的指针表示后，程序员不必为每一次�
 
 <a id="19-q05"></a>
 
-**5. 两张 GPU 频繁交换中间结果，最直接相关的机制是什么？**
+**5. 两张 GP100 需要频繁交换中间结果。Pascal 为这种卡间通信引入了哪种高速互联？**
 
-- A. 线程块屏障
-- B. 单卡寄存器分配
-- C. FP16 舍入模式
+- A. PCI Express
+- B. HBM2
+- C. GDDR5
 - D. NVLink
 
 <details>
@@ -265,7 +262,7 @@ CPU 和 GPU 共享易于使用的指针表示后，程序员不必为每一次�
 
 ### 19-q05　**答案 D**
 
-卡间交换走设备互联，块内同步无法代替它。具体连接规模要查对应代际。
+NVLink 是 GP100 引入的高速设备互联。PCI Express 也能传输设备数据，但在这之前就已使用。HBM2 和 GDDR5 属于显存技术。
 
 [原文第 7–9 页](../markdown/19-Pascal-NVLink.md#p7) · [回看原理](#19-k05) · [重答本题](#19-q05)
 
@@ -281,19 +278,19 @@ CPU 和 GPU 共享易于使用的指针表示后，程序员不必为每一次�
 
 <a id="19-s253"></a>
 
-**补253 · 基础　GP100 的 HBM 怎样组织同一堆栈中的多片 DRAM？**
+**补253 · 基础　GP100 的同一个 HBM2 堆栈内，多片 DRAM 裸片如何排列？**
 
-- A. 三维堆叠
-- B. 沿主板平面并排放置
-- C. 通过 PCIe 串接独立显卡
-- D. 通过 NVLink 连接各显存模块
+- A. 在底座上垂直堆叠
+- B. 沿主板边缘平铺
+- C. 在 GPU 两侧排成独立模块
+- D. 分散在多张加速卡上
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 A**　多个 DRAM 裸片垂直堆叠，并用硅通孔连接。高带宽来自这种封装支持的宽接口。
+**答案 A**　一个 HBM2 堆栈内的 DRAM 裸片沿垂直方向叠放并互连。平铺、放在 GPU 两侧或分散到多卡描述的是模块之间的布局，不能解释单个堆栈的内部结构。
 
-<p lang="en">The HBM graphics memory uses a <strong>3D stacking</strong> technique. A stack of four DRAM dies and a single memory controller base are assembled using through-silicon via technology.</p>
+<p lang="en">The HBM graphics memory uses a <strong>3D stacking</strong> technique.</p>
 
 [原文第 2 页](../markdown/19-Pascal-NVLink.md#p2) · [回看原理](#19-k01) · [返回本题](#19-s253)
 
@@ -301,19 +298,19 @@ CPU 和 GPU 共享易于使用的指针表示后，程序员不必为每一次�
 
 <a id="19-s255"></a>
 
-**补255 · 基础　GP100 增大寄存器文件，在每线程寄存器用量不变且原本受寄存器容量限制时，直接收益是什么？**
+**补255 · 基础　假设活跃线程数原本受寄存器总量限制，其他资源充足，每个线程所需的寄存器数不变。GP100 扩大寄存器文件有什么直接好处？**
 
-- A. 增加单条 NVLink 的带宽
-- B. 允许更多线程同时活跃
-- C. 扩大每个 warp 的线程数
-- D. 降低每次 DRAM 访问的物理延迟
+- A. 每个 warp 可以容纳更多线程
+- B. 同一 SM 可同时驻留更多线程
+- C. 每条访存指令的物理延迟缩短
+- D. 相同程序需要的寄存器数减少
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 B**　寄存器预算增加后，更多线程可同时驻留。调度器有更多就绪工作可选，从而更容易隐藏等待。
+**答案 B**　总预算增加而每线程用量不变，就能容纳更多活跃线程，帮助隐藏访存延迟。warp 宽度和程序所需寄存器数不因此改变，隐藏等待也不同于缩短物理访问时间。
 
-<p lang="en">A <strong>larger register file</strong> allows either more simultaneously active threads or more registers per thread. More active threads allow for greater latency tolerance.</p>
+<p lang="en">A <strong>larger register file</strong> allows either more simultaneously active threads or more registers per thread.</p>
 
 [原文第 1 页](../markdown/19-Pascal-NVLink.md#p1) · [回看原理](#19-k01) · [返回本题](#19-s255)
 
@@ -323,19 +320,19 @@ CPU 和 GPU 共享易于使用的指针表示后，程序员不必为每一次�
 
 <a id="19-s554"></a>
 
-**补554 · 应用　早于 GP100 的 GPU 遇到论文所述运行时缺页时，会发生什么？**
+**补554 · 应用　按 Pascal 论文对前代硬件的描述，GP100 之前的 GPU 在线程执行期间发生缺页，会出现什么情况？**
 
-- A. 自动向相邻 GPU 发起远程读取
-- B. 属于不可恢复错误
-- C. 按需调页后继续原指令
-- D. 由 L2 缓存直接分配缺失的虚拟页
+- A. 暂停该线程，补齐页面后继续执行
+- B. 发生无法恢复的执行错误
+- C. 改由同一 SM 的缓存分配新页面
+- D. 由相邻 GPU 自动接管当前指令
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 B**　旧硬件无法在这种缺页后恢复执行，驱动需事先准备可能访问的页面。GP100 才提供相应的缺页处理能力。
+**答案 B**　旧硬件不能在运行时修复这种缺页并恢复指令，驱动要提前准备可能访问的页面。暂停、更新页表后恢复是 GP100 增加的能力，缓存和邻卡都不负责接管缺页指令。
 
-<p lang="en">In addition, for GPUs before GP100, <strong>page faults are nonrecoverable</strong> errors. In CUDA 6, which can run on GPUs earlier than GP100, memory accessed by the GPU is explicitly allocated through CUDA.</p>
+<p lang="en">In addition, for GPUs before GP100, <strong>page faults are nonrecoverable</strong> errors.</p>
 
 [原文第 6 页](../markdown/19-Pascal-NVLink.md#p6) · [回看原理](#19-k04) · [返回本题](#19-s554)
 
@@ -345,19 +342,19 @@ CPU 和 GPU 共享易于使用的指针表示后，程序员不必为每一次�
 
 <a id="19-s560"></a>
 
-**补560 · 应用　GP100 上有两条 NVLink，每条链路每个方向峰值均为 20 GB/s。两条同时满载，双向总峰值是多少？**
+**补560 · 应用　两张 GP100 之间使用两条 NVLink，每条链路单方向峰值为 20 GB/s。两条链路同时双向满载，收发合计的峰值是多少？**
 
 - A. 80 GB/s
 - B. 160 GB/s
 - C. 40 GB/s
-- D. 720 GB/s
+- D. 20 GB/s
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 A**　先把两个方向相加，再乘两条链路，20 × 2 × 2 = 80 GB/s。160 GB/s 对应四条双向链路。
+**答案 A**　单条双向合计 40 GB/s，两条共 2 × 2 × 20 = 80 GB/s。20 只计一个方向的一条链路，40 少算了一个倍数，160 则重复乘了 2。
 
-<p lang="en">Data is sent at up to 20 Gbits per second, yielding a peak bidirectional bandwidth of <strong>40 GBps for a single</strong> NVLink. GP100 supports four NVLinks for a total of 160 GBps of bidirectional bandwidth (see Figure 6).</p>
+<p lang="en">Data is sent at up to 20 Gbits per second, yielding a peak bidirectional bandwidth of <strong>40 GBps for a single</strong> NVLink.</p>
 
 [原文第 7 页](../markdown/19-Pascal-NVLink.md#p7) · [回看原理](#19-k05) · [返回本题](#19-s560)
 

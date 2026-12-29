@@ -206,31 +206,31 @@ CloudMatrix-Infer 把处理同一类工作的设备组成一个资源池。它�
 
 <a id="22-q01"></a>
 
-**1. UB 在该超节点中的主要作用是什么？**
+**1. CloudMatrix384 将大量计算设备和存储资源组织成一个超节点。统一总线（UB）在其中承担什么任务？**
 
-- A. 负责为每个词元选择专家
-- B. 充当缓存命中的调度算法
-- C. 提供跨计算与存储资源的高速互联
-- D. 提供跨设备请求的生成顺序保证
+- A. 为每个输入词元计算专家路由分数
+- B. 为每个请求选择预填充或解码实例
+- C. 为计算设备与存储资源提供高速互联
+- D. 为重复的提示前缀建立缓存索引
 
 <details>
 <summary>查看答案与依据 · 22-q01</summary>
 
 ### 22-q01　**答案 C**
 
-互联降低通信代价，不能直接消除路由引起的负载倾斜。
+UB 让设备之间能高速交换数据。选择专家由模型的路由器完成，请求分派由调度服务处理，前缀索引由缓存服务维护。这些操作可以利用互联，但决策逻辑各有归属。
 
-[原文第 6–11 页](../markdown/22-CloudMatrix384.md#p6) · [回看原理](#22-k01) · [重答本题](#22-q01)
+[原文第 9–10 页](../markdown/22-CloudMatrix384.md#p9) · [回看原理](#22-k01) · [重答本题](#22-q01)
 
 </details>
 
 <a id="22-q02"></a>
 
-**2. PDC 分离中的 C 指什么？**
+**2. CloudMatrix-Infer 把推理服务拆成 P、D、C 三个可独立扩容的部分。除预填充和解码外，C 代表哪项服务？**
 
-- A. Compilation，编译
-- B. Classification，分类
-- C. Consensus，共识
+- A. Compilation，模型编译
+- B. Communication，设备通信
+- C. Compression，数据压缩
 - D. Caching，缓存服务
 
 <details>
@@ -238,72 +238,69 @@ CloudMatrix-Infer 把处理同一类工作的设备组成一个资源池。它�
 
 ### 22-q02　**答案 D**
 
-三个职责依次是预填充、解码和缓存。缓存负责状态复用，并不等价于执行下一次解码。
+P 和 D 分别承担预填充与逐步解码，C 保存并提供可复用的缓存状态。编译准备执行程序，通信搬运数据，压缩改变表示方式，都不是这里独立部署的第三个资源池。
 
-[原文第 17–19 页](../markdown/22-CloudMatrix384.md#p17) · [回看原理](#22-k02) · [重答本题](#22-q02)
+[原文第 18 页](../markdown/22-CloudMatrix384.md#p18) · [回看原理](#22-k02) · [重答本题](#22-q02)
 
 </details>
 
 <a id="22-q03"></a>
 
-**3. 一个词元经过远端专家后，需要把贡献收回来，对应哪个环节？**
+**3. MoE 推理时，多个远端专家已经分别算出了同一词元的输出。把这些结果送回原设备并合并，属于哪个阶段？**
 
-- A. Dispatch
-- B. 清空上下文缓存
-- C. 仅加载模型权重
-- D. Combine
+- A. Dispatch，分发
+- B. Gating，选择专家
+- C. Expert FFN，专家计算
+- D. Combine，汇合
 
 <details>
 <summary>查看答案与依据 · 22-q03</summary>
 
 ### 22-q03　**答案 D**
 
-Dispatch 负责送出，Combine 负责汇集。把两者反过来就弄错了数据方向。
+门控先选出专家，Dispatch 把输入送往相应设备，各专家的前馈网络再进行计算。题中计算已经完成，收回各路输出并按路由权重合并属于 Combine。
 
-[原文第 20–26 页](../markdown/22-CloudMatrix384.md#p20) · [回看原理](#22-k03) · [重答本题](#22-q03)
+[原文第 20–21 页](../markdown/22-CloudMatrix384.md#p20) · [回看原理](#22-k03) · [重答本题](#22-q03)
 
 </details>
 
 <a id="22-q04"></a>
 
-**4. 同一模型连续收到多个请求，开头的词元序列完全相同，且这段前缀的计算状态可复用。哪种机制能直接减少重复预填充？**
+**4. 同一模型反复收到以同一段长文本开头的请求，已有这段前缀可复用的计算状态。CloudMatrix-Infer 可以用什么机制减少重复的预填充计算？**
 
-- A. 模型权重冷启动缓存
-- B. 只增加专家数量
-- C. 只提高解码批量
-- D. 上下文 KV 缓存
+- A. 缓存模型权重，减少加载时间
+- B. 合并解码请求，提高批处理效率
+- C. 复制热门专家，均衡计算负载
+- D. 复用前缀对应的上下文 KV 缓存
 
 <details>
 <summary>查看答案与依据 · 22-q04</summary>
 
 ### 22-q04　**答案 D**
 
-预填充会为前缀各位置计算键和值。命中上下文 KV 缓存后，可以直接取回这些结果，只计算新增部分。模型权重缓存能省去重新加载权重的时间，却没有保存这段具体输入的计算结果。
+预填充会为前缀各位置计算键和值。命中缓存后可以跳过已处理的前缀。权重缓存不保存这次输入的计算结果，解码合批和专家复制也不能直接复用前缀。
 
-[原文第 31–36 页](../markdown/22-CloudMatrix384.md#p31) · [回看原理](#22-k04) · [重答本题](#22-q04)
+[原文第 18、32 页](../markdown/22-CloudMatrix384.md#p18) · [回看原理](#22-k04) · [重答本题](#22-q04)
 
 </details>
 
 <a id="22-q05"></a>
 
-**5. 流式推理中，用户很快收到首个词元，但后续输出一直很慢。要量化这个请求在解码阶段的平均生成速度，应查看哪项指标？**
+**5. 用户很快收到首个词元，后续输出却很慢。要衡量这个请求在首个词元之后平均每生成一个词元所需的时间，应查看哪项指标？**
 
-- A. 只看模型加载次数
-- B. 只看 TTFT
+- A. TTFT
+- B. 端到端延迟
 - C. TPOT
-- D. 只看全系统总吞吐
+- D. 总吞吐量
 
 <details>
 <summary>查看答案与依据 · 22-q05</summary>
 
 ### 22-q05　**答案 C**
 
-用户已经很快收到首个词元，要衡量之后的生成节奏，应看 TPOT。
-- **TTFT** 衡量从发出请求到收到首个词元要等多久。
-- **TPOT** 衡量首个词元之后，平均生成一个词元要多久。
-- **系统总吞吐量**统计所有请求的产出。即使系统每秒生成很多词元，单个用户仍可能等很久。
+TPOT 衡量后续词元的平均生成间隔。TTFT 只计到首个词元出现，端到端延迟还受输出总长度影响，总吞吐量则汇总多个请求，不能说明单个用户等了多久。
 
-[原文第 39–45 页](../markdown/22-CloudMatrix384.md#p39) · [回看原理](#22-k05) · [重答本题](#22-q05)
+[原文第 40 页](../markdown/22-CloudMatrix384.md#p40) · [回看原理](#22-k05) · [重答本题](#22-q05)
 
 </details>
 
@@ -317,17 +314,17 @@ Dispatch 负责送出，Combine 负责汇集。把两者反过来就弄错了数
 
 <a id="22-s291"></a>
 
-**补291 · 基础　CloudMatrix384 中，统一总线 UB 让超节点内的设备能够直接进行何种通信？**
+**补291 · 基础　CloudMatrix384 的统一总线为超节点内的设备提供哪种通信能力？**
 
-- A. 只允许 CPU 访问本地 NPU
-- B. 所有流量只经根节点转发
-- C. 仅相邻节点单向通信
-- D. 全互联通信
+- A. 设备只能与同一机架内的邻居直接通信
+- B. 跨设备数据必须先由一个中心主机转发
+- C. 设备只能沿固定环路逐站转发数据
+- D. 任意两台参与设备之间都能直接交换数据
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 D**　UB 支持设备间直接全互联通信，使数据可按路由结果发往不同专家。逻辑全互联不等于每轮都要给每个设备发数据。
+**答案 D**　UB 支持超节点内的直接全互联。可通信的设备对不局限于邻居，也不要求经中心主机或固定环路转发。具备这种能力并不意味着每一轮都需要向所有设备发送数据。
 
 <p lang="en">Unlike conventional hierarchical designs, this architecture enables <strong>direct all-to-all</strong> communication via UB, allowing compute, memory, and network resources to be dynamically pooled, uniformly accessed, and independently scaled.</p>
 
@@ -339,17 +336,17 @@ Dispatch 负责送出，Combine 负责汇集。把两者反过来就弄错了数
 
 <a id="22-s596"></a>
 
-**补596 · 应用　长提示请求猛增，但生成阶段需求稳定。采用 PDC 分离架构时，优先怎样调整资源？**
+**补596 · 应用　大量长提示同时到达，输入处理开始排队。解码负载稳定，缓存容量也充足。采用 PDC 分离后，应优先怎样扩容？**
 
-- A. 单独扩充预填充资源
-- B. 强制两个阶段等量扩容
-- C. 只增加解码资源
-- D. 只减少专家副本数
+- A. 单独增加预填充实例
+- B. 按相同比例增加三类实例
+- C. 单独增加解码实例
+- D. 单独增加缓存实例
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 A**　长提示首先增加预填充的工作量。分离部署允许独立扩充这一阶段，避免同时增加暂时用不到的解码资源。
+**答案 A**　长提示先增加预填充的计算量。独立扩充这一阶段可以直接缓解排队。只加解码或缓存实例解决不了输入侧的计算瓶颈，同步扩充三类实例则浪费另外两类资源。
 
 <p lang="en">Aligned with prior work [41, 47, 48, 57], CloudMatrix-Infer adopts the strategy of disaggregating the <strong>prefill and decode phases across</strong> distinct NPU groups.</p>
 
@@ -361,17 +358,17 @@ Dispatch 负责送出，Combine 负责汇集。把两者反过来就弄错了数
 
 <a id="22-s293"></a>
 
-**补293 · 基础　MoE 解码时，即使设备数量和模型权重保持不变，为什么专家间通信的数据形状仍会逐轮变化？**
+**补293 · 基础　MoE 解码时，即使总词元数、设备数量和模型权重都不变，各设备发往不同专家的数据量仍可能逐轮变化。原因是什么？**
 
-- A. 专家权重每轮重新训练
-- B. 各专家每轮分到的 token 数不同
-- C. 每层隐藏维度随请求改变
-- D. 每轮都重新建立物理拓扑
+- A. 每轮都要重新训练专家的权重
+- B. 路由器每轮分给各专家的词元数可能不同
+- C. 每轮都要重新确定模型的隐藏维度
+- D. 互联网络每轮都要重新配置物理链路
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 B**　路由器根据当前 token 选择专家，每个专家接收的 token 数会变化，发送和接收缓冲区的有效长度也随之变化。
+**答案 B**　路由选择取决于当前词元。总量相同也可能一轮分成 3 和 5，下一轮分成 6 和 2。变化的是各专家的输入数量，权重、隐藏维度和物理拓扑可以保持不变。
 
 <p lang="en">(2) Dynamic Shapes: Data shapes for all-to-all communication are dynamic because the <strong>number of tokens assigned</strong> to each expert varies per decode iteration.</p>
 
@@ -381,19 +378,19 @@ Dispatch 负责送出，Combine 负责汇集。把两者反过来就弄错了数
 
 <a id="22-s595"></a>
 
-**补595 · 应用　CloudMatrix-Infer 中，动态通信形状除了引入内存分配开销，还容易增加哪项运行时开销？**
+**补595 · 应用　每轮解码时，专家间通信需要的缓冲区大小可能变化。除了反复分配内存，CloudMatrix-Infer 还要减少哪种与确定实际数据量有关的开销？**
 
-- A. CPU 与 NPU 同步
-- B. 专家权重的重新训练
-- C. 模型参数的磁盘持久化
-- D. 预填充提示词的重新分词
+- A. CPU 等待 NPU 返回信息的同步开销
+- B. 从磁盘读入专家权重的加载开销
+- C. 把输入文本重新切成词元的处理开销
+- D. 跨设备复制模型参数的初始化开销
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 A**　控制端要获知实际形状才能安排后续工作，可能频繁等待设备返回信息。这里的成本来自控制与执行之间的协调。
+**答案 A**　CPU 若要先取得 NPU 算出的实际数据量，才能安排后续操作，就会频繁同步。模型加载、分词、参数初始化均不需要因每轮路由数量改变而重做。
 
-<p lang="en">This dynamism reduces execution efficiency due to the need for dynamic memory allocation and <strong>frequent CPU-NPU synchronization</strong>. (3) Sequential Dependencies: The sequential execution nature of the MoE computation creates dependencies between steps, reducing resource utilization and throughput.</p>
+<p lang="en">This dynamism reduces execution efficiency due to the need for dynamic memory allocation and <strong>frequent CPU-NPU synchronization</strong>.</p>
 
 [原文第 20 页](../markdown/22-CloudMatrix384.md#p20) · [回看原理](#22-k03) · [返回本题](#22-s595)
 

@@ -81,7 +81,7 @@
       "id": "15-s202",
       "topic": "15-k05",
       "page": 2,
-      "stem": "DianNao 硬件实现选用哪种算术格式，来降低运算和存储开销？",
+      "stem": "DianNao 论文给出的 65 nm 加速器实现采用哪种数值表示执行神经网络运算？",
       "options": [
         "16 位定点",
         "16 位浮点",
@@ -89,7 +89,7 @@
         "32 位浮点"
       ],
       "answer": "A",
-      "why": "设计采用 16 位定点。位数相同也可能有不同数值范围，不能仅看到 16 位就认作半精度浮点。",
+      "why": "硬件实现选用 16 位定点数。16 位浮点有独立的指数表示，8 位定点的位宽不同，32 位浮点是用于比较精度的基准之一。",
       "evidence": [
         "We present a design at 65nm which can perform 496 ",
         "16-bit fixed-point",
@@ -100,15 +100,15 @@
       "id": "15-s207",
       "topic": "15-k02",
       "page": 7,
-      "stem": "DianNao 的 NFU-3 如何在硬件上高效近似 sigmoid？",
+      "stem": "DianNao 的 NFU-3 要近似计算 sigmoid。它怎样利用输入所在的区间来降低计算开销？",
       "options": [
-        "逐次精确求指数",
-        "分段线性插值",
-        "只保留输入的符号位",
-        "将全部输入按同一斜率缩放"
+        "逐项计算指数函数的完整表达式",
+        "按区间选择系数做分段线性插值",
+        "根据输入正负直接输出 0 或 1",
+        "对整个输入范围使用同一条直线"
       ],
       "answer": "B",
-      "why": "把函数分为若干区间，每段使用对应的斜率和截距计算近似值，避免每次都精确计算指数。",
+      "why": "不同区间使用不同斜率和截距，能用简单乘加逼近曲线。直接计算指数代价高，符号判定只有阶跃，单条直线难以同时拟合中间区域和两端。",
       "evidence": [
         "As previously proposed in the literature [23, 38], the sigmoid of NFU-3 (for classifier and convolutional layers) can be efficiently implemented using ",
         "piecewise linear interpolation",
@@ -119,7 +119,7 @@
       "id": "15-s503",
       "topic": "15-k02",
       "page": 7,
-      "stem": "DianNao 用平衡二叉加法树汇总 8 个乘积，每一级可并行做两两相加，最少需要几级？",
+      "stem": "一个平衡二叉加法树要汇总 8 个乘积，同一级可以并行完成多次两两相加。从乘积就绪到得到总和，最少需要几级加法？",
       "options": [
         "7",
         "4",
@@ -127,7 +127,7 @@
         "8"
       ],
       "answer": "C",
-      "why": "每级把待合并项数减半，8 → 4 → 2 → 1，共 3 级。7 是加法的总次数。",
+      "why": "各级剩余结果数为 8 → 4 → 2 → 1，共 3 级。7 是总加法次数，4 是第一级的加法器数，8 是输入项数。",
       "evidence": [
         "Note that the adders have multiple inputs, they are in fact ",
         "adder trees",
@@ -138,15 +138,15 @@
       "id": "15-s506",
       "topic": "15-k04",
       "page": 7,
-      "stem": "点积分块得到部分和 3 和 4，激活函数为一般非线性函数 f，偏置为 0。正确输出是什么？",
+      "stem": "一个神经元的点积分成两段计算，得到的部分和分别为 3 和 4。偏置为 0，激活函数为一般非线性函数 f。哪种表达式符合该神经元的计算顺序？",
       "options": [
-        "f(1)",
-        "f(7)",
-        "f(3)＋f(4)",
-        "f(12)"
+        "f(4 − 3)",
+        "f(3 + 4)",
+        "f(3) + f(4)",
+        "f(3 × 4)"
       ],
       "answer": "B",
-      "why": "先累加得到 7，再施加激活函数。一般不能假设 f(3 + 4) 等于 f(3) + f(4)。",
+      "why": "点积的部分和先相加得到 7，随后计算 f(7)。用差或积都会改变点积。一般非线性函数不满足可加性，所以不能把两次激活的结果相加。",
       "evidence": [
         "We can pipeline all 2 or 3 operations, but the pipeline must be staggered: the first or first two stages (respectively for pooling, and for classifier and convolutional layers) operate as normal pipeline stages, but the ",
         "third stage is only active",

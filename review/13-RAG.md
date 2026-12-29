@@ -188,19 +188,19 @@ DPR 分别编码问题与文档，向量的内积反映匹配程度。系统在�
 
 <a id="13-q01"></a>
 
-**1. 论文中非参数化记忆的典型载体是什么？**
+**1. 在原始 RAG 系统中，哪一部分充当可以独立检索和更新的非参数化记忆？**
 
-- A. 外部段落及其稠密向量索引
-- B. 优化器的学习率
-- C. 生成器注意力层权重
-- D. 解码时的临时缓存
+- A. 文档段落及其稠密向量索引
+- B. 问题编码器的可训练权重
+- C. 生成器注意力层的参数
+- D. 当前答案的解码缓存
 
 <details>
 <summary>查看答案与依据 · 13-q01</summary>
 
 ### 13-q01　**答案 A**
 
-非参数化指可单独访问的知识存储。生成器权重对应另一种记忆，临时缓存则服务于当前计算。
+文档库及其索引可以独立替换，查询时按相关性取回段落。编码器和生成器的权重属于模型参数，解码缓存只保存本次生成的临时状态。
 
 [原文第 1–2 页](../markdown/13-RAG.md#p1) · [回看原理](#13-k01) · [重答本题](#13-q01)
 
@@ -208,11 +208,11 @@ DPR 分别编码问题与文档，向量的内积反映匹配程度。系统在�
 
 <a id="13-q02"></a>
 
-**2. 哪组搭配对应论文的原始系统？**
+**2. 原始 RAG 系统分别用什么模型检索候选文档、生成最终答案？**
 
-- A. 只用词频统计检索且不生成
-- B. BART 负责建立所有物理索引，DPR 逐词解码
-- C. 只用生成器并移除全部文档
+- A. BM25 检索，BART 生成
+- B. BART 检索，DPR 生成
+- C. DPR 检索，GPT-2 生成
 - D. DPR 检索，BART 生成
 
 <details>
@@ -220,7 +220,7 @@ DPR 分别编码问题与文档，向量的内积反映匹配程度。系统在�
 
 ### 13-q02　**答案 D**
 
-DPR 提供候选，BART 结合输入生成文本。角色对调就无法解释两者在模型中的接口。
+DPR 将问题与段落编码为向量，BART 结合问题和检索到的段落生成答案。BM25 是词项检索方法，GPT-2 不是该系统选用的生成器，对调 DPR 与 BART 也不符合二者的接口。
 
 [原文第 2–3 页](../markdown/13-RAG.md#p2) · [回看原理](#13-k02) · [重答本题](#13-q02)
 
@@ -228,39 +228,39 @@ DPR 提供候选，BART 结合输入生成文本。角色对调就无法解释�
 
 <a id="13-q03"></a>
 
-**3. 哪种变体允许不同输出位置依赖不同候选文档？**
+**3. 同一个答案的前半句需要文档甲中的证据，后半句需要文档乙中的证据。哪种处理方式允许不同输出位置分别侧重不同文档？**
 
-- A. 只取首篇文档的生成器
-- B. RAG-Token
-- C. 不带检索的语言模型
-- D. RAG-Sequence 的整句单文档假设
+- A. 对完整序列的概率做文档加权求和
+- B. 对每个词元的概率分别做文档加权求和
+- C. 只检索排名第一的文档作为生成条件
+- D. 生成前随机选定一份文档作为生成条件
 
 <details>
 <summary>查看答案与依据 · 13-q03</summary>
 
 ### 13-q03　**答案 B**
 
-逐位置对候选边缘化使不同词元可侧重不同证据。整句版本则先按同一文档计算全句概率。
+RAG-Token 在每个位置对候选文档求加权和，贡献最大的文档可以随位置变化。RAG-Sequence 先在同一文档条件下计算完整序列概率，再对文档求和。另两种方案也不能在位置间切换依据。
 
-[原文第 3–4 页](../markdown/13-RAG.md#p3) · [回看原理](#13-k03) · [重答本题](#13-q03)
+[原文第 3 页](../markdown/13-RAG.md#p3) · [回看原理](#13-k03) · [重答本题](#13-q03)
 
 </details>
 
 <a id="13-q04"></a>
 
-**4. 为避免频繁重建索引，论文训练中固定了什么？**
+**4. 如果不断更新文档向量，RAG 就需要频繁重建索引。原论文在训练期间让哪些部分保持不变？**
 
-- A. 文档编码器及索引
-- B. 所有模型参数
-- C. 问题编码器及生成器
-- D. 每条输入的最终答案概率
+- A. 文档编码器和文档索引
+- B. 问题编码器和文档编码器
+- C. 问题编码器和生成器
+- D. 生成器和文档索引
 
 <details>
 <summary>查看答案与依据 · 13-q04</summary>
 
 ### 13-q04　**答案 A**
 
-文档编码器决定每篇文档在索引中的向量。若训练改变了它的参数，旧向量就可能与新编码结果不符，需要重新编码文档并更新索引。固定文档编码器及索引后，仍可训练问题编码器和生成器。
+索引保存文档编码器产生的向量，固定这两部分能避免重新编码整个语料库。问题编码器与生成器仍可训练，其余组合都误把至少一个可训练部分冻结。
 
 [原文第 3–4 页](../markdown/13-RAG.md#p3) · [回看原理](#13-k04) · [重答本题](#13-q04)
 
@@ -268,21 +268,21 @@ DPR 提供候选，BART 结合输入生成文本。角色对调就无法解释�
 
 <a id="13-q05"></a>
 
-**5. 改变外部知识而保留生成器参数，最直接的做法是什么？**
+**5. 资料库中一项事实已经更新。若不改动 RAG 生成器的参数，怎样让新请求检索到更新后的内容？**
 
-- A. 只清空当前请求的 KV Cache
-- B. 替换或更新文档索引
-- C. 仅增加生成长度
-- D. 只调整束搜索的宽度
+- A. 清空前一个请求的解码缓存
+- B. 更新对应的段落及其向量索引
+- C. 增加生成答案的最大长度
+- D. 增大生成阶段的束搜索宽度
 
 <details>
 <summary>查看答案与依据 · 13-q05</summary>
 
 ### 13-q05　**答案 B**
 
-外部知识可以独立维护。KV Cache 只是计算状态，清空它不会改变检索语料。
+段落提供事实，索引决定能检索到哪些段落。替换文档并同步更新索引，才能让检索器返回新内容。解码缓存、输出长度和束宽都不会改变外部知识库。
 
-[原文第 7–9 页](../markdown/13-RAG.md#p7) · [回看原理](#13-k05) · [重答本题](#13-q05)
+[原文第 2、7–8 页](../markdown/13-RAG.md#p2) · [回看原理](#13-k05) · [重答本题](#13-q05)
 
 </details>
 
@@ -296,19 +296,19 @@ DPR 提供候选，BART 结合输入生成文本。角色对调就无法解释�
 
 <a id="13-s174"></a>
 
-**补174 · 基础　原始 RAG 如何按查询向量选择 top-K 候选文档？**
+**补174 · 基础　原始 RAG 使用 DPR 得到问题向量后，怎样从文档向量索引中选出前 K 个候选？**
 
-- A. 按关键词重合数排序
-- B. 最大内积搜索
-- C. 按编辑距离排序
-- D. 最小欧氏距离搜索
+- A. 按词项重合数从高到低排序
+- B. 按向量内积从大到小排序
+- C. 按文本编辑距离从小到大排序
+- D. 按向量欧氏距离从小到大排序
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 B**　DPR 将问题和文档编码成向量，检索分数由内积给出。向量未归一化时，内积与余弦相似度的排序可能不同。
+**答案 B**　DPR 的打分函数是问题与文档向量的内积，系统执行最大内积搜索。词项重合和编辑距离是文本层面的度量，未归一化向量的欧氏距离排序也未必与内积一致。
 
-<p lang="en">For query x, we use <strong>Maximum Inner Product</strong> Search (MIPS) to find the top-K documents zi. For final prediction y, we treat z as a latent variable and marginalize over seq2seq predictions given different documents.</p>
+<p lang="en">For query x, we use <strong>Maximum Inner Product</strong> Search (MIPS) to find the top-K documents zi.</p>
 
 [原文第 2 页](../markdown/13-RAG.md#p2) · [回看原理](#13-k02) · [返回本题](#13-s174)
 
@@ -318,21 +318,21 @@ DPR 提供候选，BART 结合输入生成文本。角色对调就无法解释�
 
 <a id="13-s476"></a>
 
-**补476 · 应用　两份文档的检索权重是 0.6 和 0.4，对同一完整答案的条件概率分别为 0.5 和 0.25。按序列边缘化后的概率是多少？**
+**补476 · 应用　RAG-Sequence 检索到两份文档，权重分别为 0.6 和 0.4。只参考第一份时，某个完整答案的概率为 0.5，只参考第二份时为 0.25。综合两份文档后，该答案的概率是多少？**
 
-- A. 0.3
+- A. 0.30
 - B. 0.125
 - C. 0.75
-- D. 0.4
+- D. 0.40
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 D**　按文档加权求和，0.6 × 0.5 + 0.4 × 0.25 = 0.4。只看第一篇会漏掉第二项贡献。
+**答案 D**　分别计算整句的加权贡献，0.6 × 0.5 + 0.4 × 0.25 = 0.40。0.30 只算了第一项，0.125 把两个条件概率相乘，0.75 直接相加而遗漏检索权重。
 
-<p lang="en">For final prediction y, we treat z as a <strong>latent variable</strong> and marginalize over seq2seq predictions given different documents. but have only explored open-domain extractive question answering.</p>
+<p lang="en">The RAG-Sequence model uses the same retrieved document to generate the complete sequence. Technically, it treats the retrieved document as a <strong>single latent variable</strong> that is marginalized to get the seq2seq probability p(y|x) via a top-K approximation.</p>
 
-[原文第 2 页](../markdown/13-RAG.md#p2) · [回看原理](#13-k03) · [返回本题](#13-s476)
+[原文第 3 页](../markdown/13-RAG.md#p3) · [回看原理](#13-k03) · [返回本题](#13-s476)
 
 </details>
 
@@ -340,17 +340,17 @@ DPR 提供候选，BART 结合输入生成文本。角色对调就无法解释�
 
 <a id="13-s175"></a>
 
-**补175 · 基础　RAG 在计算输出概率时如何处理检索文档 z？**
+**补175 · 基础　给定问题 x，RAG 对若干候选文档分别计算生成概率。求最终输出概率时，文档 z 在模型中扮演什么角色？**
 
-- A. 需要边缘化的隐变量
-- B. 固定的训练标签
-- C. 唯一允许的输出文本
-- D. 生成器的可训练参数
+- A. 要对其可能取值求和的隐变量
+- B. 每个问题都必须给定的训练标签
+- C. 生成器必须逐字输出的目标文本
+- D. 训练时直接更新的生成器参数
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 A**　每份候选文档都有检索权重。对不同文档条件下的预测求加权和，就能在缺少逐题文档标签时学习生成答案。
+**答案 A**　文档未必有逐题标注。模型用检索权重对各文档条件下的预测求和，这称为边缘化。文档提供证据，不要求逐字输出，也不是生成器权重。
 
 <p lang="en">For final prediction y, we treat z as a <strong>latent variable</strong> and marginalize over seq2seq predictions given different documents. but have only explored open-domain extractive question answering.</p>
 
@@ -362,17 +362,17 @@ DPR 提供候选，BART 结合输入生成文本。角色对调就无法解释�
 
 <a id="13-s482"></a>
 
-**补482 · 应用　核查 RAG 的错误答案时，发现含有关键事实的段落根本没有进入候选集。首先应排查哪一步？**
+**补482 · 应用　RAG 给出的答案有误。检查发现资料库里有包含关键事实的段落，但检索返回的前 K 篇文档里没有它。应先检查哪个环节？**
 
-- A. 检索召回
-- B. 生成阶段的束宽
-- C. 答案的最大输出长度
-- D. 解码阶段的重复惩罚
+- A. 检索器对证据段落的召回
+- B. 生成器的束搜索宽度
+- C. 生成答案的长度上限
+- D. 解码时的重复惩罚
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 A**　先确认检索能否召回证据，再判断生成器是否利用了证据。只调解码参数不会改变已经取回的候选集。
+**答案 A**　关键证据没有进入候选集，应先查段落是否被正确索引、检索分数和截取范围是否合适。束宽、输出长度和重复惩罚只影响拿到候选后的生成过程。
 
 <p lang="en">We introduce RAG models where the parametric memory is a pre-trained seq2seq model and the non-parametric memory is a <strong>dense vector index</strong> of Wikipedia, accessed with a pre-trained neural retriever.</p>
 

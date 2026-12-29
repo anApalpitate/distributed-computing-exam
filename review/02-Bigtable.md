@@ -217,7 +217,7 @@ Bigtable 按行键的字典序存放数据。把 `news.example.com` 和 `shop.ex
 
 <a id="02-q01"></a>
 
-**1. 要精确取出某个网页正文的某一次抓取结果，需要哪组信息？**
+**1. Bigtable 的网页表保存了每个网页多次抓取的正文。要准确读取某个网页在指定一次抓取时保存的正文，需用哪组信息定位这个版本？**
 
 - A. 行键、列族、tablet 编号
 - B. 行键、列键、时间戳
@@ -229,112 +229,109 @@ Bigtable 按行键的字典序存放数据。把 `news.example.com` 和 `shop.ex
 
 ### 02-q01　**答案 B**
 
-行、列、时间戳共同定位一个版本。A 缺少列限定符和版本，tablet 编号只反映存储划分。
+行键确定网页，完整列键选中正文，时间戳指定版本。列族不能代替具体列，tablet 编号、服务器地址和文件名描述存放位置，不能补齐缺少的三个索引维度。
 
-[原文第 1–2 页，§2](../markdown/02-Bigtable.md#p1) · [回看原理](#02-k01) · [重答本题](#02-q01)
+[原文第 1–2 页](../markdown/02-Bigtable.md#p1) · [回看原理](#02-k01) · [重答本题](#02-q01)
 
 </details>
 
 <a id="02-q02"></a>
 
-**2. 把网页主机名反写为行键，主要利用了什么性质？**
+**2. Bigtable 把网页主机名的域名段倒序写进行键，例如把 www.example.com 写成 com.example.www。这样为什么方便扫描同一域名下的网页？**
 
-- A. 系统会为每个域名单独建立列族
-- B. 同一前缀的行永远不会被拆到不同服务器
-- C. 时间戳决定网页在整张表中的排列顺序
-- D. 行键按字典序排列，共同前缀便于范围扫描
+- A. 相同后缀会被哈希到同一个 tablet
+- B. 相同域名会自动分配到同一个列族
+- C. 相同域名的时间戳会集中在一个区间
+- D. 行键按字典序排列，共同前缀形成连续范围
 
 <details>
 <summary>查看答案与依据 · 02-q02</summary>
 
 ### 02-q02　**答案 D**
 
-例如把 www.example.com 和 mail.example.com 按域名段倒写，行键都以 `com.example.` 开头。按字典序排列后，相同前缀的行构成连续区间，一次范围扫描即可覆盖。区间仍可能跨越多个 tablet，不能据此推出这些行在同一台机器上。
+倒序后 www.example.com 和 mail.example.com 都以 com.example. 开头，可用一次范围扫描覆盖。范围仍可跨 tablet。列族组织列，时间戳区分版本，都不决定行的顺序。
 
-[原文第 2、4 页，Rows、§5](../markdown/02-Bigtable.md#p2) · [回看原理](#02-k02) · [重答本题](#02-q02)
+[原文第 2 页](../markdown/02-Bigtable.md#p2) · [回看原理](#02-k02) · [重答本题](#02-q02)
 
 </details>
 
 <a id="02-q03"></a>
 
-**3. 表增长后，Master 需要把一部分数据分配给另一台服务器。分配的基本单位是什么？**
+**3. Bigtable 的 Master 要把表中的部分数据交给另一台服务器管理。它按什么单位分配数据？**
 
-- A. 一段连续行构成的 tablet
-- B. 权限相同的一组列构成的列族
-- C. 一次落盘生成的 SSTable
-- D. 一条写请求对应的日志记录
+- A. 连续一段行组成的 tablet
+- B. 具有共同访问权限的列族
+- C. 一次刷盘生成的 SSTable
+- D. 一批更新形成的日志段
 
 <details>
 <summary>查看答案与依据 · 02-q03</summary>
 
 ### 02-q03　**答案 A**
 
-按行范围分配 tablet。B 的列族决定列如何分组及授权，C 的文件是存储形式。
+表按行键范围切分，Master 分配的单位是 tablet。列族按列组织权限，SSTable 是持久化文件，日志段用于恢复，都不能代替一段行的服务分配。
 
-[原文第 2、4 页，§2、§5](../markdown/02-Bigtable.md#p2) · [回看原理](#02-k02) · [重答本题](#02-q03)
+[原文第 2、4 页](../markdown/02-Bigtable.md#p2) · [回看原理](#02-k02) · [重答本题](#02-q03)
 
 </details>
 
 <a id="02-q04"></a>
 
-**4. 客户端已缓存正确的 tablet 位置。一次普通读取应发往哪里？**
+**4. Bigtable 客户端缓存的 tablet 地址仍然有效。它应把一次普通读取请求直接发给哪个组件？**
 
-- A. Master，由它转发每条读请求
-- B. Chubby，由它读取单元格
-- C. 管理该 tablet 的服务器
-- D. GFS，由客户端自行合并磁盘文件
+- A. 管理全表分配的 Master
+- B. 保存根 tablet 位置的 Chubby
+- C. 当前负责目标 tablet 的服务器
+- D. 保存底层文件的 GFS 数据节点
 
 <details>
 <summary>查看答案与依据 · 02-q04</summary>
 
 ### 02-q04　**答案 C**
 
-客户端已缓存正确的地址，可以直接向负责该 tablet 的服务器发起读取。三个组件的职责各不相同。
-- **Tablet 服务器**处理所负责行区间的读写请求。
-- **Master** 分配和迁移 tablet，不逐条转发读取请求。
-- **Chubby** 提供根 tablet 的位置等协调信息，不负责读取单元格。
+地址已知，客户端可以直接访问对应的 tablet 服务器。Master 管分配，Chubby 协助定位根，GFS 保存文件。组合内存与文件中的记录是 tablet 服务器的职责。
 
-[原文第 4–5 页，§5.1](../markdown/02-Bigtable.md#p4) · [回看原理](#02-k03) · [重答本题](#02-q04)
+[原文第 4–5 页](../markdown/02-Bigtable.md#p4) · [回看原理](#02-k03) · [重答本题](#02-q04)
 
 </details>
 
 <a id="02-q05"></a>
 
-**5. 两行属于同一个 tablet。按论文中的事务接口，哪项操作可以直接获得原子性保证？**
+**5. 同一 tablet 中有甲、乙两行。使用 Bigtable 论文提供的单行事务接口，哪一组修改能作为一次原子操作提交？**
 
-- A. 给两行分别增加一列，再同时提交
-- B. 在同一行中同时更新正文和语言标记
-- C. 只要使用相同时间戳，就能同时更新两行
-- D. 同一列族下任意多行的联合写入
+- A. 在甲、乙两行分别增加一个属性
+- B. 同时更新甲行的正文和语言标记
+- C. 用同一时间戳更新甲、乙两行的正文
+- D. 在同一列族中修改甲、乙两行的数据
 
 <details>
 <summary>查看答案与依据 · 02-q05</summary>
 
 ### 02-q05　**答案 B**
 
-原子性以单个行键为界，可以覆盖多列。A 中两行位于同一 tablet 也不具备通用跨行事务保证。
+原子性的边界是行键，同行可以跨列更新。其他三项都跨行，共用 tablet、时间戳或列族也不会把两行变成一个原子操作。
 
-[原文第 2–3 页，Rows、§3](../markdown/02-Bigtable.md#p2) · [回看原理](#02-k02) · [重答本题](#02-q05)
+[原文第 2–3 页](../markdown/02-Bigtable.md#p2) · [回看原理](#02-k02) · [重答本题](#02-q05)
 
 </details>
 
 <a id="02-q06"></a>
 
-**6. 某单元格的最新版本已提交并写入 memtable，尚未刷入 SSTable。此时客户端读取最新版本，tablet 服务器怎样才能返回新值？**
+**6. Bigtable 中某个单元格的新版本已提交并进入 memtable，尚未写入 SSTable。读取最新版本时，tablet 服务器怎样避免漏掉这次更新？**
 
-- A. 等待所有文件完成一次大合并
-- B. 每次读取都从头重放提交日志
-- C. 只读取最新生成的 SSTable
-- D. 查询 memtable 与 SSTable 的合并视图
+- A. 按时间戳只查最近生成的 SSTable
+- B. 先重放提交日志再查询磁盘文件
+- C. 等下一次大压实结束再查新文件
+- D. 合并查询内存更新和磁盘文件
 
 <details>
 <summary>查看答案与依据 · 02-q06</summary>
 
 ### 02-q06　**答案 D**
 
-此时只查磁盘上的 SSTable 会漏掉新版本。服务器把 memtable 和相关 SSTable 作为一个有序视图来读，按时间戳选出最新版本，无需等到刷盘。提交日志供故障恢复使用，正常读取无需逐次重放。
+正常读取把内存中的更新和已有文件视为有序数据一起查找。单查磁盘会漏掉尚未刷盘的新值。提交日志用于恢复，读取无须重放日志或等待大压实。
 
-[原文第 6 页，图 5、§5.3](../markdown/02-Bigtable.md#p6) · [回看原理](#02-k03) · [重答本题](#02-q06)
+[原文第 6 页](../markdown/02-Bigtable.md#p6) · [回看原理](#02-k03) · [重答本题](#02-q06)
 
 </details>
 
@@ -348,17 +345,17 @@ Bigtable 按行键的字典序存放数据。把 `news.example.com` 和 `shop.ex
 
 <a id="02-s023"></a>
 
-**补023 · 基础　Bigtable 把内存中的更新写成 SSTable 后，文件提供哪种映射？**
+**补023 · 基础　Bigtable 把内存中的更新写成 SSTable 文件。生成的 SSTable 具有哪些性质？**
 
-- A. 持久化的有序不可变映射
-- B. 可原地更新的有序映射
-- C. 按写入时间追加的日志
-- D. 仅驻留内存的有序映射
+- A. 按键有序，持久保存，内容不可原地修改
+- B. 按键有序，持久保存，允许原地修改
+- C. 按写入时间追加，持久保存，可持续追加
+- D. 按键有序，只存放在内存中，可随时修改
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 A**　SSTable 持久保存有序键值对。更新先进入内存结构，旧文件不会被原地覆盖。
+**答案 A**　SSTable 持久保存有序的键值映射，生成后不可变。后续更新进入内存结构，原文件不被原地改写。按到达顺序追加更像日志，驻留内存的可变结构是 memtable。
 
 <p lang="en">An SSTable provides a persistent, ordered <strong>immutable</strong> map from keys to values, where both keys and values are arbitrary byte strings.</p>
 
@@ -368,19 +365,19 @@ Bigtable 按行键的字典序存放数据。把 `news.example.com` 和 `shop.ex
 
 <a id="02-s026"></a>
 
-**补026 · 基础　Bigtable 提交日志写入成功后，哪一结构接收本次更新，供后续读取？**
+**补026 · 基础　Bigtable 把一次更新成功写入提交日志后，接下来将它插入哪个结构，让读请求能在刷盘前看到新值？**
 
-- A. 原有 SSTable
+- A. 现有的 SSTable 文件
 - B. Bloom 过滤器
-- C. memtable
-- D. METADATA 表
+- C. 内存中的 memtable
+- D. 记录 tablet 位置的 METADATA 表
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 C**　提交日志用于恢复，memtable 使新值在压实前可读。SSTable 是后续落盘的不可变文件。
+**答案 C**　新值写入 memtable 后就能参与合并读取。已有 SSTable 不可变，Bloom 过滤器只能辅助判断是否可能存在，METADATA 负责定位。
 
-<p lang="en">After the write has been committed, its contents are <strong>inserted into the memtable</strong>. When a read operation arrives at a tablet server, it is similarly checked for well-formedness and proper authorization.</p>
+<p lang="en">After the write has been committed, its contents are <strong>inserted into the memtable</strong>.</p>
 
 [原文第 6 页](../markdown/02-Bigtable.md#p6) · [回看原理](#02-k03) · [返回本题](#02-s026)
 
@@ -388,19 +385,19 @@ Bigtable 按行键的字典序存放数据。把 `news.example.com` 和 `shop.ex
 
 <a id="02-s319"></a>
 
-**补319 · 应用　Bigtable 合并一个 tablet 的全部相关 SSTable，并清理不再需要的删除标记，这叫什么？**
+**补319 · 应用　Bigtable 把某个 tablet 的全部 SSTable 重写为一个 SSTable，并清理不再需要的删除标记。这属于哪种操作？**
 
 - A. 大压实（major compaction）
 - B. 小压实（minor compaction）
-- C. tablet 分裂
-- D. 提交日志回放
+- C. 只合并部分文件的压实
+- D. tablet 分裂
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 A**　大压实覆盖了相关旧文件，能确认旧值不会再次出现。只合并部分文件时还需要保留删除标记。
+**答案 A**　大压实覆盖了所有旧文件，能确认被删除的旧值不会再出现。小压实主要把内存更新写成文件，部分合并仍可能需要保留删除标记，分裂则改变行键范围。
 
-<p lang="en">A merging compaction that rewrites all SSTables into exactly one SSTable is called a <strong>major compaction</strong>. SSTables produced by non-major compactions can contain special deletion entries that suppress deleted data in older SSTables that are still live.</p>
+<p lang="en">A merging compaction that rewrites all SSTables into exactly one SSTable is called a <strong>major compaction</strong>.</p>
 
 [原文第 6 页](../markdown/02-Bigtable.md#p6) · [回看原理](#02-k03) · [返回本题](#02-s319)
 
@@ -408,19 +405,19 @@ Bigtable 按行键的字典序存放数据。把 `news.example.com` 和 `shop.ex
 
 <a id="02-s323"></a>
 
-**补323 · 应用　Bigtable 中某个 SSTable 的 Bloom 过滤器返回“可能存在”，下一步该怎样做？**
+**补323 · 应用　Bigtable 查询某个键，目标 SSTable 的 Bloom 过滤器返回“可能存在”。接下来怎样确认这个键是否在文件中？**
 
-- A. 直接报告不存在
-- B. 按过滤器返回版本值
-- C. 直接报告存在
-- D. 继续查实际记录
+- A. 把过滤器的结果当作命中
+- B. 跳过这个文件，继续查下一个文件
+- C. 从过滤器中读取该键的版本值
+- D. 查找这个 SSTable 中的实际记录
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 D**　过滤器可能误报。只有明确判定不存在时才可跳过这个文件，肯定结果需要查表确认。
+**答案 D**　过滤器可能误报，只能在明确判定不存在时跳过文件。肯定结果不能直接算命中，也不包含版本值，仍需查文件确认。
 
-<p lang="en">For certain applications, a small amount of tablet server memory used for storing Bloom filters drastically reduces the <strong>number of disk seeks</strong> required for read operations.</p>
+<p lang="en">A Bloom filter allows us to ask whether an SSTable <strong>might contain</strong> any data for a specified row/column pair.</p>
 
 [原文第 7 页](../markdown/02-Bigtable.md#p7) · [回看原理](#02-k03) · [返回本题](#02-s323)
 

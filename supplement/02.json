@@ -81,15 +81,15 @@
       "id": "02-s023",
       "topic": "02-k03",
       "page": 3,
-      "stem": "Bigtable 把内存中的更新写成 SSTable 后，文件提供哪种映射？",
+      "stem": "Bigtable 把内存中的更新写成 SSTable 文件。生成的 SSTable 具有哪些性质？",
       "options": [
-        "持久化的有序不可变映射",
-        "可原地更新的有序映射",
-        "按写入时间追加的日志",
-        "仅驻留内存的有序映射"
+        "按键有序，持久保存，内容不可原地修改",
+        "按键有序，持久保存，允许原地修改",
+        "按写入时间追加，持久保存，可持续追加",
+        "按键有序，只存放在内存中，可随时修改"
       ],
       "answer": "A",
-      "why": "SSTable 持久保存有序键值对。更新先进入内存结构，旧文件不会被原地覆盖。",
+      "why": "SSTable 持久保存有序的键值映射，生成后不可变。后续更新进入内存结构，原文件不被原地改写。按到达顺序追加更像日志，驻留内存的可变结构是 memtable。",
       "evidence": [
         "An SSTable provides a persistent, ordered ",
         "immutable",
@@ -100,57 +100,57 @@
       "id": "02-s026",
       "topic": "02-k03",
       "page": 6,
-      "stem": "Bigtable 提交日志写入成功后，哪一结构接收本次更新，供后续读取？",
+      "stem": "Bigtable 把一次更新成功写入提交日志后，接下来将它插入哪个结构，让读请求能在刷盘前看到新值？",
       "options": [
-        "原有 SSTable",
+        "现有的 SSTable 文件",
         "Bloom 过滤器",
-        "memtable",
-        "METADATA 表"
+        "内存中的 memtable",
+        "记录 tablet 位置的 METADATA 表"
       ],
       "answer": "C",
-      "why": "提交日志用于恢复，memtable 使新值在压实前可读。SSTable 是后续落盘的不可变文件。",
+      "why": "新值写入 memtable 后就能参与合并读取。已有 SSTable 不可变，Bloom 过滤器只能辅助判断是否可能存在，METADATA 负责定位。",
       "evidence": [
         "After the write has been committed, its contents are ",
         "inserted into the memtable",
-        ". When a read operation arrives at a tablet server, it is similarly checked for well-formedness and proper authorization."
+        "."
       ]
     },
     {
       "id": "02-s319",
       "topic": "02-k03",
       "page": 6,
-      "stem": "Bigtable 合并一个 tablet 的全部相关 SSTable，并清理不再需要的删除标记，这叫什么？",
+      "stem": "Bigtable 把某个 tablet 的全部 SSTable 重写为一个 SSTable，并清理不再需要的删除标记。这属于哪种操作？",
       "options": [
         "大压实（major compaction）",
         "小压实（minor compaction）",
-        "tablet 分裂",
-        "提交日志回放"
+        "只合并部分文件的压实",
+        "tablet 分裂"
       ],
       "answer": "A",
-      "why": "大压实覆盖了相关旧文件，能确认旧值不会再次出现。只合并部分文件时还需要保留删除标记。",
+      "why": "大压实覆盖了所有旧文件，能确认被删除的旧值不会再出现。小压实主要把内存更新写成文件，部分合并仍可能需要保留删除标记，分裂则改变行键范围。",
       "evidence": [
         "A merging compaction that rewrites all SSTables into exactly one SSTable is called a ",
         "major compaction",
-        ". SSTables produced by non-major compactions can contain special deletion entries that suppress deleted data in older SSTables that are still live."
+        "."
       ]
     },
     {
       "id": "02-s323",
       "topic": "02-k03",
       "page": 7,
-      "stem": "Bigtable 中某个 SSTable 的 Bloom 过滤器返回“可能存在”，下一步该怎样做？",
+      "stem": "Bigtable 查询某个键，目标 SSTable 的 Bloom 过滤器返回“可能存在”。接下来怎样确认这个键是否在文件中？",
       "options": [
-        "直接报告不存在",
-        "按过滤器返回版本值",
-        "直接报告存在",
-        "继续查实际记录"
+        "把过滤器的结果当作命中",
+        "跳过这个文件，继续查下一个文件",
+        "从过滤器中读取该键的版本值",
+        "查找这个 SSTable 中的实际记录"
       ],
       "answer": "D",
-      "why": "过滤器可能误报。只有明确判定不存在时才可跳过这个文件，肯定结果需要查表确认。",
+      "why": "过滤器可能误报，只能在明确判定不存在时跳过文件。肯定结果不能直接算命中，也不包含版本值，仍需查文件确认。",
       "evidence": [
-        "For certain applications, a small amount of tablet server memory used for storing Bloom filters drastically reduces the ",
-        "number of disk seeks",
-        " required for read operations."
+        "A Bloom filter allows us to ask whether an SSTable ",
+        "might contain",
+        " any data for a specified row/column pair."
       ]
     }
   ]

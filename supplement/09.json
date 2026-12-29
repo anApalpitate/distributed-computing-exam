@@ -81,45 +81,45 @@
       "id": "09-s116",
       "topic": "09-k02",
       "page": 3,
-      "stem": "NetRPC 在传统 RPC 编程接口上增加了哪两项扩展？",
+      "stem": "NetRPC 在 gRPC 接口上增加哪两项抽象，让应用描述可在网内处理的数据及相应操作？",
       "options": [
-        "提交日志与快照",
-        "锁表与二级索引",
-        "信用窗口与拥塞反馈",
+        "序列号 seq 与翻转位 flip",
+        "发送窗口与拥塞窗口",
+        "应用标识与精度字段",
         "IEDT 与 NetFilter"
       ],
       "answer": "D",
-      "why": "IEDT 指明哪些数据可以在网内处理，NetFilter 描述对数据执行哪些操作。二者分别回答处理什么和怎样处理。",
+      "why": "IEDT 标明数据，NetFilter 描述操作。序列号和翻转位用于去重，窗口控制流量，应用标识和精度只是具体字段，都不是这两个接口层抽象。",
       "evidence": [
         "It is built on gRPC with ",
         "two extensions",
-        ": INC-enabled data types (IEDTs) and a NetFilter. IEDTs include basic types like integers and floating points, and collections like arrays and maps."
+        ": INC-enabled data types (IEDTs) and a NetFilter."
       ]
     },
     {
       "id": "09-s125",
       "topic": "09-k03",
       "page": 7,
-      "stem": "NetRPC 为识别重复包，在数据包中与序列号一起携带什么标记？",
+      "stem": "发送窗口循环使用时，NetRPC 的交换机需要区分新包与旧包的重传。除序列号外，包头还携带哪个标记来配合去重位图？",
       "options": [
-        "翻转位",
-        "脏页位",
-        "缓存有效位",
-        "事务锁位"
+        "随窗口轮次交替的翻转位",
+        "表示计算结果溢出的标记",
+        "表示请求清空状态的标记",
+        "表示启用条件转发的标记"
       ],
       "answer": "A",
-      "why": "翻转位与交换机位图配合，使窗口位置复用时仍能区分新包和已处理的包，避免一次重传被多次计入。",
+      "why": "序列号定位位图槽位，翻转位随窗口轮次交替，使交换机能判断该槽位上的本次更新是否已执行。溢出、清空和条件转发字段描述计算行为，不记录轮次。",
       "evidence": [
         "Every packet contains a sequence number (seq), and ",
         "a flip bit",
-        " that is set to 204 20th USENIX Symposium on Networked Systems Design and Implementation USENIX Association"
+        ""
       ]
     },
     {
       "id": "09-s417",
       "topic": "09-k04",
       "page": 6,
-      "stem": "NetRPC 要控制浮点近似保留几位小数，应该修改 NetFilter 的哪个字段？",
+      "stem": "NetRPC 将浮点数转换为整数做网内运算。要调整保留的小数位数，开发者应修改 NetFilter 的哪个字段？",
       "options": [
         "Precision",
         "seq",
@@ -127,7 +127,7 @@
         "ACK"
       ],
       "answer": "A",
-      "why": "Precision 影响整数化的缩放尺度。提高精度会挤压固定整数位宽下可表示的数值范围。",
+      "why": "Precision 控制整数化的缩放尺度。保留位数越多，固定字长下可容纳的数值范围越小。seq 用于编号，AppName 标识应用，ACK 表示确认。",
       "evidence": [
         "It contains a AppName that uniquely identifies an application, a ",
         "Precision field that specifies",
@@ -138,15 +138,15 @@
       "id": "09-s421",
       "topic": "09-k03",
       "page": 8,
-      "stem": "NetRPC 的客户端何时才可以复用前一窗口中相同位置来发送新包？",
+      "stem": "NetRPC 客户端准备发送新一轮窗口中的第 i 个包。为了安全复用去重位图的对应位置，上一轮必须满足什么条件？",
       "options": [
-        "本地发送队列腾出空间后",
-        "任意一个包返回确认后",
-        "前一窗口对应包被确认后",
-        "本地重传计时器到期后"
+        "上一轮首包已发送",
+        "上一轮任意一个包已确认",
+        "上一轮第 i 个包已确认",
+        "上一轮第 i 个包已超时"
       ],
       "answer": "C",
-      "why": "先确认前一窗口对应包已处理，才能复用这个位置。仅收到其他位置的确认不能说明此处操作已经完成。",
+      "why": "两个窗口的第 i 个包使用同一槽位。旧包被确认后才可用新翻转位复用该位置。只发出首包或确认别处的包不能证明该位置已处理，超时还可能需要重传。",
       "evidence": [
         "Recall that the client agent sends out the i-th packet in window t (denoted as P) ",
         "only after the i-th packet",

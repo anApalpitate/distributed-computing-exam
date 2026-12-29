@@ -81,34 +81,34 @@
       "id": "03-s032",
       "topic": "03-k04",
       "page": 3,
-      "stem": "Spanner 通过什么机制让同一 tablet 的多个副本对写入顺序达成一致？",
+      "stem": "Spanner 的同一个 tablet 有多个副本。哪种机制使它们对复制日志中的写入顺序达成一致？",
       "options": [
         "Paxos",
         "两阶段提交",
-        "TrueTime",
-        "两阶段锁"
+        "两阶段锁",
+        "TrueTime"
       ],
       "answer": "A",
-      "why": "Paxos 在组内决定复制日志的顺序。两阶段提交处理多个组之间的原子提交，TrueTime 提供时间范围。",
+      "why": "每个 tablet 的副本通过 Paxos 就日志顺序达成一致。两阶段提交协调跨组决定，两阶段锁约束并发访问，TrueTime 给出时间区间。",
       "evidence": [
         "To support replication, each spanserver implements a single ",
         "Paxos state machine",
-        " on top of each tablet. (An early Spanner incarnation supported multiple Paxos state machines per tablet, which allowed for more flexible replication configurations."
+        " on top of each tablet."
       ]
     },
     {
       "id": "03-s034",
       "topic": "03-k04",
       "page": 3,
-      "stem": "Spanner 的读写事务通过哪种加锁策略控制并发冲突？",
+      "stem": "Spanner 在读写事务中如何安排加锁与释放锁的次序，以控制并发冲突？",
       "options": [
-        "只锁协调者的目录",
-        "全程使用无锁快照",
-        "两阶段锁",
-        "每次读完就立即释放对应锁"
+        "只锁协调者所在分片",
+        "所有读写都使用无锁快照",
+        "按两阶段锁协议管理锁",
+        "每读完一项就释放对应的锁"
       ],
       "answer": "C",
-      "why": "两阶段锁约束获取和释放锁的次序。两阶段提交协调多个参与组是否提交，二者职责不同。",
+      "why": "两阶段锁把获取锁和释放锁分为两个阶段，一旦开始释放就不再获取新锁。参与组也要控制冲突，读写事务不能照搬只读快照的无锁路径，逐项读完就释放可能破坏加锁顺序。",
       "evidence": [
         "The lock table contains the state for ",
         "two-phase locking",
@@ -119,26 +119,26 @@
       "id": "03-s332",
       "topic": "03-k05",
       "page": 7,
-      "stem": "Spanner 副本的安全时间为 80，想读时间戳 85 的快照，应怎么办？",
+      "stem": "一个 Spanner 副本的安全时间是 80。客户端指定读取时间戳 85 的快照，且不能改变这个时间。怎样才能安全地完成读取？",
       "options": [
-        "等安全时间推进或换合适副本",
-        "本地时钟超过 85 就立刻读",
-        "把快照时间降为 80",
-        "直接返回最新已应用版本"
+        "等该副本的安全时间推进到 85",
+        "等本机时钟超过 85 就读取这个副本",
+        "将快照时间调整为当前安全时间 80",
+        "直接读取这个副本最新应用的版本"
       ],
       "answer": "A",
-      "why": "安全时间只覆盖到 80，副本可能还没收到 85 之前的全部更新。把时间改为 80 会改变要读的快照。",
+      "why": "此时也可换用安全时间已达 85 的副本。原副本的安全时间只保证截至 80 的更新已可见。本机时钟超过 85 不代表日志已应用完整，最新本地版本也可能缺更新。改读 80 会改变客户端指定的快照。",
       "evidence": [
         "Every replica tracks a value called ",
         "safe time",
-        " tsafe which is the maximum timestamp at which a replica is up-to-date. A replica can satisfy a read at a timestamp t if t <= tsafe."
+        " tsafe which is the maximum timestamp at which a replica is up-to-date."
       ]
     },
     {
       "id": "03-s337",
       "topic": "03-k03",
       "page": 8,
-      "stem": "Spanner 两个参与者的准备时间戳分别为 17 和 23。只考虑准备时间戳的下界，提交时间戳最早可取多少？",
+      "stem": "Spanner 中两个非协调参与组的准备时间戳分别为 17 和 23。只考虑这两个值对提交时间戳的约束，提交时间戳最小可以是多少？",
       "options": [
         "17",
         "20",
@@ -146,7 +146,7 @@
         "24"
       ],
       "answer": "C",
-      "why": "提交时间戳须不小于每个准备时间戳，故取最大值 23。实际提交还要满足时钟与单调性约束。",
+      "why": "提交时间戳不得小于任一准备时间戳，因此下界为 max(17, 23) = 23。17 和平均值 20 都小于 23，24 虽可满足该限制却不是最小值。实际选择还要考虑时钟和单调性约束。",
       "evidence": [
         "The commit timestamp s ",
         "must be greater or equal to all prepare",

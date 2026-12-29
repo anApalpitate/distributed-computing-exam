@@ -81,34 +81,34 @@
       "id": "13-s174",
       "topic": "13-k02",
       "page": 2,
-      "stem": "原始 RAG 如何按查询向量选择 top-K 候选文档？",
+      "stem": "原始 RAG 使用 DPR 得到问题向量后，怎样从文档向量索引中选出前 K 个候选？",
       "options": [
-        "按关键词重合数排序",
-        "最大内积搜索",
-        "按编辑距离排序",
-        "最小欧氏距离搜索"
+        "按词项重合数从高到低排序",
+        "按向量内积从大到小排序",
+        "按文本编辑距离从小到大排序",
+        "按向量欧氏距离从小到大排序"
       ],
       "answer": "B",
-      "why": "DPR 将问题和文档编码成向量，检索分数由内积给出。向量未归一化时，内积与余弦相似度的排序可能不同。",
+      "why": "DPR 的打分函数是问题与文档向量的内积，系统执行最大内积搜索。词项重合和编辑距离是文本层面的度量，未归一化向量的欧氏距离排序也未必与内积一致。",
       "evidence": [
         "For query x, we use ",
         "Maximum Inner Product",
-        " Search (MIPS) to find the top-K documents zi. For final prediction y, we treat z as a latent variable and marginalize over seq2seq predictions given different documents."
+        " Search (MIPS) to find the top-K documents zi."
       ]
     },
     {
       "id": "13-s175",
       "topic": "13-k04",
       "page": 2,
-      "stem": "RAG 在计算输出概率时如何处理检索文档 z？",
+      "stem": "给定问题 x，RAG 对若干候选文档分别计算生成概率。求最终输出概率时，文档 z 在模型中扮演什么角色？",
       "options": [
-        "需要边缘化的隐变量",
-        "固定的训练标签",
-        "唯一允许的输出文本",
-        "生成器的可训练参数"
+        "要对其可能取值求和的隐变量",
+        "每个问题都必须给定的训练标签",
+        "生成器必须逐字输出的目标文本",
+        "训练时直接更新的生成器参数"
       ],
       "answer": "A",
-      "why": "每份候选文档都有检索权重。对不同文档条件下的预测求加权和，就能在缺少逐题文档标签时学习生成答案。",
+      "why": "文档未必有逐题标注。模型用检索权重对各文档条件下的预测求和，这称为边缘化。文档提供证据，不要求逐字输出，也不是生成器权重。",
       "evidence": [
         "For final prediction y, we treat z as a ",
         "latent variable",
@@ -118,35 +118,35 @@
     {
       "id": "13-s476",
       "topic": "13-k03",
-      "page": 2,
-      "stem": "两份文档的检索权重是 0.6 和 0.4，对同一完整答案的条件概率分别为 0.5 和 0.25。按序列边缘化后的概率是多少？",
+      "page": 3,
+      "stem": "RAG-Sequence 检索到两份文档，权重分别为 0.6 和 0.4。只参考第一份时，某个完整答案的概率为 0.5，只参考第二份时为 0.25。综合两份文档后，该答案的概率是多少？",
       "options": [
-        "0.3",
+        "0.30",
         "0.125",
         "0.75",
-        "0.4"
+        "0.40"
       ],
       "answer": "D",
-      "why": "按文档加权求和，0.6 × 0.5 + 0.4 × 0.25 = 0.4。只看第一篇会漏掉第二项贡献。",
+      "why": "分别计算整句的加权贡献，0.6 × 0.5 + 0.4 × 0.25 = 0.40。0.30 只算了第一项，0.125 把两个条件概率相乘，0.75 直接相加而遗漏检索权重。",
       "evidence": [
-        "For final prediction y, we treat z as a ",
-        "latent variable",
-        " and marginalize over seq2seq predictions given different documents. but have only explored open-domain extractive question answering."
+        "The RAG-Sequence model uses the same retrieved document to generate the complete sequence. Technically, it treats the retrieved document as a ",
+        "single latent variable",
+        " that is marginalized to get the seq2seq probability p(y|x) via a top-K approximation."
       ]
     },
     {
       "id": "13-s482",
       "topic": "13-k05",
       "page": 1,
-      "stem": "核查 RAG 的错误答案时，发现含有关键事实的段落根本没有进入候选集。首先应排查哪一步？",
+      "stem": "RAG 给出的答案有误。检查发现资料库里有包含关键事实的段落，但检索返回的前 K 篇文档里没有它。应先检查哪个环节？",
       "options": [
-        "检索召回",
-        "生成阶段的束宽",
-        "答案的最大输出长度",
-        "解码阶段的重复惩罚"
+        "检索器对证据段落的召回",
+        "生成器的束搜索宽度",
+        "生成答案的长度上限",
+        "解码时的重复惩罚"
       ],
       "answer": "A",
-      "why": "先确认检索能否召回证据，再判断生成器是否利用了证据。只调解码参数不会改变已经取回的候选集。",
+      "why": "关键证据没有进入候选集，应先查段落是否被正确索引、检索分数和截取范围是否合适。束宽、输出长度和重复惩罚只影响拿到候选后的生成过程。",
       "evidence": [
         "We introduce RAG models where the parametric memory is a pre-trained seq2seq model and the non-parametric memory is a ",
         "dense vector index",

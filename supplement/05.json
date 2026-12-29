@@ -81,15 +81,15 @@
       "id": "05-s061",
       "topic": "05-k05",
       "page": 3,
-      "stem": "FaSST 使用不可靠 RDMA 数据报，RPC 请求方靠什么发现罕见的丢包？",
+      "stem": "FaSST 使用不可靠 RDMA 数据报时，请求方主要用什么办法察觉某次 RPC 可能丢包？",
       "options": [
-        "每包一次共识确认",
-        "检查数据库版本号",
-        "粗粒度超时",
-        "检查事务日志是否落盘"
+        "逐包收集多数副本的确认",
+        "对比两次读取的记录版本",
+        "检查 RPC 是否超时",
+        "查询远端日志的持久化进度"
       ],
       "answer": "C",
-      "why": "请求方以较粗粒度的超时发现未完成的 RPC。丢包罕见仍需要检测异常，数据报本身没有可靠交付保证。",
+      "why": "请求方设置粗粒度超时，长时间收不到响应就触发异常处理。版本用于发现冲突，日志用于恢复，正常收发无需逐包进行多数派确认。超时也可能由延迟造成。",
       "evidence": [
         "We detect these losses using ",
         "coarse-grained timeouts",
@@ -100,53 +100,53 @@
       "id": "05-s064",
       "topic": "05-k04",
       "page": 3,
-      "stem": "FaSST 的事务系统采用哪种数据复制模式？",
+      "stem": "FaSST 的事务系统为容忍节点故障，采用了哪种数据复制方式？",
       "options": [
         "主备复制",
-        "无主反熵",
-        "纠删码条带",
-        "多主异步合并"
+        "多主异步合并",
+        "无主仲裁复制",
+        "对等反熵复制"
       ],
       "answer": "A",
-      "why": "主副本处理记录操作，备份参与故障恢复。乐观并发控制和两阶段提交分别解决冲突检查和提交决定。",
+      "why": "FaSST 为记录区分主副本和备份，操作以主副本为中心。多主允许多个写入口，无主仲裁依赖副本集合，对等反熵依靠节点交换差异，均不符合论文的角色分工。",
       "evidence": [
         "It uses optimistic concurrency control, two-phase commit, and ",
         "primary-backup replication",
-        ". Our current implementation supports transactions on an unordered key-value store based on MICA [18], and maps 8-byte keys to opaque objects."
+        "."
       ]
     },
     {
       "id": "05-s361",
       "topic": "05-k04",
       "page": 11,
-      "stem": "FaSST 事务已取得部分键的锁，随后加锁遇到冲突。协调者应怎样处理先前取得的锁？",
+      "stem": "FaSST 协调者已经锁住部分键，接着发现另一个所需的键被占用，决定中止事务。怎样处理先前取得的锁？",
       "options": [
-        "把锁转交给备份副本",
-        "先提交已加锁的键",
-        "发送解锁 RPC",
-        "等下一个事务自行释放"
+        "把这些锁转交给备份副本",
+        "提交已加锁的部分写入再释放锁",
+        "向已经成功加锁的节点发送解锁 RPC",
+        "保留锁直到冲突事务替它解锁"
       ],
       "answer": "C",
-      "why": "本次事务需要中止并释放已经取得的锁，否则其他事务仍会被无效占用阻挡。",
+      "why": "中止时要主动释放本事务已取得的锁，避免继续阻塞其他事务。不能提交部分写入，也不能把锁转给备份或指望冲突方代为释放。",
       "evidence": [
         "If any key in R or W is already locked, the coordinator aborts the transaction by sending ",
         "unlock RPCs",
-        " for successfully locked keys. 2."
+        " for successfully locked keys."
       ]
     },
     {
       "id": "05-s362",
       "topic": "05-k03",
       "page": 2,
-      "stem": "FaSST 一次按门铃提交多个独立数据报，Doorbell batching 直接减少了什么？",
+      "stem": "FaSST 用 Doorbell batching 一次通知网卡提交多个独立数据报。与逐个通知相比，直接减少了什么？",
       "options": [
-        "链路上传输的数据报数",
-        "每个数据报的载荷字节数",
-        "事务需要访问的记录数",
-        "CPU 发起的 PCIe 事务"
+        "网络上传输的数据报数量",
+        "每个数据报携带的有效字节数",
+        "每笔事务访问的记录数量",
+        "CPU 发起的 PCIe 事务数"
       ],
       "answer": "D",
-      "why": "CPU 可以合并通知网卡的操作，减少 PCIe 事务。每个数据报仍可保持独立，网络包数未必减少。",
+      "why": "合并的是 CPU 向网卡提交工作的通知，因此 PCIe 事务数减少。网络上的包仍相互独立，包的内容和应用访问的记录数无需改变。",
       "evidence": [
         "This is made possible by using RDMA’s datagram transport that provides scalability, and allows “Doorbell batching” which saves CPU cycles by reducing ",
         "CPU-initiated PCIe",

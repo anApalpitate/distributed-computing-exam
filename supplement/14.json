@@ -81,15 +81,15 @@
       "id": "14-s185",
       "topic": "14-k04",
       "page": 1,
-      "stem": "思维链提示论文用哪三类推理任务检验方法能否跨任务生效？",
+      "stem": "研究者在哪三类推理任务上评估了思维链提示？",
       "options": [
-        "翻译、检索和摘要",
-        "算术、常识和符号",
-        "算术、翻译和分类",
-        "符号、聚类和检索"
+        "算术、阅读理解和翻译",
+        "算术、常识和符号推理",
+        "常识、文本分类和摘要",
+        "符号推理、检索和翻译"
       ],
       "answer": "B",
-      "why": "数学应用题、常识问答、末字母拼接与硬币翻转分别代表算术、常识和符号推理。",
+      "why": "数学应用题考算术，判断事件是否合理要用常识，末字母拼接和翻硬币考符号推理。翻译、分类、摘要和检索均不属于论文按这三类组织的实验。",
       "evidence": [
         "Experiments on three large language models show that chain-of-thought prompting improves performance on a range of ",
         "arithmetic, commonsense",
@@ -100,45 +100,45 @@
       "id": "14-s191",
       "topic": "14-k03",
       "page": 5,
-      "stem": "思维链论文的 Equation only 消融在问题与答案之间保留什么？",
+      "stem": "研究者想知道，解算术题时，模型是否需要用自然语言说明每一步运算。为单独考察这些文字说明的作用，对照组在最终答案之前应保留什么？",
       "options": [
-        "数学算式",
-        "纯自然语言解释",
-        "等长的占位符",
-        "答案后的完整推理"
+        "只保留解题算式",
+        "只保留文字说明",
+        "只保留一串点号",
+        "同时保留算式和说明"
       ],
       "answer": "A",
-      "why": "这个对照只保留数学表达式，用来分析自然语言中间解释是否有额外贡献。无意义占位符属于另一项对照。",
+      "why": "只保留算式，仍能展示计算关系，同时去掉文字说明，这就是 Equation only 对照。只留文字删掉了算式，点号连计算关系也去掉了，两者都保留则是完整示范。",
       "evidence": [
-        "",
-        "Equation only",
-        "."
+        "we test a variation where the model is prompted to output ",
+        "only a mathematical equation",
+        " before giving the answer."
       ]
     },
     {
       "id": "14-s487",
       "topic": "14-k03",
       "page": 6,
-      "stem": "思维链论文把解释移到答案之后，模型表现与普通少样本提示相比如何？",
+      "stem": "研究者把示例中的推理过程从最终答案之前移到答案之后。在这组算术实验中，模型的准确率与普通少样本提示相比如何？",
       "options": [
-        "仍能保持正常思维链的全部增益",
-        "明显低于普通提示",
-        "接近普通提示基线",
-        "明显超过正常思维链"
+        "提升幅度接近先推理后作答的提示",
+        "准确率明显低于普通少样本提示",
+        "准确率与普通少样本提示接近",
+        "提升幅度超过先推理后作答的提示"
       ],
       "answer": "C",
-      "why": "表现接近基线。解释出现在答案之后，无法为已经生成的答案提供中间计算，说明步骤出现的位置也很重要。",
+      "why": "在生成最终答案时，模型还不能利用随后才生成的推理。论文报告的结果接近普通提示基线，既没有明显下降，也没有保留或超过先推理后作答的收益。点号实验另行检验生成步数的作用。",
       "evidence": [
-        "This variant ",
+        "the chain of thought prompt is only given after the answer, isolating whether the model actually depends on the produced chain of thought to give the final answer. This variant ",
         "performs about the same as the baseline",
-        ", which suggests that variable computation by itself is not the reason for the success of chainof-thought prompting, and that there appears to be utility from expressing intermediate steps via natural language."
+        ""
       ]
     },
     {
       "id": "14-s489",
       "topic": "14-k04",
       "page": 4,
-      "stem": "按论文的末字母拼接规则，依次处理 red、blue、star，结果是什么？",
+      "stem": "按给定顺序取出 red、blue、star 各自的最后一个字母并拼接，得到哪个字符串？",
       "options": [
         "der",
         "red",
@@ -146,11 +146,11 @@
         "rbs"
       ],
       "answer": "A",
-      "why": "每个词只取最后一个字母，按原顺序得到 d、e、r。取首字母会误选 rbs。",
+      "why": "三个末字母依次是 d、e、r。red 是把三个末字母倒序排列，dar 把 blue 的末字母取错，rbs 取的是各词首字母。",
       "evidence": [
         "Q: Take the ",
         "last letters of the words",
-        " in “Lady Gaga” and concatenate them. A: The last letter of “Lady” is “y”."
+        " in “Lady Gaga” and concatenate them."
       ]
     }
   ]

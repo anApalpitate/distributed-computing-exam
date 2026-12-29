@@ -81,7 +81,7 @@
       "id": "20-s268",
       "topic": "20-k04",
       "page": 3,
-      "stem": "TPUv2 训练中，各节点需要汇总更新并让每个参与者拿到同一结果。采用哪种集合通信？",
+      "stem": "TPUv2 训练时，各节点要把各自的梯度逐元素相加，且每个节点都要拿到同一份求和结果。哪一种集合通信操作同时完成这两步？",
       "options": [
         "Reduce",
         "Broadcast",
@@ -89,7 +89,7 @@
         "All-reduce"
       ],
       "answer": "D",
-      "why": "All-reduce 既归约各节点的贡献，又把结果提供给所有参与者。普通 Reduce 只把结果送到指定根节点。",
+      "why": "All-reduce 先归约各节点的贡献，再让各节点得到结果。Reduce 只把结果交给指定节点，Broadcast 分发已有数据，All-gather 收齐各份梯度但不对它们求和。",
       "evidence": [
         "For training, most traffic is an ",
         "all-reduce over weight",
@@ -100,15 +100,15 @@
       "id": "20-s269",
       "topic": "20-k05",
       "page": 3,
-      "stem": "TPUv2 的软件栈中，哪个编译器把 TensorFlow 的计算映射到设备执行？",
+      "stem": "在论文描述的 TPUv2 软件栈中，哪个组件负责把 TensorFlow 计算图编译成设备可执行的程序？",
       "options": [
-        "JVM",
-        "NVRTC",
-        "GCC",
-        "XLA"
+        "TensorFlow 前端",
+        "CUDA 编译器 NVCC",
+        "LLVM 的通用 CPU 后端",
+        "XLA 编译器"
       ],
       "answer": "D",
-      "why": "TensorFlow 表达模型计算，XLA 负责面向目标硬件编译并进行算子融合等优化。",
+      "why": "TensorFlow 前端描述计算，XLA 针对 TPU 进行图优化和代码生成。NVCC 面向 CUDA，通用 CPU 后端也不负责生成 TPU 程序。",
       "evidence": [
         "After explaining the TPUv2 architecture, we describe the domain specific language (TensorFlow) and ",
         "compiler (XLA)",
@@ -119,7 +119,7 @@
       "id": "20-s563",
       "topic": "20-k04",
       "page": 4,
-      "stem": "TPUv2 集群的二分切面穿过 32 条链路，每条带宽 496 Gbit/s。按文中口径合计约多少？",
+      "stem": "TPUv2 超级计算机的一个二分切面穿过 32 条链路，每条链路计入 496 Gbit/s。按十进制换算，这个切面的总带宽约为多少？",
       "options": [
         "15.9 Tbit/s",
         "1.98 Tbit/s",
@@ -127,26 +127,26 @@
         "31.7 Tbit/s"
       ],
       "answer": "A",
-      "why": "32 × 496 = 15,872 Gbit/s，按十进制约为 15.9 Tbit/s。这里单位为比特，无需除以 8。",
+      "why": "32 × 496 = 15 872 Gbit/s，约为 15.9 Tbit/s。1.98 多做了比特到字节的转换，0.496 只计算一条，31.7 重复计算了方向。",
       "evidence": [
         "The TPUv2 supercomputer uses a 16x16 2D torus (256 chips), which is ",
         "32 links x 496",
-        "Gbits/s = 15.9Terabits/s of bisection bandwidth. As a comparison, a separate Infiniband switch (used in CPU clusters) that connected 64 hosts (each with, say, four DSA chips) has 64 ports using “only” 100Gbit/s links and a bisection bandwidth of at most 6.4Terabits/s."
+        "Gbits/s = 15.9Terabits/s of bisection bandwidth."
       ]
     },
     {
       "id": "20-s565",
       "topic": "20-k03",
       "page": 6,
-      "stem": "TPU 使用 BF16 乘法时，论文中用于内部累加的数值格式是什么？",
+      "stem": "TPU 用 BF16 表示矩阵乘法的输入。为减少大量乘积连续相加时的舍入误差，内部累加使用什么格式？",
       "options": [
         "INT8",
-        "FP16",
+        "IEEE FP16",
         "BF16",
         "FP32"
       ],
       "answer": "D",
-      "why": "连加大量乘积容易积累舍入误差。使用 FP32 累加可以保留更多有效数字，同时让乘法使用较低精度。",
+      "why": "论文将乘法输入与内部累加分开。FP32 累加保留更多有效位，FP16 和 BF16 的有效精度较低，INT8 还需要另外规定缩放和取整规则。",
       "evidence": [
         "We found that: ˲ Matrix multiplication outputs and ",
         "internal sums must remain",

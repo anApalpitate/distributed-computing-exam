@@ -172,19 +172,19 @@ SIMT 允许按单个线程的思路写程序，硬件把 32 个线程组成一�
 
 <a id="17-q01"></a>
 
-**1. 不同画面中，顶点着色和像素着色的工作量比例会变化。与给两个阶段各自配备固定数量的处理器相比，统一着色架构最直接改善了什么？**
+**1. 不同画面需要的顶点着色和像素着色工作量比例不同。与两类处理器数量各自固定的设计相比，Tesla 的统一着色架构怎样减少闲置？**
 
-- A. 主机与显存间的传输带宽
-- B. 不同着色阶段间的资源利用
-- C. 每个线程能访问的物理地址范围
-- D. 跨线程块屏障的等待时间
+- A. 把各阶段的中间结果固定存入独立显存
+- B. 让同一批处理器随负载承担不同着色任务
+- C. 让顶点和像素阶段始终各占一半处理器
+- D. 把一个阶段的空闲周期留到下一帧使用
 
 <details>
 <summary>查看答案与依据 · 17-q01</summary>
 
 ### 17-q01　**答案 B**
 
-固定划分时，顶点处理器忙不过来，空闲的像素处理器也无法分担。统一架构让两类着色程序共用处理器，调度器可以把更多执行资源分给当下较忙的阶段，减少空闲。
+统一的处理器可以执行不同着色程序，某阶段负载增大时能用上其他阶段闲下来的资源。固定平分仍会失衡，改变存储位置不能调剂算力，空闲周期也无法积存。
 
 [原文第 1–3 页](../markdown/17-Tesla.md#p1) · [回看原理](#17-k01) · [重答本题](#17-q01)
 
@@ -192,84 +192,81 @@ SIMT 允许按单个线程的思路写程序，硬件把 32 个线程组成一�
 
 <a id="17-q02"></a>
 
-**2. 哪一个是负责管理执行线程组的硬件单元？**
+**2. Tesla 架构中，哪个硬件单元含有线程调度逻辑，可以选择就绪的 warp 并发射指令？**
 
-- A. 线程块的索引
-- B. 一个 warp
-- C. kernel 的参数表
-- D. SM
+- A. 纹理单元
+- B. 光栅操作单元
+- C. 显存控制器
+- D. 流多处理器（SM）
 
 <details>
 <summary>查看答案与依据 · 17-q02</summary>
 
 ### 17-q02　**答案 D**
 
-SM 是硬件，索引和参数是程序用来描述工作的工具。
+SM 内的 SIMT 指令单元管理和调度 warp。纹理单元负责采样，光栅操作单元处理像素输出，显存控制器负责存储器访问。
 
-[原文第 4–6 页](../markdown/17-Tesla.md#p4) · [回看原理](#17-k02) · [重答本题](#17-q02)
+[原文第 6 页](../markdown/17-Tesla.md#p6) · [回看原理](#17-k02) · [重答本题](#17-q02)
 
 </details>
 
 <a id="17-q03"></a>
 
-**3. 哪种情况直接构成 warp 内分歧？**
+**3. 在 Tesla 上，以下哪种执行情况会造成同一 warp 内的分支分歧？**
 
-- A. 两个独立 warp 做不同工作
-- B. 两个线程块结束时间不同
-- C. 同一 warp 的线程读取不同地址但执行相同指令
-- D. 同一 warp 的线程选择了不同路径
+- A. 不同 warp 分别进入不同分支
+- B. 同一 warp 执行相同指令但访问不同地址
+- C. 不同线程块在不同时间完成计算
+- D. 同一 warp 的部分线程走 if，其余走 else
 
 <details>
 <summary>查看答案与依据 · 17-q03</summary>
 
 ### 17-q03　**答案 D**
 
-判断分支分歧，要看同一个 warp 内的线程是否在同一处分支上选择了不同的执行路径。
-- **同一 warp 走不同路径**，构成分歧。
-- **同一 warp 读不同地址**，若执行的指令相同，只能说明访存地址不同。
-- **不同 warp 做不同工作**，它们可以独立调度，不能据此判定某个 warp 内部发生分歧。
+分歧要求同一 warp 内活跃线程选择不同的控制路径。不同 warp 可以独立选择路径，块结束时间也可不同。访问地址不同影响访存合并，未必改变指令路径。
 
-[原文第 6–7 页](../markdown/17-Tesla.md#p6) · [回看原理](#17-k03) · [重答本题](#17-q03)
+[原文第 6 页](../markdown/17-Tesla.md#p6) · [回看原理](#17-k03) · [重答本题](#17-q03)
 
 </details>
 
 <a id="17-q04"></a>
 
-**4. 在 Tesla 架构上，同一 warp 的线程执行同一条全局内存加载指令。若它们读取同一内存块中满足对齐要求的相邻元素，主要有利于什么？**
+**4. 在 Tesla 上，同一 warp 的线程执行相同的全局内存加载指令。若相邻线程依次读取对齐内存段中的连续元素，最直接的好处是什么？**
 
-- A. 增加算法分支数
-- B. 扩展单个寄存器位宽
-- C. 合并内存请求
-- D. 建立跨块屏障
+- A. 减少同一指令的分支路径数
+- B. 减少每个线程申请的寄存器数
+- C. 把多次访存合并为较少的事务
+- D. 把全局内存访问转为共享内存访问
 
 <details>
 <summary>查看答案与依据 · 17-q04</summary>
 
 ### 17-q04　**答案 C**
 
-这些地址可由较少的内存块访问覆盖，硬件便有机会把多次线程访存合并成较少的内存请求。地址相邻只影响取数方式，线程是否发生分支分歧取决于执行路径。
+对齐且相邻的地址更容易由少数内存事务覆盖。地址排列不决定控制流和寄存器需求，数据也不会因此自动转入共享内存。
 
-[原文第 7–8 页](../markdown/17-Tesla.md#p7) · [回看原理](#17-k04) · [重答本题](#17-q04)
+[原文第 8 页](../markdown/17-Tesla.md#p8) · [回看原理](#17-k04) · [重答本题](#17-q04)
 
 </details>
 
 <a id="17-q05"></a>
 
-**5. 普通 CUDA 网格中，若程序只有在线程块 0 先于线程块 1 完成时才能得到正确结果，这违反了 CUDA 对线程块调度的哪项基本假设？**
+**5. 一个普通 CUDA 网格中，块 1 只有读到块 0 的最终结果才能算对。程序却仅凭块号认定块 0 一定先执行完。为什么这种写法不可靠？**
 
-- A. 不同块可按任意顺序调度
-- B. 每个线程都有索引
-- C. 一个 warp 有固定大小
-- D. 块内可以有共享内存
+- A. 不同块的执行顺序不由块号保证
+- B. 同一块内线程没有共同的块号
+- C. 不同块不能访问同一全局内存地址
+- D. 一个网格中的块必须同时启动
 
 <details>
 <summary>查看答案与依据 · 17-q05</summary>
 
 ### 17-q05　**答案 A**
 
-块号用于标识工作范围，调度器可以先运行块 1，也可以让两块同时运行。若结果依赖块 0 先完成，换一种合法的调度顺序就可能出错，程序因而破坏了各块可按任意顺序调度的前提。
+Tesla 可以把独立的线程块分发给可用的 SM，块 1 可能先运行或与块 0 重叠。块内线程共享块号，不同块可以访问全局内存，但这两点都不建立先后关系。依赖前一阶段结果时可分两次启动内核。
 
-[原文第 12–15 页](../markdown/17-Tesla.md#p12) · [回看原理](#17-k05) · [重答本题](#17-q05)
+[原文第 12–14 页](../markdown/17-Tesla.md#p12) · [回看原理](#17-k05) · [重答本题](#17-q05)
 
 </details>
 
@@ -283,19 +280,19 @@ SM 是硬件，索引和参数是程序用来描述工作的工具。
 
 <a id="17-s228"></a>
 
-**补228 · 基础　Tesla 架构的 SM 使用 SIMT 执行模型。SIMT 的含义是什么？**
+**补228 · 基础　Tesla 的流多处理器以 SIMT 方式执行线程。SIMT 的全称是什么？**
 
 - A. 单指令多数据
 - B. 单指令多线程
 - C. 多指令单数据
-- D. 多指令多数据
+- D. 多指令多线程
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 B**　同一条指令作用于一组线程，每个线程保留自己的状态。SIMD 的名称强调数据通道，SIMT 强调线程。
+**答案 B**　SIMT 中 T 代表线程。一个 warp 共同执行一条指令，各线程有独立状态。单指令多数据是 SIMD，另外两项都把单指令误作多指令。
 
-<p lang="en"><strong>Single-instruction, multiple-thread</strong>. To manage and execute hundreds of threads running Figure 3.</p>
+<p lang="en"><strong>Single-instruction, multiple-thread</strong>.</p>
 
 [原文第 5 页](../markdown/17-Tesla.md#p5) · [回看原理](#17-k02) · [返回本题](#17-s228)
 
@@ -303,19 +300,19 @@ SM 是硬件，索引和参数是程序用来描述工作的工具。
 
 <a id="17-s525"></a>
 
-**补525 · 应用　在 Tesla 上，同一个线程块有 65 个线程，至少需要多少个 warp？**
+**补525 · 应用　Tesla 上一个线程块共有 65 个线程。硬件需要为它组织多少个 warp？**
 
-- A. 1
+- A. 2
 - B. 3
 - C. 4
-- D. 2
+- D. 5
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 B**　每个 warp 有 32 个线程位置。两个 warp 只能容纳 64 个线程，剩下的一个线程也需要第三个 warp。
+**答案 B**　一个 warp 最多容纳 32 个线程。两个只能覆盖 64 个，第 65 个还需第三个 warp，末组其余位置闲置，不用再补成四组或五组。
 
-<p lang="en">The SM’s SIMT multithreaded instruction unit creates, manages, schedules, and executes threads in groups of <strong>32 parallel threads</strong> called warps. The term warp originates from weaving, the first parallelthread technology.</p>
+<p lang="en">The SM’s SIMT multithreaded instruction unit creates, manages, schedules, and executes threads in groups of <strong>32 parallel threads</strong> called warps.</p>
 
 [原文第 6 页](../markdown/17-Tesla.md#p6) · [回看原理](#17-k02) · [返回本题](#17-s525)
 
@@ -323,17 +320,17 @@ SM 是硬件，索引和参数是程序用来描述工作的工具。
 
 <a id="17-s529"></a>
 
-**补529 · 应用　Tesla 的一个 warp 正等待内存数据，SM 怎样利用这段空闲时间？**
+**补529 · 应用　一个 warp 正等待访存结果，已经没有可执行的独立指令。若同一 SM 还有其他就绪的 warp，它如何利用这段时间？**
 
-- A. 等这个 warp 的全部访存结束
-- B. 调度其他就绪 warp
-- C. 把未完成的指令迁往另一个 GPU
-- D. 跳过依赖该数据的指令并丢弃结果
+- A. 等当前 warp 的数据返回后再发射指令
+- B. 选择另一个就绪的 warp 发射指令
+- C. 把等待中的 warp 迁移到其他 SM
+- D. 先执行依赖未返回数据的下一条指令
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 B**　调度器选择就绪的 warp 发射指令，用其他线程的工作覆盖等待。原访存操作本身仍然需要时间。
+**答案 B**　调度器可在就绪的 warp 之间切换，用别的工作覆盖等待时间。它不需要迁移线程，也不能忽略数据依赖。只有没有可发射的工作时才会出现空闲周期。
 
 <p lang="en">At each instruction issue time, the SIMT multithreaded instruction unit selects a warp that is <strong>ready to execute</strong> and issues the next instruction to that warp’s active threads.</p>
 
@@ -345,17 +342,17 @@ SM 是硬件，索引和参数是程序用来描述工作的工具。
 
 <a id="17-s231"></a>
 
-**补231 · 基础　按 Tesla 论文，同一 warp 中的线程选择不同分支，硬件如何执行？**
+**补231 · 基础　在 Tesla 架构上，同一个 warp 的活跃线程分别进入 if 和 else。硬件如何处理这两条路径？**
 
-- A. 为每条路径分配一个新 SM
-- B. 只运行线程较多的分支
-- C. 让每个线程独立发射不同指令
-- D. 串行执行不同路径
+- A. 将两个分支分别分配到不同的 SM
+- B. 先执行线程较多的路径并丢弃另一条
+- C. 让两个分支在同一 warp 中同时发射指令
+- D. 依次执行两条路径，暂时屏蔽未走当前路径的线程
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 D**　执行某条路径时，走其他路径的线程被暂时屏蔽。依次完成各条路径后再汇合。
+**答案 D**　Tesla 对同一 warp 实际走到的路径串行执行，再让线程汇合。它不会因分歧迁移到别的 SM、舍弃少数线程或在同一 warp 中并行发射两个分支。
 
 <p lang="en">If threads of a warp diverge via a datadependent conditional branch, the warp <strong>serially executes</strong> each branch path taken, disabling threads that are not on that path, and when all paths complete, the threads reconverge to the original execution path.</p>
 

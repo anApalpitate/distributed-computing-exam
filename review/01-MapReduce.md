@@ -203,19 +203,19 @@ Combiner 则在 Map 端提前汇总重复键，缩小发往 Reduce 的中间数�
 
 <a id="01-q01"></a>
 
-**1. 词频统计中，调用一次用户的 Reduce 函数通常收到什么？**
+**1. 用 MapReduce 统计词频，Map 为每次出现的词输出一条计数。框架每次调用用户编写的 Reduce 函数时，会传入什么？**
 
-- A. 同一个词对应的单个原始偏移量
-- B. 全局按频率排好的所有词
-- C. 同一输入切片中所有词的列表
-- D. 一个词和该词的一组计数
+- A. 一个词和它在原文中的首个偏移量
+- B. 一个分区号和分区内所有词的总数
+- C. 一个分片号和该分片的全部词
+- D. 一个词和对应的一组计数
 
 <details>
 <summary>查看答案与依据 · 01-q01</summary>
 
 ### 01-q01　**答案 D**
 
-Reduce 的输入按中间键分组。原始切片是 Map 的输入。同一切片中的不同词可能进入不同组。
+框架按中间键分组，同一个词来自各个分片的计数会一起传入。偏移量可用作原始输入键，分片是 Map 读取的单位，一个 Reduce 分区则可能包含许多不同的词。
 
 [原文第 1–2 页](../markdown/01-MapReduce.md#p1) · [回看原理](#01-k01) · [重答本题](#01-q01)
 
@@ -223,41 +223,41 @@ Reduce 的输入按中间键分组。原始切片是 Map 的输入。同一切�
 
 <a id="01-q02"></a>
 
-**2. 词频统计时，各个 Map 都用词本身作中间键。同一个词出现在不同输入分片中，哪一步保证这些计数被送到同一个 Reduce 任务？**
+**2. 同一个词出现在不同输入分片中，各个 Map 都用词本身作中间键。哪一步保证各处的计数被送到同一个 Reduce 任务？**
 
-- A. 选择相同的输入机器
-- B. 让所有 Map 同时完成
-- C. 一致地按中间键分区
-- D. 按输入文件名排序
+- A. 让各 Map 分别按词的字典序排序
+- B. 让各 Map 分别合并本地相同的词
+- C. 让各 Map 按同一规则对中间键分区
+- D. 让各 Map 按输入文件名分配输出
 
 <details>
 <summary>查看答案与依据 · 01-q02</summary>
 
 ### 01-q02　**答案 C**
 
-所有 Map 对同一个键使用相同的分区规则，所以来自不同机器的同一个词会得到相同的分区号，由同一个 Reduce 任务接收。排序发生在分区之后，负责把同键记录聚到一起。
+同一个键经相同分区函数得到同一分区号，该分区由一个 Reduce 任务负责。局部排序和合并都不决定去向，按文件名分区还可能拆散同一个词。
 
-[原文第 3–4、6 页](../markdown/01-MapReduce.md#p3) · [回看原理](#01-k02) · [重答本题](#01-q02)
+[原文第 4、6 页](../markdown/01-MapReduce.md#p4) · [回看原理](#01-k02) · [重答本题](#01-q02)
 
 </details>
 
 <a id="01-q03"></a>
 
-**3. 在论文描述的 MapReduce 系统中，工作机 A 完成一个 Map 任务后失联。此时仍有 Reduce 任务尚未拉取该 Map 的输出。Master 为什么要把这个已完成的 Map 任务交给其他工作机重做？**
+**3. 一台工作机完成 Map 任务后失联，一些 Reduce 任务还没有拉取它的输出。按原论文的实现，Master 为什么要安排另一台工作机重做这个 Map 任务？**
 
-- A. 原始输入在计算后被自动删除
-- B. 接管的节点必须重新选择分区函数
-- C. 所有 Reduce 都必须回滚
-- D. 其余工作机无法再读取 A 本地磁盘上的中间结果
+- A. 原始输入分片会在 Map 完成时被删除
+- B. 接管的节点必须选择新的分区函数
+- C. 所有 Reduce 任务都要回滚
+- D. 尚未取走的中间结果只保存在失联机器本地
 
 <details>
 <summary>查看答案与依据 · 01-q03</summary>
 
 ### 01-q03　**答案 D**
 
-这个 Map 任务的中间结果只保存在 A 的本地磁盘上。A 失联后，即使文件完好，其他机器也读不到它。Master 因此安排另一台工作机重读原输入分片，重新生成中间结果。
-- **尚未取数的 Reduce** 按 Master 通知的新地址，读取自己需要的分区。
-- **已经取数的 Reduce** 继续处理手里的数据，无需回滚。
+Map 输出先写本地磁盘。其他工作机读不到这份中间结果，只能从仍可访问的原始输入重新生成。重做时仍使用原来的分区规则。
+- **尚未取数的 Reduce** 根据 Master 通知的新地址拉取相应分区。
+- **已经取数的 Reduce** 继续处理已取得的数据，无需回滚。
 
 [原文第 4–5 页](../markdown/01-MapReduce.md#p4) · [回看原理](#01-k03) · [重答本题](#01-q03)
 
@@ -265,39 +265,39 @@ Reduce 的输入按中间键分组。原始切片是 Map 的输入。同一切�
 
 <a id="01-q04"></a>
 
-**4. 词频统计中，同一 Map 任务为一个高频词输出了许多条计数为 1 的记录。怎样在保持最终词频不变的前提下，减少 Shuffle 传输的数据量？**
+**4. 词频统计时，同一个 Map 为一个高频词产生了许多计数为 1 的记录。怎样在保留准确词频的同时减少 Shuffle 传输量？**
 
-- A. 先按词在 Map 端求局部和
-- B. 让任务最后一起启动
-- C. 增大最终输出的副本数
-- D. 给输入多放一个副本
+- A. 用 Combiner 在 Map 端按词求和
+- B. 在 Map 端按词排序后逐条发送
+- C. 在 Map 端为每个词只保留第一次出现的记录
+- D. 让 Reduce 收齐所有记录后再按词合并
 
 <details>
 <summary>查看答案与依据 · 01-q04</summary>
 
 ### 01-q04　**答案 A**
 
-求和可以分组进行。比如把同一台工作机上“猫”的 100 条计数先合成一条（猫，100），Reduce 再把各处的计数相加，总数不变，跨机传输的记录却少了。增加输入副本只影响读取输入的位置。
+加法可以分组。100 条相同词的记录可合成一条计数为 100 的记录。排序后逐条发仍有 100 条，只保留首条会丢掉 99 次出现，在 Reduce 合并时数据已传过网络。
 
-[原文第 5–6 页](../markdown/01-MapReduce.md#p5) · [回看原理](#01-k04) · [重答本题](#01-q04)
+[原文第 6 页](../markdown/01-MapReduce.md#p6) · [回看原理](#01-k04) · [重答本题](#01-q04)
 
 </details>
 
 <a id="01-q05"></a>
 
-**5. 作业临近结束，只剩一个任务进展很慢。原工作机仍有响应，集群中还有空闲工作机。为缩短作业的收尾时间，框架可以采取哪项措施？**
+**5. 作业临近结束，最后一个任务进展缓慢但仍有响应。还有空闲工作机。MapReduce 怎样在保留已有进度的同时缩短等待时间？**
 
-- A. 直接采用其他分区的结果
-- B. 等待所有任务结束再合并输入
-- C. 将副本只用于已完成的任务
-- D. 为该任务启动备份执行
+- A. 终止原任务，再把它交给空闲工作机
+- B. 调低其他已完成任务的优先级
+- C. 等工作机超时后再安排失败重试
+- D. 同时启动该任务的备份执行
 
 <details>
 <summary>查看答案与依据 · 01-q05</summary>
 
 ### 01-q05　**答案 D**
 
-框架可以让空闲工作机并行执行同一个任务，原任务继续运行，采用先完成的那份结果。这样即使原机器持续变慢，也有机会提前结束作业。其他分区处理的数据不同，不能拿来替代。
+备份执行保留原任务，同时让另一台机器竞争完成。终止后重跑会失去已有进度，等待超时对仍有响应的慢任务未必有效，已完成任务也不能再让出计算时间。
 
 [原文第 6、10 页](../markdown/01-MapReduce.md#p6) · [回看原理](#01-k05) · [重答本题](#01-q05)
 
@@ -313,37 +313,37 @@ Reduce 的输入按中间键分组。原始切片是 Map 的输入。同一切�
 
 <a id="01-s007"></a>
 
-**补007 · 基础　MapReduce 默认怎样把一个中间键分给 R 个 Reduce 分区？**
+**补007 · 基础　有 R 个 Reduce 分区，编号从 0 开始。MapReduce 默认怎样计算一对中间数据 (key, value) 的分区号？**
 
 - A. hash(key) mod R
-- B. 按输入行号取余
-- C. hash(value) mod R
-- D. 按 Map 任务号取余
+- B. hash(value) mod R
+- C. hash(输入文件名) mod R
+- D. Map 任务编号 mod R
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 A**　同一中间键的哈希值相同，取余后落到同一分区。用输入偏移或某条记录的值分区，可能拆散同键记录。
+**答案 A**　默认对中间键取哈希后对 R 取余。值、输入文件和 Map 编号都可能在同一键的不同记录间变化，用它们分区可能拆散同键数据。
 
-<p lang="en">Reduce invocations are distributed by partitioning the intermediate key space into R pieces using a partitioning function (e.g., <strong>hash(key)</strong> mod R).</p>
+<p lang="en">A default partitioning function is provided that uses hashing (e.g. “<strong>hash(key) mod R</strong>”).</p>
 
-[原文第 4 页](../markdown/01-MapReduce.md#p4) · [回看原理](#01-k02) · [返回本题](#01-s007)
+[原文第 6 页](../markdown/01-MapReduce.md#p6) · [回看原理](#01-k02) · [返回本题](#01-s007)
 
 </details>
 
 <a id="01-s311"></a>
 
-**补311 · 应用　默认哈希分区下，各分区内部按键递增。按分区号直接拼接，能保证什么？**
+**补311 · 应用　MapReduce 采用默认哈希分区，每个 Reduce 分区内部按键递增输出。按分区号依次拼接这些输出，可保证怎样的顺序？**
 
-- A. 分区内仍有序，全局未必有序
-- B. 分区之间必然按键递减
-- C. 只有分区间有序，分区内无序
-- D. 分区内外都按键递增
+- A. 分区内部有序，跨分区未必有序
+- B. 分区内部有序，跨分区也递增
+- C. 分区内部有序，跨分区按键递减
+- D. 分区内部无序，跨分区按键递增
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 A**　哈希桶编号不代表键的大小。某个小键完全可能排到编号更大的桶中。
+**答案 A**　拼接保留各分区内部原有的顺序。哈希桶编号不表示键的大小，编号较大的桶里也能有较小的键，所以跨分区既不保证递增也不保证递减。
 
 <p lang="en">4.2 Ordering Guarantees We guarantee that within a given partition, the intermediate key/value pairs are processed in <strong>increasing key</strong> order.</p>
 
@@ -355,17 +355,17 @@ Reduce 的输入按中间键分组。原始切片是 Map 的输入。同一切�
 
 <a id="01-s011"></a>
 
-**补011 · 基础　MapReduce 在分配 Map 任务时，如何直接降低读取原始输入的网络开销？**
+**补011 · 基础　Master 为 Map 任务选择工作机时，哪种调度方式能直接减少读取原始输入时的网络流量？**
 
-- A. 在 Map 端启用 Combiner
-- B. 增加 Reduce 分区数
-- C. 按中间键范围分区
-- D. 靠近数据副本调度 Map
+- A. 优先靠近负责该键的 Reduce 任务
+- B. 优先靠近保存最终输出的设备
+- C. 优先靠近运行 Master 的工作机
+- D. 优先在输入副本所在或邻近的机器运行
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 D**　优先让持有输入副本的机器执行 Map，可以本地读。Combiner 减少的是后续 Shuffle 流量。
+**答案 D**　本地副本能避免跨机读取，附近副本可以减少跨交换机流量。Reduce 位置主要影响中间数据传送，最终输出和 Master 的位置都不能说明输入存在哪里。
 
 <p lang="en">Failing that, it attempts to schedule a map task <strong>near a replica</strong> of that task’s input data (e.g., on a worker machine that is on the same network switch as the machine containing the data).</p>
 
@@ -375,19 +375,19 @@ Reduce 的输入按中间键分组。原始切片是 Map 的输入。同一切�
 
 <a id="01-s308"></a>
 
-**补308 · 应用　要求全班平均分，各组人数不同。用 Combiner 局部汇总后，应传递哪组数据？**
+**补308 · 应用　全班分成几个大小不同的小组。各组先用 Combiner 做局部汇总，Reducer 还要据此准确算出全班的平均分。每组应传哪两个量？**
 
-- A. 组均值和组号
-- B. 总分和人数
-- C. 总分和最高分
-- D. 组均值和最低分
+- A. 小组均分和组号
+- B. 小组总分和人数
+- C. 小组总分和最高分
+- D. 小组均分和最低分
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 B**　各组合并总分和人数，再相除。直接平均两个均值会让人数较少的一组权重偏大。
+**答案 B**　把各组总分相加再除以总人数。各组人数不等时，直接平均组均分会让小组权重偏大。组号和最高、最低分都不能补出缺少的人数。
 
-<p lang="en">We allow the user to specify an optional Combiner function that does <strong>partial merging</strong> of this data before it is sent over the network. The Combiner function is executed on each machine that performs a map task.</p>
+<p lang="en">We allow the user to specify an optional Combiner function that does <strong>partial merging</strong> of this data before it is sent over the network.</p>
 
 [原文第 6 页](../markdown/01-MapReduce.md#p6) · [回看原理](#01-k04) · [返回本题](#01-s308)
 

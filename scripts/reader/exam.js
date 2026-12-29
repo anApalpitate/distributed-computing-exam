@@ -4,7 +4,19 @@ const examRoom=(()=>{
   const rpcQ=byId.get('rpc-q01');
   const chapterOf=q=>chapters.find(c=>c.id===owner.get(q.id));
   const topicOf=q=>chapterOf(q).topics.find(t=>t.questions.some(x=>x.id===q.id));
-  const historyKey=storeKey+'.attempt.';
+  const oldHistoryKey=storeKey+'.attempt.', historyKey=oldHistoryKey+'v2.';
+  const historyFor=id=>(revised(id)?historyKey:oldHistoryKey)+id;
+  function previousAttempt(id){
+    const a=revised(id)&&readLocal(oldHistoryKey+id);
+    if(a&&isChoice(id,a.pick)&&Number.isSafeInteger(a.errors)&&a.errors>=0) return a;
+  }
+  const oldVersion=(sheet,id)=>sheet.revision!==2&&revised(id);
+  function sheetQuestion(sheet,id){
+    const q=byId.get(id);
+    if(!oldVersion(sheet,id)) return q;
+    const old=previous[id];
+    return {...q,...old,analysis:'<p>'+esc(old.explanation)+'</p>'};
+  }
   const sheetKey=storeKey+'.sheet.v1', reportKey=storeKey+'.report.v1';
   const attempts=new Map();
   const isChoice=(id,value)=>typeof value==='string'&&!!byId.get(id)?.choices?.[value]&&/^[A-D]$/.test(value);
@@ -23,7 +35,7 @@ const examRoom=(()=>{
     }
   }
   function readAttempt(id){
-    const a=readLocal(historyKey+id);
+    const a=readLocal(historyFor(id));
     if(a&&isChoice(id,a.pick)&&Number.isSafeInteger(a.errors)&&a.errors>=0) attempts.set(id,a);
     else attempts.delete(id);
   }
@@ -47,13 +59,15 @@ const examRoom=(()=>{
       const errors=(attempts.get(id)?.errors||0)+Number(byId.get(id).correct!==pick);
       const entry={pick,errors};
       attempts.set(id,entry);
-      writeLocal(historyKey+id,entry);
+      writeLocal(historyFor(id),entry);
     }
     updateTotal();
   }
   window.addEventListener('storage',e=>{
-    if(e.key?.startsWith(historyKey)){
-      readAttempt(e.key.slice(historyKey.length));
+    if(e.key?.startsWith(oldHistoryKey)){
+      const id=e.key.slice(e.key.startsWith(historyKey)?historyKey.length:oldHistoryKey.length);
+      if(!byId.has(id)) return;
+      readAttempt(id);
       updateTotal();
       updateProgress();
     }
@@ -220,7 +234,7 @@ const examRoom=(()=>{
   function askStart(items,title,extra={}){
     const ids=[...new Set(items.map(q=>q.id))];
     if(!ids.length) return home();
-    pending={...extra,ids,title,index:0,picks:{},flags:[],text:'',ink:[],onPaper:false,steps:[]};
+    pending={...extra,revision:2,ids,title,index:0,picks:{},flags:[],text:'',ink:[],onPaper:false,steps:[]};
     if(!draft) return start();
     show('已有未交卷的练习',`<div class="examConfirm"><h3>${esc(draft.title)} · 已答 ${answered(draft)} / ${draft.ids.length}</h3>
       <p>开始「${esc(title)}」会替换当前草稿。收藏、笔记和已核对的结果都会保留。</p>
@@ -357,9 +371,9 @@ const examRoom=(()=>{
   function renderItem(){
     if(!draft) return home();
     pending=null;
-    const {ids,index}=draft, id=ids[index], q=byId.get(id);
+    const {ids,index}=draft, id=ids[index], q=sheetQuestion(draft,id);
     const needContext=q.source==='peer'||q.source==='mock'&&/论文|原文|文中|图 \d|两款设备|该超节点|提交等待|排队持续|总信用|同一任务的|TF32/.test(q.name);
-    const subject=`<span class="sourceContext">${sourceName(q)} · ${esc(q.num)}${needContext?' · '+esc(chapterOf(q).name):''}</span>`;
+    const subject=`<span class="sourceContext">${oldVersion(draft,id)?'旧版 · ':''}${sourceName(q)} · ${esc(q.num)}${needContext?' · '+esc(chapterOf(q).name):''}</span>`;
     const choiceHtml=q.choices?`<div class="choices examChoices" role="radiogroup" aria-label="第 ${index+1} 题">
       ${Object.entries(q.choices).map(([key,text])=>`<label><input type="radio" name="sheetPick" value="${key}" ${draft.picks[id]===key?'checked':''}>
       <b>${key}</b><span>${esc(text)}</span></label>`).join('')}</div>`:rpcPrompt();
@@ -428,10 +442,10 @@ const examRoom=(()=>{
   }
   const resultLabels={correct:'答对',incorrect:'答错',blank:'未答'};
   function solution(id,i){
-    const q=byId.get(id), status=response(report,id), pick=report.picks[id];
+    const q=sheetQuestion(report,id), status=response(report,id), pick=report.picks[id];
     return `<details class="solution ${status}" data-result="${id}">
       <summary><span class="graded">${fmt(i+1)}　${resultLabels[status]}</span>
-      <span>${esc(q.name)}${report.flags.includes(id)?icon('flag'):''}${noteDot(id)}</span>${icon('down')}</summary>
+      <span>${oldVersion(report,id)?'旧版 · ':''}${esc(q.name)}${report.flags.includes(id)?icon('flag'):''}${noteDot(id)}</span>${icon('down')}</summary>
       <div class="solutionBody"><b>${esc(chapterName(chapterOf(q)))} · ${poolNames[questionPool(q)]} · ${esc(q.num)}</b>
       ${q.hint?`<p class="hint">${esc(q.hint)}</p>`:''}
       ${Object.entries(q.choices).map(([k,text])=>`<div class="reviewChoice ${k===q.correct?'key':k===pick?'picked':''}">
@@ -454,7 +468,7 @@ const examRoom=(()=>{
     const tabs={all:`全部 ${ids.length}`,incorrect:`答错 ${nwrong}`,blank:`未答 ${pending.length-nwrong}`,
       flag:'标记 '+ids.filter(id=>report.flags.includes(id)).length};
     const rpc=rpcQ&&report.ids.includes(rpcQ.id);
-    show(report.title+' · 复盘',`${report.omitted?`<p class="studyHint">旧卷中有 ${Number(report.omitted)} 道题已下架，下方仅统计保留题。</p>`:''}${ids.length?`<div class="gradeLine">
+    show(report.title+' · 复盘',`${ids.some(id=>oldVersion(report,id))?'<p class="studyHint">旧版试题按当时的选项复盘。已修订的题目单独计分，重练时使用新版。</p>':''}${report.omitted?`<p class="studyHint">旧卷中有 ${Number(report.omitted)} 道题已下架，下方仅统计保留题。</p>`:''}${ids.length?`<div class="gradeLine">
       <div><b>${ncorrect}<small> / ${ids.length}</small></b><span>单选答对</span></div>
       <div><b>${nwrong}</b><span>答错</span></div><div><b>${pending.length-nwrong}</b><span>未答</span></div>
       </div>`:''}
@@ -472,7 +486,13 @@ const examRoom=(()=>{
   function submit(){
     if(!draft) return;
     report=draft;
-    record(report.ids.map(id=>[id,report.picks[id]]));
+    record(report.ids.filter(id=>!oldVersion(report,id)).map(id=>[id,report.picks[id]]));
+    for(const id of report.ids){
+      const pick=report.picks[id];
+      if(!oldVersion(report,id)||!isChoice(id,pick)) continue;
+      const errors=(previousAttempt(id)?.errors||0)+Number(pick!==previous[id].correct);
+      if(!writeLocal(oldHistoryKey+id,{pick,errors})) storageWarning();
+    }
     updateProgress();
     writeLocal(sheetKey,null);
     draft=null;
@@ -481,6 +501,8 @@ const examRoom=(()=>{
     if(!saved) $('options').insertAdjacentHTML('afterbegin','<p role="alert">本次答卷未能保存，刷新前请先完成复盘。</p>');
   }
   function mistakes(tab='wrong'){
+    const oldPicks=previousPicks();
+    const archived=graded.filter(q=>oldPicks[q.id]||previousAttempt(q.id));
     const todo=wrong(), corrected=graded.filter(q=>outcome(q)==='right'&&attempts.get(q.id).errors);
     const list=tab==='wrong'?todo:corrected;
     const sections=chapters.map(c=>{
@@ -500,6 +522,9 @@ const examRoom=(()=>{
       <button data-errors="fixed" aria-pressed="${tab==='fixed'}">已改对</button></div>
       ${list.length?`<div class="studyRow errorTools"><button class="studyPrimary" data-retest="${tab}">闭卷重练 ${list.length} 题</button>
         <button data-test="home" class="studyLink">另选练习</button></div>`:''}
+      ${archived.length?`<details><summary>旧版作答 · ${archived.length} 题</summary>
+        <p class="studyHint">点击题号前往新版，可在题目下方查看旧版选择。</p>
+        ${archived.map(q=>`<div class="missRow"><button data-go="${q.id}">${esc(q.num)} · ${esc(previous[q.id].name)}</button></div>`).join('')}</details>`:''}
       ${sections||`<div class="studyEmpty"><p>${tab==='wrong'?'目前没有待订正的单选题。':'把曾答错的单选题答对后，就能在这里复习。'}</p>
         <button data-test="home" class="studyPrimary">开始自测 ${icon('arrow')}</button></div>`}
       <button class="studyLink" data-backup>学习记录备份与导入 ${icon('arrow')}</button>`,'errorsPanel');
@@ -581,6 +606,6 @@ const examRoom=(()=>{
     for(const id of Object.keys(rows)) readAttempt(id);
     updateTotal();
   }
-  return {record,outcome,home,mistakes,review,fromGroup,practiceVisible,rpc,historyKey,restoreAttempts,
+  return {record,outcome,home,mistakes,review,fromGroup,practiceVisible,rpc,historyFor,oldHistoryKey,previousAttempt,restoreAttempts,
     getAttempts:()=>Object.fromEntries(attempts)};
 })();

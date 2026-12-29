@@ -28,7 +28,7 @@ async function studyTools(browser,url,phone=false){
   }
   try{
     await go('01');
-    const {chapters}=JSON.parse(await find('#library').textContent());
+    const {chapters,previous}=JSON.parse(await find('#library').textContent());
     const question=new Map(chapters.flatMap(c=>c.topics.flatMap(t=>
       t.questions.map(q=>[q.id,{...q,group:c.group}]))));
     if(phone) await click('[data-study=search]');
@@ -124,7 +124,7 @@ async function studyTools(browser,url,phone=false){
         assert.equal(await find('#sheetPrompt').innerText(),q.name);
         assert.equal(await count('[name=sheetPick]:checked'),1);
         assert.equal(await find('#flagCurrent').getAttribute('aria-pressed'),'true');
-        assert.equal(await get('.attempt.'+q.id),null);
+        assert.equal(await get((previous[q.id]?'.attempt.v2.':'.attempt.')+q.id),null);
       }
       await modal('next');
     }
@@ -164,10 +164,10 @@ async function studyTools(browser,url,phone=false){
     await modal('confirm');
     await modal('submit');
     assert.deepEqual(await find('.gradeLine b').allTextContents(),['20 / 22','1','1']);
-    assert.equal(await get('.attempt.'+blank.id),null);
-    assert.equal((await get('.attempt.'+missed.id)).errors,1);
+    assert.equal(await get((previous[blank.id]?'.attempt.v2.':'.attempt.')+blank.id),null);
+    assert.equal((await get((previous[missed.id]?'.attempt.v2.':'.attempt.')+missed.id)).errors,1);
     assert.equal(await get('.sheet.v1'),null);
-    assert.equal(await get('.picks'),null);
+    assert.equal(await get('.picks.v2'),null);
     assert.equal(await count('#options .solution'),22);
     await click('.myDrawing summary');
     assert.equal(await count('.myDrawing polyline'),1);
@@ -228,8 +228,8 @@ async function studyTools(browser,url,phone=false){
     await click('[name=sheetPick][value="'+missed.correct+'"]');
     await modal('confirm');
     await modal('submit');
-    assert.equal((await get('.picks'))[missed.id],wrongPick);
-    assert.equal((await get('.attempt.'+missed.id)).pick,missed.correct);
+    assert.equal((await get('.picks.v2'))[missed.id],wrongPick);
+    assert.equal((await get((previous[missed.id]?'.attempt.v2.':'.attempt.')+missed.id)).pick,missed.correct);
     assert.equal(await p.textContent('#mistakeCount'),'');
     assert.equal(await p.getAttribute('#mine','data-notes'),'1');
     await layout();

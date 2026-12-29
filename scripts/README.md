@@ -146,9 +146,11 @@ $py = ".\.venv\Scripts\python.exe"
 
 [RPC 学习稿](../guides/RPC.md)用十行案例表与课堂执行方逐项比对，方向须连续且请求与应答互为反向。单独调整案例后重建 HTML。RPC 简答从原题取得图和十行步骤，画板、文字与纸面作答均可使用。简答由读者逐步自核，不用字符串或图形相似度给分。答卷只有「确认交卷」才更新单选记录。跳过的题不覆盖过去的核对结果。原练习页在点击「核对答案」时记录，单纯选择、重答或勾选掌握不会改变错题本。
 
-沿用 `distributed-computing.exam.reader.v1` 命名空间。`.attempt.<题号>` 保存最近核对选项与累计答错次数。`.sheet.v1` 和 `.report.v1` 只保存一份草稿和最近一次已提交的答卷。作答选项与日常的 `.picks` 分开保存。旧选项无核对证据时按未核对处理。按单选结果筛题后，答对的条目仍留在列表，重新筛选时更新。
+沿用 `distributed-computing.exam.reader.v1` 命名空间。[复审清单](../audit/整题复审清单.md)中标为“换版”的题使用 `.attempt.v2.<题号>`，旧核对保留在原键。日常选择写入 `.picks.v2`，首次读取仅继承含义不变的旧选项。旧版选择仍可在原题下展开。新卷含 `revision: 2`，旧卷中已换版的题按[旧版题面](../guides/previous_questions.json)续答和复盘。
 
-[备份与导入](./reader/records.js)使用 `distributed-computing.exam.records.v1` 格式，只处理笔记、收藏、掌握、日常选项和核对记录。导入先验证课程、编号、选项与数据类型，预览后只新增缺项。答卷、画板、阅读位置与设置留在原浏览器。所有记录只在本地操作，不能将备份或测试数据加入仓库或发布分支。
+未换版题的 `.attempt.<题号>` 保存最近核对选项与累计答错次数。`.sheet.v1` 和 `.report.v1` 只保存一份草稿和最近一次已提交的答卷。作答选项与日常的 `.picks` 分开保存。旧选项无核对证据时按未核对处理。按单选结果筛题后，答对的条目仍留在列表，重新筛选时更新。
+
+[备份与导入](./reader/records.js)导出 `distributed-computing.exam.records.v2`，可读取 v1 和 v2。笔记、收藏和掌握按题号保留。日常选项和核对记录按版本区分，旧版另存为 `oldPicks` 和 `oldResults`。导入先验证课程、编号、选项与数据类型，预览后只新增缺项。答卷、画板、阅读位置与设置留在原浏览器。所有记录只在本地操作，不能将备份或测试数据加入仓库或发布分支。
 
 混合抽题按来源优先覆盖，课堂例题每轮四份混合卷各出现一次。按题组避开上一卷，题量或专题不足时允许适当重复。仅在真正开始时更新 .rotation.v1，取消替换草稿不消耗轮换名额。大范围练习超过 22 题先分批，待练队列保存在答卷的 tail 中。固定的 44 题补充卷和 22 题模拟卷不拆批。每份答题卡每页 24 项。
 
@@ -192,6 +194,7 @@ $py = ".\.venv\Scripts\python.exe"
 npm install --prefix ./tmp/reader-qa --no-save playwright-core
 $env:NODE_PATH = (Resolve-Path ./tmp/reader-qa/node_modules).Path
 node scripts/test_reader.cjs
+node scripts/test_question_versions.cjs
 node scripts/test_visuals.cjs
 node scripts/test_supplement.cjs
 node scripts/test_exam_sources.cjs

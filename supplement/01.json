@@ -80,35 +80,35 @@
     {
       "id": "01-s007",
       "topic": "01-k02",
-      "page": 4,
-      "stem": "MapReduce 默认怎样把一个中间键分给 R 个 Reduce 分区？",
+      "page": 6,
+      "stem": "有 R 个 Reduce 分区，编号从 0 开始。MapReduce 默认怎样计算一对中间数据 (key, value) 的分区号？",
       "options": [
         "hash(key) mod R",
-        "按输入行号取余",
         "hash(value) mod R",
-        "按 Map 任务号取余"
+        "hash(输入文件名) mod R",
+        "Map 任务编号 mod R"
       ],
       "answer": "A",
-      "why": "同一中间键的哈希值相同，取余后落到同一分区。用输入偏移或某条记录的值分区，可能拆散同键记录。",
+      "why": "默认对中间键取哈希后对 R 取余。值、输入文件和 Map 编号都可能在同一键的不同记录间变化，用它们分区可能拆散同键数据。",
       "evidence": [
-        "Reduce invocations are distributed by partitioning the intermediate key space into R pieces using a partitioning function (e.g., ",
-        "hash(key)",
-        " mod R)."
+        "A default partitioning function is provided that uses hashing (e.g. “",
+        "hash(key) mod R",
+        "”)."
       ]
     },
     {
       "id": "01-s011",
       "topic": "01-k04",
       "page": 5,
-      "stem": "MapReduce 在分配 Map 任务时，如何直接降低读取原始输入的网络开销？",
+      "stem": "Master 为 Map 任务选择工作机时，哪种调度方式能直接减少读取原始输入时的网络流量？",
       "options": [
-        "在 Map 端启用 Combiner",
-        "增加 Reduce 分区数",
-        "按中间键范围分区",
-        "靠近数据副本调度 Map"
+        "优先靠近负责该键的 Reduce 任务",
+        "优先靠近保存最终输出的设备",
+        "优先靠近运行 Master 的工作机",
+        "优先在输入副本所在或邻近的机器运行"
       ],
       "answer": "D",
-      "why": "优先让持有输入副本的机器执行 Map，可以本地读。Combiner 减少的是后续 Shuffle 流量。",
+      "why": "本地副本能避免跨机读取，附近副本可以减少跨交换机流量。Reduce 位置主要影响中间数据传送，最终输出和 Master 的位置都不能说明输入存在哪里。",
       "evidence": [
         "Failing that, it attempts to schedule a map task ",
         "near a replica",
@@ -119,34 +119,34 @@
       "id": "01-s308",
       "topic": "01-k04",
       "page": 6,
-      "stem": "要求全班平均分，各组人数不同。用 Combiner 局部汇总后，应传递哪组数据？",
+      "stem": "全班分成几个大小不同的小组。各组先用 Combiner 做局部汇总，Reducer 还要据此准确算出全班的平均分。每组应传哪两个量？",
       "options": [
-        "组均值和组号",
-        "总分和人数",
-        "总分和最高分",
-        "组均值和最低分"
+        "小组均分和组号",
+        "小组总分和人数",
+        "小组总分和最高分",
+        "小组均分和最低分"
       ],
       "answer": "B",
-      "why": "各组合并总分和人数，再相除。直接平均两个均值会让人数较少的一组权重偏大。",
+      "why": "把各组总分相加再除以总人数。各组人数不等时，直接平均组均分会让小组权重偏大。组号和最高、最低分都不能补出缺少的人数。",
       "evidence": [
         "We allow the user to specify an optional Combiner function that does ",
         "partial merging",
-        " of this data before it is sent over the network. The Combiner function is executed on each machine that performs a map task."
+        " of this data before it is sent over the network."
       ]
     },
     {
       "id": "01-s311",
       "topic": "01-k02",
       "page": 6,
-      "stem": "默认哈希分区下，各分区内部按键递增。按分区号直接拼接，能保证什么？",
+      "stem": "MapReduce 采用默认哈希分区，每个 Reduce 分区内部按键递增输出。按分区号依次拼接这些输出，可保证怎样的顺序？",
       "options": [
-        "分区内仍有序，全局未必有序",
-        "分区之间必然按键递减",
-        "只有分区间有序，分区内无序",
-        "分区内外都按键递增"
+        "分区内部有序，跨分区未必有序",
+        "分区内部有序，跨分区也递增",
+        "分区内部有序，跨分区按键递减",
+        "分区内部无序，跨分区按键递增"
       ],
       "answer": "A",
-      "why": "哈希桶编号不代表键的大小。某个小键完全可能排到编号更大的桶中。",
+      "why": "拼接保留各分区内部原有的顺序。哈希桶编号不表示键的大小，编号较大的桶里也能有较小的键，所以跨分区既不保证递增也不保证递减。",
       "evidence": [
         "4.2 Ordering Guarantees We guarantee that within a given partition, the intermediate key/value pairs are processed in ",
         "increasing key",

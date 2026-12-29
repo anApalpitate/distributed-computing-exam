@@ -1,5 +1,5 @@
 'use strict';
-const {chapters, images, glossary, visuals = {}} = JSON.parse(document.getElementById('library').textContent);
+const {chapters, images, glossary, previous = {}, visuals = {}} = JSON.parse(document.getElementById('library').textContent);
 const $ = id => document.getElementById(id);
 const all = (selector, root=document) => [...root.querySelectorAll(selector)];
 const icon = name => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
@@ -47,7 +47,21 @@ const routes = new Map([
 ]);
 // Persist only the selected letters. Verification and individual folds last for this view.
 const checked=new Set();
-const picksKey=storeKey+'.picks';
+// Old letters can only be reused if the four alternatives still mean the same thing.
+const revised=id=>Object.hasOwn(previous,id);
+const picksKey=storeKey+'.picks.v2', oldPicksKey=storeKey+'.picks';
+function readPicks(){
+  const current=localStorage.getItem(picksKey);
+  if(current!==null) return JSON.parse(current);
+  return Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(oldPicksKey)||'{}'))
+    .filter(([id,v])=>!revised(id)&&byId.get(id)?.choices?.[v]));
+}
+function previousPicks(){
+  try{
+    return Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(oldPicksKey)||'{}'))
+      .filter(([id,v])=>revised(id)&&typeof v==='string'&&/^[A-D]$/.test(v)));
+  }catch{ return {}; }
+}
 let picks={};
 const reader = $('reader'), paper = $('paper'), nav = $('toc'), panel = $('panel');
 // 手机目录是临时抽屉，独立于电脑端已保存的收起状态。
@@ -59,7 +73,7 @@ function storageWarning(){
   $('notice').textContent='当前浏览器无法保存进度或收藏，关闭页面前请留意。';
 }
 try {
-  picks=JSON.parse(localStorage.getItem(picksKey)||'{}');
+  picks=readPicks();
   Object.assign(state, JSON.parse(localStorage.getItem(storeKey) || '{}'));
   for(const q of bank) if(localStorage.getItem(favoritePrefix+q.id)==='1') favorites.add(q.id);
 } catch { storageWarning(); }
@@ -160,6 +174,17 @@ function results(q){
   const bodies=fields.map(k=>`<div class="copy result ${k}" id="${id}-${k}" ${show(k)?'':'hidden'}><b class="resultName">${label(k)}</b>${data[k]}</div>`).join('');
   return `<div class="actions">${check}${feedback}${actions}${favoriteButton(q)}${noteButton(id)}</div>${noteBox(id)}${bodies}${tested&&picked!==q.correct?inlineCompare(topicOfQuestion.get(id),false):''}`;
 }
+function priorResponse(id){
+  if(!revised(id)) return '';
+  const pick=previousPicks()[id], attempt=examRoom.previousAttempt(id);
+  if(!pick&&!attempt) return '';
+  const old=previous[id];
+  const line=(label,key)=>`<div>${label} ${key} · ${esc(old.choices[key])}</div>`;
+  return `<details class="evidence priorResponse"><summary>本题已修订 · 查看旧版作答</summary>
+    <p>${esc(old.name)}</p>${pick?line('旧版练习选择',pick):''}
+    ${attempt?line('旧版上次核对',attempt.pick)+'累计答错 '+attempt.errors+' 次':''}
+    <p>旧版选择单独保存，新版请重新作答。收藏、笔记和手动掌握仍保留。</p></details>`;
+}
 function question(q){
   const title=`<span class="number">${q.num}</span>${tags(q)}`;
   const prompt=`<strong>${esc(q.name)}</strong>${q.hint?`<p class="hint">${esc(q.hint)}</p>`:''}${choices(q)}`;
@@ -167,7 +192,7 @@ function question(q){
     ${noteDot(q.id)}
     <label class="mark"><input type="checkbox" data-mark="${q.id}" ${state.marks[q.id]?'checked':''} aria-label="${q.num} 已掌握">已掌握</label>
     ${fragment(q.id+'-prompt',title,'prompt',prompt,true)}
-    <div class="review">${results(q)}</div></section>`;
+    <div class="review">${results(q)}</div>${priorResponse(q.id)}</section>`;
 }
 // INSERT DIAGRAMS
 function recite(id){

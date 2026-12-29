@@ -322,7 +322,15 @@ def library(only=None):
     if not only:
         counts = {s: sum(q["source"] == s for q in questions) for s in ("mock", "class", "extra", "rpc", "peer")}
         fail(counts == {"mock": 113, "class": 4, "extra": 2, "rpc": 1, "peer": 88}, str(counts))
-    return dict(chapters=chapters, images=images, glossary=supplement.glossary(),
+    previous = json.loads(read(ROOT / "guides/previous_questions.json"))
+    current = {q["id"]: q for q in questions}
+    if only:
+        previous = {k: v for k, v in previous.items() if k in current}
+    for key, old in previous.items():
+        fail(key in current and current[key]["source"] in ("mock", "peer")
+             and old["correct"] == current[key]["correct"] and list(old["choices"]) == list("ABCD")
+             and old["name"] and old["explanation"], key + " 旧版题目或计分规则异常")
+    return dict(chapters=chapters, images=images, previous=previous, glossary=supplement.glossary(),
                 visuals=visuals.collect(chapters, partial=bool(only)))
 
 

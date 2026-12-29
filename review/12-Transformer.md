@@ -201,105 +201,101 @@ Q 是当前位置的查询向量，K 是用来匹配的键，V 是参与加权�
 
 <a id="12-q01"></a>
 
-**1. 编码器中让不同词位置直接交换信息的主要部件是什么？**
+**1. 原始 Transformer 的编码器要根据上下文更新每个词元的表示。哪一层会直接汇集同一句子中其他位置的信息？**
 
-- A. 输出词表的编号
-- B. 自注意力
-- C. 逐位置前馈网络
-- D. 单独的位置编码
+- A. 逐位置前馈网络
+- B. 多头自注意力层
+- C. 逐位置层归一化
+- D. 输入词嵌入层
 
 <details>
 <summary>查看答案与依据 · 12-q01</summary>
 
 ### 12-q01　**答案 B**
 
-每个位置用自己的查询向量与其他位置的键计算分数，再按权重汇集各位置的值。这样一个位置的输出就能受其他词影响。逐位置前馈网络分别处理各位置，无法独自完成这种信息交换。
+自注意力让当前位置的查询与各位置的键匹配，再加权汇总各位置的值。前馈网络和层归一化分别在每个位置处理特征，词嵌入只按词元编号查表。
 
-[原文第 1–3 页](../markdown/12-Transformer.md#p1) · [回看原理](#12-k01) · [重答本题](#12-q01)
+[原文第 2–3 页](../markdown/12-Transformer.md#p2) · [回看原理](#12-k01) · [重答本题](#12-q01)
 
 </details>
 
 <a id="12-q02"></a>
 
-**2. 缩放点积注意力中，softmax 之前为什么要除以键维度的平方根？**
+**2. 计算缩放点积注意力时，为什么在 softmax 之前要把查询与键的点积除以键维度的平方根？**
 
-- A. 减少输入词元数
-- B. 把所有的 V 变成相同值
-- C. 禁止访问未来词元
-- D. 抑制点积幅度过大
+- A. 让每个值向量的长度归一化
+- B. 让不同位置的注意力权重相等
+- C. 阻止当前位置访问后续词元
+- D. 避免点积过大使梯度过小
 
 <details>
 <summary>查看答案与依据 · 12-q02</summary>
 
 ### 12-q02　**答案 D**
 
-在论文的简化假设下，查询和键的各分量相互独立、均值为 0、方差为 1。点积是 dₖ 个乘积之和，方差为 dₖ。除以 √dₖ 后方差回到 1，能降低分数差距过大、softmax 权重过于集中而梯度过小的风险。限制未来位置由掩码完成。
+若各分量独立、均值为 0、方差为 1，点积的方差随键维度增长。除以维度的平方根可稳定分数的尺度，缓解 softmax 饱和。该操作不改变值向量，也不要求权重相等。屏蔽未来位置要用掩码。
 
-[原文第 3–4 页](../markdown/12-Transformer.md#p3) · [回看原理](#12-k02) · [重答本题](#12-q02)
+[原文第 4 页](../markdown/12-Transformer.md#p4) · [回看原理](#12-k02) · [重答本题](#12-q02)
 
 </details>
 
 <a id="12-q03"></a>
 
-**3. 原论文怎样组合多个注意力头的输出？**
+**3. 在原始 Transformer 中，各注意力头已经分别算出了输出。多头注意力层接下来怎样合并这些结果？**
 
-- A. 将所有头的结果直接求平均
-- B. 把各头串行传给下一头
-- C. 拼接后进行线性投影
-- D. 在各头之间对每个位置取最大值
+- A. 对各头输出逐元素求平均
+- B. 把各头输出依次送入下一个头
+- C. 把各头输出拼接后做线性投影
+- D. 逐元素选取各头输出中的最大值
 
 <details>
 <summary>查看答案与依据 · 12-q03</summary>
 
 ### 12-q03　**答案 C**
 
-不同头并行得到表示，拼接与投影使这些信息能共同影响结果。
+各头并行计算，拼接保留每个头的特征，再由输出投影学习怎样组合。平均与取最大值会提前合并对应分量，串行传递则改变了各头并行的结构。
 
-[原文第 4–5 页](../markdown/12-Transformer.md#p4) · [回看原理](#12-k03) · [重答本题](#12-q03)
+[原文第 5 页](../markdown/12-Transformer.md#p5) · [回看原理](#12-k03) · [重答本题](#12-q03)
 
 </details>
 
 <a id="12-q04"></a>
 
-**4. 解码器中跨注意力的键和值来自哪里？**
+**4. 原始 Transformer 的解码器通过交叉注意力读取源句信息。这个子层的键 K 和值 V 都由哪一部分提供？**
 
-- A. 解码器上一子层的输出
-- B. 仅取目标序列的位置编码
-- C. 尚未生成的目标词
-- D. 编码器输出
+- A. 解码器前一子层的输出
+- B. 目标序列的词嵌入
+- C. 解码器的最终词表分数
+- D. 编码器的最终输出
 
 <details>
 <summary>查看答案与依据 · 12-q04</summary>
 
 ### 12-q04　**答案 D**
 
-解码器通过交叉注意力读取源句，查询与键值来自两侧。
-- **查询 Q** 来自解码器，表示当前目标位置要找什么。
-- **键 K 和值 V** 来自编码器输出，用来匹配源句位置并提供相应信息。
+编码器输出为源句的每个位置提供键和值。解码器前一子层提供查询 Q，目标词嵌入是解码端输入，词表分数要到解码器输出后才计算。
 
-因果掩码限制的是目标侧对未来词元的访问，源句本身已经完整可用。
-
-[原文第 3–5 页](../markdown/12-Transformer.md#p3) · [回看原理](#12-k04) · [重答本题](#12-q04)
+[原文第 5 页](../markdown/12-Transformer.md#p5) · [回看原理](#12-k04) · [重答本题](#12-q04)
 
 </details>
 
 <a id="12-q05"></a>
 
-**5. 原始 Transformer 编码器没有循环或卷积。把位置编码加到词嵌入上，主要为自注意力提供什么信息？**
+**5. 句子里同一个词元出现了两次。原始 Transformer 在两份相同的词嵌入上分别加上随序列下标变化的向量。模型由此能直接区分什么？**
 
-- A. 显存中的物理块号
-- B. 优化器的学习率
-- C. 词元处在序列中的位置
-- D. 每个头的最大输出值
+- A. 这个词元在语料中出现的频率
+- B. 这个词元在词表中的编号
+- C. 这两次出现各自在句中的次序
+- D. 这两次出现各自所属的词性
 
 <details>
 <summary>查看答案与依据 · 12-q05</summary>
 
 ### 12-q05　**答案 C**
 
-同一个词换到句中另一个位置，单看它的词嵌入无法得知位置变了。加入随位置变化的向量后，即使两个词相同，它们在不同位置的输入表示也能有区别。
+同一词元的词表编号和基础嵌入相同，按序列位置加入不同向量，能标明它出现在哪里。语料频率和词性没有直接编码在这些位置向量中。
 
-[原文第 6–7 页](../markdown/12-Transformer.md#p6) · [回看原理](#12-k05) · [重答本题](#12-q05)
+[原文第 6 页](../markdown/12-Transformer.md#p6) · [回看原理](#12-k05) · [重答本题](#12-q05)
 
 </details>
 
@@ -313,19 +309,19 @@ Q 是当前位置的查询向量，K 是用来匹配的键，V 是参与加权�
 
 <a id="12-s167"></a>
 
-**补167 · 基础　原始 Transformer 在每个子层外围采用什么连接，让输入可以直接与子层输出相加？**
+**补167 · 基础　原始 Transformer 在每个子层外都保留一条直接传递输入的路径，让输入与子层输出相加。这种连接叫什么？**
 
-- A. 全局池化
-- B. 循环反馈
-- C. 跨位置拼接
+- A. 稠密拼接
+- B. 门控连接
+- C. 循环连接
 - D. 残差连接
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 D**　残差连接保留直接的输入通路。多头输出的拼接发生在注意力模块内部，与子层外的相加不同。
+**答案 D**　残差连接计算 x + 子层输出。拼接会增加特征维度，门控要用门值调节信息，循环连接会把状态传给其他时间步，均不同于这里的直接相加。
 
-<p lang="en">We employ a <strong>residual connection</strong> [11] around each of the two sub-layers, followed by layer normalization [1]. That is, the output of each sub-layer is LayerNorm(x + Sublayer(x)), where Sublayer(x) is the function implemented by the sub-layer itself.</p>
+<p lang="en">We employ a <strong>residual connection</strong> [11] around each of the two sub-layers, followed by layer normalization [1].</p>
 
 [原文第 3 页](../markdown/12-Transformer.md#p3) · [回看原理](#12-k01) · [返回本题](#12-s167)
 
@@ -333,19 +329,19 @@ Q 是当前位置的查询向量，K 是用来匹配的键，V 是参与加权�
 
 <a id="12-s458"></a>
 
-**补458 · 应用　按原始 Transformer 的设计，子层输出与残差相加后紧接什么操作？**
+**补458 · 应用　按原始 Transformer 的子层结构，输入与子层计算结果相加后，紧接着对这个和做什么？**
 
-- A. 位置编码
-- B. 缩放点积
-- C. 词表 softmax
-- D. 层归一化
+- A. 加入位置编码
+- B. 计算缩放点积
+- C. 计算词表概率
+- D. 进行层归一化
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 D**　原文采用先相加再做层归一化的顺序。不要把后续模型常见的前置归一化顺序套到原论文。
+**答案 D**　原论文采用先相加再层归一化的顺序。位置编码用于序列输入，缩放点积在注意力内部计算，词表概率在解码器末端产生。其他架构的归一化顺序可能不同。
 
-<p lang="en">We employ a residual connection [11] around each of the two sub-layers, <strong>followed by layer normalization</strong> [1]. That is, the output of each sub-layer is LayerNorm(x + Sublayer(x)), where Sublayer(x) is the function implemented by the sub-layer itself.</p>
+<p lang="en">We employ a residual connection [11] around each of the two sub-layers, <strong>followed by layer normalization</strong> [1].</p>
 
 [原文第 3 页](../markdown/12-Transformer.md#p3) · [回看原理](#12-k01) · [返回本题](#12-s458)
 
@@ -355,7 +351,7 @@ Q 是当前位置的查询向量，K 是用来匹配的键，V 是参与加权�
 
 <a id="12-s461"></a>
 
-**补461 · 应用　某个注意力头对两个位置的权重为 0.25 和 0.75，对应标量值 4 和 8，输出为多少？**
+**补461 · 应用　某个注意力头只关注两个位置，归一化权重依次为 0.25 和 0.75，值分别为 4 和 8。在输出投影前，这个头的加权结果是多少？**
 
 - A. 12
 - B. 7
@@ -365,11 +361,11 @@ Q 是当前位置的查询向量，K 是用来匹配的键，V 是参与加权�
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 B**　把每个 Value 乘以自己的权重再相加，得到 0.25 × 4 + 0.75 × 8 = 7。直接取均值会得到 6。
+**答案 B**　按位置配对后求和，0.25 × 4 + 0.75 × 8 = 7。12 漏了权重，5 对调了两项权重，6 则假设两个位置权重相等。
 
-<p lang="en">We compute the dot products of the query with all keys, divide each by √dk, and apply a <strong>softmax function</strong> to obtain the weights on the values. In practice, we compute the attention function on a set of queries simultaneously, packed together into a matrix Q.</p>
+<p lang="en">The output is computed as a <strong>weighted sum</strong></p>
 
-[原文第 4 页](../markdown/12-Transformer.md#p4) · [回看原理](#12-k02) · [返回本题](#12-s461)
+[原文第 3 页](../markdown/12-Transformer.md#p3) · [回看原理](#12-k02) · [返回本题](#12-s461)
 
 </details>
 
@@ -377,19 +373,19 @@ Q 是当前位置的查询向量，K 是用来匹配的键，V 是参与加权�
 
 <a id="12-s159"></a>
 
-**补159 · 基础　Transformer 解码器的掩码自注意力为什么要屏蔽后续位置？**
+**补159 · 基础　训练 Transformer 解码器时，可以一次提供整段目标序列。为什么仍要在自注意力中屏蔽当前位置之后的词元？**
 
-- A. 让各头使用相同的注意力权重
-- B. 去除目标序列的位置编码
-- C. 避免看到未来输出
-- D. 限制编码器只读取源句前缀
+- A. 避免不同注意力头使用同一组键
+- B. 避免解码器读取源句的末尾
+- C. 防止模型利用尚未生成的目标词作答
+- D. 防止相同词元重复出现在输出中
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 C**　训练时目标序列可以并行提供，因果掩码阻止当前位置利用未来的正确输出，使可用信息符合逐步生成的条件。
+**答案 C**　训练时后面的正确词元已经可用，生成时却看不到。因果掩码让预测只依赖允许的目标前缀。它不控制注意力头分工、源句访问范围或词元能否重复。
 
-<p lang="en">We also modify the self-attention sub-layer in the decoder stack to prevent positions from attending to <strong>subsequent positions</strong>. This masking, combined with fact that the output embeddings are offset by one position, ensures that the predictions for position i can depend only on the known outputs at positions less than i.</p>
+<p lang="en">We also modify the self-attention sub-layer in the decoder stack to prevent positions from attending to <strong>subsequent positions</strong>.</p>
 
 [原文第 3 页](../markdown/12-Transformer.md#p3) · [回看原理](#12-k04) · [返回本题](#12-s159)
 

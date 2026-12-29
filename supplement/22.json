@@ -81,15 +81,15 @@
       "id": "22-s291",
       "topic": "22-k01",
       "page": 1,
-      "stem": "CloudMatrix384 中，统一总线 UB 让超节点内的设备能够直接进行何种通信？",
+      "stem": "CloudMatrix384 的统一总线为超节点内的设备提供哪种通信能力？",
       "options": [
-        "只允许 CPU 访问本地 NPU",
-        "所有流量只经根节点转发",
-        "仅相邻节点单向通信",
-        "全互联通信"
+        "设备只能与同一机架内的邻居直接通信",
+        "跨设备数据必须先由一个中心主机转发",
+        "设备只能沿固定环路逐站转发数据",
+        "任意两台参与设备之间都能直接交换数据"
       ],
       "answer": "D",
-      "why": "UB 支持设备间直接全互联通信，使数据可按路由结果发往不同专家。逻辑全互联不等于每轮都要给每个设备发数据。",
+      "why": "UB 支持超节点内的直接全互联。可通信的设备对不局限于邻居，也不要求经中心主机或固定环路转发。具备这种能力并不意味着每一轮都需要向所有设备发送数据。",
       "evidence": [
         "Unlike conventional hierarchical designs, this architecture enables ",
         "direct all-to-all",
@@ -100,15 +100,15 @@
       "id": "22-s293",
       "topic": "22-k03",
       "page": 20,
-      "stem": "MoE 解码时，即使设备数量和模型权重保持不变，为什么专家间通信的数据形状仍会逐轮变化？",
+      "stem": "MoE 解码时，即使总词元数、设备数量和模型权重都不变，各设备发往不同专家的数据量仍可能逐轮变化。原因是什么？",
       "options": [
-        "专家权重每轮重新训练",
-        "各专家每轮分到的 token 数不同",
-        "每层隐藏维度随请求改变",
-        "每轮都重新建立物理拓扑"
+        "每轮都要重新训练专家的权重",
+        "路由器每轮分给各专家的词元数可能不同",
+        "每轮都要重新确定模型的隐藏维度",
+        "互联网络每轮都要重新配置物理链路"
       ],
       "answer": "B",
-      "why": "路由器根据当前 token 选择专家，每个专家接收的 token 数会变化，发送和接收缓冲区的有效长度也随之变化。",
+      "why": "路由选择取决于当前词元。总量相同也可能一轮分成 3 和 5，下一轮分成 6 和 2。变化的是各专家的输入数量，权重、隐藏维度和物理拓扑可以保持不变。",
       "evidence": [
         "(2) Dynamic Shapes: Data shapes for all-to-all communication are dynamic because the ",
         "number of tokens assigned",
@@ -119,34 +119,34 @@
       "id": "22-s595",
       "topic": "22-k03",
       "page": 20,
-      "stem": "CloudMatrix-Infer 中，动态通信形状除了引入内存分配开销，还容易增加哪项运行时开销？",
+      "stem": "每轮解码时，专家间通信需要的缓冲区大小可能变化。除了反复分配内存，CloudMatrix-Infer 还要减少哪种与确定实际数据量有关的开销？",
       "options": [
-        "CPU 与 NPU 同步",
-        "专家权重的重新训练",
-        "模型参数的磁盘持久化",
-        "预填充提示词的重新分词"
+        "CPU 等待 NPU 返回信息的同步开销",
+        "从磁盘读入专家权重的加载开销",
+        "把输入文本重新切成词元的处理开销",
+        "跨设备复制模型参数的初始化开销"
       ],
       "answer": "A",
-      "why": "控制端要获知实际形状才能安排后续工作，可能频繁等待设备返回信息。这里的成本来自控制与执行之间的协调。",
+      "why": "CPU 若要先取得 NPU 算出的实际数据量，才能安排后续操作，就会频繁同步。模型加载、分词、参数初始化均不需要因每轮路由数量改变而重做。",
       "evidence": [
         "This dynamism reduces execution efficiency due to the need for dynamic memory allocation and ",
         "frequent CPU-NPU synchronization",
-        ". (3) Sequential Dependencies: The sequential execution nature of the MoE computation creates dependencies between steps, reducing resource utilization and throughput."
+        "."
       ]
     },
     {
       "id": "22-s596",
       "topic": "22-k02",
       "page": 18,
-      "stem": "长提示请求猛增，但生成阶段需求稳定。采用 PDC 分离架构时，优先怎样调整资源？",
+      "stem": "大量长提示同时到达，输入处理开始排队。解码负载稳定，缓存容量也充足。采用 PDC 分离后，应优先怎样扩容？",
       "options": [
-        "单独扩充预填充资源",
-        "强制两个阶段等量扩容",
-        "只增加解码资源",
-        "只减少专家副本数"
+        "单独增加预填充实例",
+        "按相同比例增加三类实例",
+        "单独增加解码实例",
+        "单独增加缓存实例"
       ],
       "answer": "A",
-      "why": "长提示首先增加预填充的工作量。分离部署允许独立扩充这一阶段，避免同时增加暂时用不到的解码资源。",
+      "why": "长提示先增加预填充的计算量。独立扩充这一阶段可以直接缓解排队。只加解码或缓存实例解决不了输入侧的计算瓶颈，同步扩充三类实例则浪费另外两类资源。",
       "evidence": [
         "Aligned with prior work [41, 47, 48, 57], CloudMatrix-Infer adopts the strategy of disaggregating the ",
         "prefill and decode phases across",

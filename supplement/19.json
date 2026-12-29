@@ -81,76 +81,76 @@
       "id": "19-s253",
       "topic": "19-k01",
       "page": 2,
-      "stem": "GP100 的 HBM 怎样组织同一堆栈中的多片 DRAM？",
+      "stem": "GP100 的同一个 HBM2 堆栈内，多片 DRAM 裸片如何排列？",
       "options": [
-        "三维堆叠",
-        "沿主板平面并排放置",
-        "通过 PCIe 串接独立显卡",
-        "通过 NVLink 连接各显存模块"
+        "在底座上垂直堆叠",
+        "沿主板边缘平铺",
+        "在 GPU 两侧排成独立模块",
+        "分散在多张加速卡上"
       ],
       "answer": "A",
-      "why": "多个 DRAM 裸片垂直堆叠，并用硅通孔连接。高带宽来自这种封装支持的宽接口。",
+      "why": "一个 HBM2 堆栈内的 DRAM 裸片沿垂直方向叠放并互连。平铺、放在 GPU 两侧或分散到多卡描述的是模块之间的布局，不能解释单个堆栈的内部结构。",
       "evidence": [
         "The HBM graphics memory uses a ",
         "3D stacking",
-        " technique. A stack of four DRAM dies and a single memory controller base are assembled using through-silicon via technology."
+        " technique."
       ]
     },
     {
       "id": "19-s255",
       "topic": "19-k01",
       "page": 1,
-      "stem": "GP100 增大寄存器文件，在每线程寄存器用量不变且原本受寄存器容量限制时，直接收益是什么？",
+      "stem": "假设活跃线程数原本受寄存器总量限制，其他资源充足，每个线程所需的寄存器数不变。GP100 扩大寄存器文件有什么直接好处？",
       "options": [
-        "增加单条 NVLink 的带宽",
-        "允许更多线程同时活跃",
-        "扩大每个 warp 的线程数",
-        "降低每次 DRAM 访问的物理延迟"
+        "每个 warp 可以容纳更多线程",
+        "同一 SM 可同时驻留更多线程",
+        "每条访存指令的物理延迟缩短",
+        "相同程序需要的寄存器数减少"
       ],
       "answer": "B",
-      "why": "寄存器预算增加后，更多线程可同时驻留。调度器有更多就绪工作可选，从而更容易隐藏等待。",
+      "why": "总预算增加而每线程用量不变，就能容纳更多活跃线程，帮助隐藏访存延迟。warp 宽度和程序所需寄存器数不因此改变，隐藏等待也不同于缩短物理访问时间。",
       "evidence": [
         "A ",
         "larger register file",
-        " allows either more simultaneously active threads or more registers per thread. More active threads allow for greater latency tolerance."
+        " allows either more simultaneously active threads or more registers per thread."
       ]
     },
     {
       "id": "19-s554",
       "topic": "19-k04",
       "page": 6,
-      "stem": "早于 GP100 的 GPU 遇到论文所述运行时缺页时，会发生什么？",
+      "stem": "按 Pascal 论文对前代硬件的描述，GP100 之前的 GPU 在线程执行期间发生缺页，会出现什么情况？",
       "options": [
-        "自动向相邻 GPU 发起远程读取",
-        "属于不可恢复错误",
-        "按需调页后继续原指令",
-        "由 L2 缓存直接分配缺失的虚拟页"
+        "暂停该线程，补齐页面后继续执行",
+        "发生无法恢复的执行错误",
+        "改由同一 SM 的缓存分配新页面",
+        "由相邻 GPU 自动接管当前指令"
       ],
       "answer": "B",
-      "why": "旧硬件无法在这种缺页后恢复执行，驱动需事先准备可能访问的页面。GP100 才提供相应的缺页处理能力。",
+      "why": "旧硬件不能在运行时修复这种缺页并恢复指令，驱动要提前准备可能访问的页面。暂停、更新页表后恢复是 GP100 增加的能力，缓存和邻卡都不负责接管缺页指令。",
       "evidence": [
         "In addition, for GPUs before GP100, ",
         "page faults are nonrecoverable",
-        " errors. In CUDA 6, which can run on GPUs earlier than GP100, memory accessed by the GPU is explicitly allocated through CUDA."
+        " errors."
       ]
     },
     {
       "id": "19-s560",
       "topic": "19-k05",
       "page": 7,
-      "stem": "GP100 上有两条 NVLink，每条链路每个方向峰值均为 20 GB/s。两条同时满载，双向总峰值是多少？",
+      "stem": "两张 GP100 之间使用两条 NVLink，每条链路单方向峰值为 20 GB/s。两条链路同时双向满载，收发合计的峰值是多少？",
       "options": [
         "80 GB/s",
         "160 GB/s",
         "40 GB/s",
-        "720 GB/s"
+        "20 GB/s"
       ],
       "answer": "A",
-      "why": "先把两个方向相加，再乘两条链路，20 × 2 × 2 = 80 GB/s。160 GB/s 对应四条双向链路。",
+      "why": "单条双向合计 40 GB/s，两条共 2 × 2 × 20 = 80 GB/s。20 只计一个方向的一条链路，40 少算了一个倍数，160 则重复乘了 2。",
       "evidence": [
         "Data is sent at up to 20 Gbits per second, yielding a peak bidirectional bandwidth of ",
         "40 GBps for a single",
-        " NVLink. GP100 supports four NVLinks for a total of 160 GBps of bidirectional bandwidth (see Figure 6)."
+        " NVLink."
       ]
     }
   ]

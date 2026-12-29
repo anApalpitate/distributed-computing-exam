@@ -188,71 +188,71 @@ TensorFlow 是描述和运行模型计算的机器学习框架。**XLA** 是把�
 
 <a id="20-q01"></a>
 
-**1. 一套系统的单卡峰值算力更高，另一套的跨卡同步更快。在同一训练任务上，用哪项指标比较两个系统的端到端训练速度最合适？**
+**1. 系统甲的峰值算力更高，系统乙的跨卡同步更快。两者训练同一个模型时，哪项指标能直接比较它们完成训练任务的速度？**
 
-- A. 单个乘法器的面积
-- B. 达到约定质量所需的训练时间
-- C. 单卡峰值 FLOPS
-- D. 空载频率
+- A. 单个训练步骤的平均耗时
+- B. 达到同一目标精度所需的总时间
+- C. 单次梯度同步的平均耗时
+- D. 固定时间内处理的样本总数
 
 <details>
 <summary>查看答案与依据 · 20-q01</summary>
 
 ### 20-q01　**答案 B**
 
-把达到同一质量所需的训练步数和每步耗时一起计入，才得到可比较的训练时间。即使单卡峰值更高，每步仍可能花大量时间等待梯度同步，因而未必更早达标。
+比较达到相同质量所需的时间，能同时计入每步开销和收敛所需的步数。单步时间和样本吞吐没有反映要训练多久才达标，同步耗时又只覆盖一步中的一部分。
 
-[原文第 1–3 页](../markdown/20-TPU.md#p1) · [回看原理](#20-k01) · [重答本题](#20-q01)
+[原文第 2、10 页](../markdown/20-TPU.md#p2) · [回看原理](#20-k01) · [重答本题](#20-q01)
 
 </details>
 
 <a id="20-q02"></a>
 
-**2. 做矩阵乘法时，同一输入元素会参与多个输出的计算。脉动阵列怎样减少为这些乘加操作反复取数的开销？**
+**2. TPU 的矩阵乘法单元中，同一个输入值会参与多个乘加运算。脉动阵列怎样减少反复读取这个值的开销？**
 
-- A. 每个计算单元都独立读取片外副本
-- B. 数据在相邻计算单元间规律流动并复用
-- C. 每次乘加前都全局同步
-- D. 所有部分和都先写回主存
+- A. 让各计算单元分别从片外读入同一数据
+- B. 让数据按节拍在相邻单元之间传递并复用
+- C. 每做一次乘加就把中间结果写回主存
+- D. 把同一输入按输出个数复制到片外存储
 
 <details>
 <summary>查看答案与依据 · 20-q02</summary>
 
 ### 20-q02　**答案 B**
 
-一个计算单元用过某个输入后，可以按节拍把它传给相邻单元，后者继续用它做乘加。这样一次读入的数据能被多个单元复用，减少各单元分别从更远的存储层取数的次数。
+数据流经阵列时可以沿途参与多次运算，减少从较远存储反复取数。分别读取或在片外复制仍要多次搬运，频繁写回部分和还会增加流量。
 
-[原文第 2、5、7 页](../markdown/20-TPU.md#p2) · [回看原理](#20-k02) · [重答本题](#20-q02)
+[原文第 7 页](../markdown/20-TPU.md#p7) · [回看原理](#20-k02) · [重答本题](#20-q02)
 
 </details>
 
 <a id="20-q03"></a>
 
-**3. 相较普通 FP16，bfloat16 的关键取舍是什么？**
+**3. bfloat16 与 IEEE FP16 都占 16 位。与 FP16 相比，bfloat16 怎样分配指数位和尾数位？**
 
-- A. 用较少尾数位换取更宽的指数范围
-- B. 取消浮点指数
-- C. 使用更多总位数
-- D. 永远不出现舍入误差
+- A. 指数位更多，尾数位更少
+- B. 指数位更少，尾数位更多
+- C. 指数位相同，尾数位更多
+- D. 指数位和尾数位都相同
 
 <details>
 <summary>查看答案与依据 · 20-q03</summary>
 
 ### 20-q03　**答案 A**
 
-两者都是 16 位，位的分配不同。保留数值范围不等于保留全部精度。
+两者各有一位符号位。bfloat16 使用 8 位指数和 7 位显式尾数，FP16 使用 5 位指数和 10 位显式尾数。前者扩大了指数范围，代价是有效精度降低，无法在总位数不变时单独增加尾数。
 
-[原文第 6–7 页](../markdown/20-TPU.md#p6) · [回看原理](#20-k03) · [重答本题](#20-q03)
+[原文第 7 页](../markdown/20-TPU.md#p7) · [回看原理](#20-k03) · [重答本题](#20-q03)
 
 </details>
 
 <a id="20-q04"></a>
 
-**4. 文中的 TPUv2 超级计算机使用哪种芯片互联拓扑？**
+**4. 论文中 256 个 TPUv2 芯片按 16 × 16 排列，每行和每列的两端都通过链路接通。这种互联拓扑叫什么？**
 
 - A. 二维环面
 - B. 一维环形
-- C. 无回绕的二维网格
+- C. 二维网格
 - D. 三维环面
 
 <details>
@@ -260,27 +260,27 @@ TensorFlow 是描述和运行模型计算的机器学习框架。**XLA** 是把�
 
 ### 20-q04　**答案 A**
 
-环面允许沿两个维度移动并回绕。16 × 16 描述芯片网络，不能当成单个矩阵单元的尺寸。
+行和列两个方向都有回绕连接，构成二维环面。普通二维网格没有回绕，一维环形只有一个方向，三维环面还需要第三个独立方向。
 
-[原文第 3–4 页，图 1](../markdown/20-TPU.md#p3) · [回看原理](#20-k04) · [重答本题](#20-q04)
+[原文第 4 页](../markdown/20-TPU.md#p4) · [回看原理](#20-k04) · [重答本题](#20-q04)
 
 </details>
 
 <a id="20-q05"></a>
 
-**5. 相邻两个算子中，前者的输出只供后者使用。若 XLA 能把它们融合并在片上直接传递中间值，最可能省掉哪项开销？**
+**5. 前一个算子的输出只供紧随其后的算子使用。XLA 把二者融合后，可以在片上传递这个中间值。这样直接省去了哪部分访存？**
 
-- A. 相邻算子之间不必要的中间结果读写
-- B. 全部跨芯片同步
-- C. 模型的训练数据
-- D. 所有梯度计算
+- A. 中间值写回主存再读入的开销
+- B. 首个算子读取原始输入的开销
+- C. 末个算子保存最终输出的开销
+- D. 两个算子读取各自权重的开销
 
 <details>
 <summary>查看答案与依据 · 20-q05</summary>
 
 ### 20-q05　**答案 A**
 
-分开执行时，前一个算子可能先把中间数组写回内存，后一个算子再将它读入。融合后可以在产生中间值时直接使用它，省去这次写回和读入。两个算子所需的数学计算仍要完成。
+融合后不必把前一个算子的输出单独保存到主存，中间值可以产生后立即消费。原始输入和所需权重仍要取得，最终结果若供外部使用也要保存。题设只保证能省掉中间值的往返。
 
 [原文第 7–8 页](../markdown/20-TPU.md#p7) · [回看原理](#20-k05) · [重答本题](#20-q05)
 
@@ -296,17 +296,17 @@ TensorFlow 是描述和运行模型计算的机器学习框架。**XLA** 是把�
 
 <a id="20-s565"></a>
 
-**补565 · 应用　TPU 使用 BF16 乘法时，论文中用于内部累加的数值格式是什么？**
+**补565 · 应用　TPU 用 BF16 表示矩阵乘法的输入。为减少大量乘积连续相加时的舍入误差，内部累加使用什么格式？**
 
 - A. INT8
-- B. FP16
+- B. IEEE FP16
 - C. BF16
 - D. FP32
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 D**　连加大量乘积容易积累舍入误差。使用 FP32 累加可以保留更多有效数字，同时让乘法使用较低精度。
+**答案 D**　论文将乘法输入与内部累加分开。FP32 累加保留更多有效位，FP16 和 BF16 的有效精度较低，INT8 还需要另外规定缩放和取整规则。
 
 <p lang="en">We found that: ˲ Matrix multiplication outputs and <strong>internal sums must remain</strong> in fp32. ˲ The 5-bit exponent of fp16 matrix multiplication inputs leads to failure wires on its perimeter for the inputs, outputs, and control.</p>
 
@@ -318,7 +318,7 @@ TensorFlow 是描述和运行模型计算的机器学习框架。**XLA** 是把�
 
 <a id="20-s268"></a>
 
-**补268 · 基础　TPUv2 训练中，各节点需要汇总更新并让每个参与者拿到同一结果。采用哪种集合通信？**
+**补268 · 基础　TPUv2 训练时，各节点要把各自的梯度逐元素相加，且每个节点都要拿到同一份求和结果。哪一种集合通信操作同时完成这两步？**
 
 - A. Reduce
 - B. Broadcast
@@ -328,7 +328,7 @@ TensorFlow 是描述和运行模型计算的机器学习框架。**XLA** 是把�
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 D**　All-reduce 既归约各节点的贡献，又把结果提供给所有参与者。普通 Reduce 只把结果送到指定根节点。
+**答案 D**　All-reduce 先归约各节点的贡献，再让各节点得到结果。Reduce 只把结果交给指定节点，Broadcast 分发已有数据，All-gather 收齐各份梯度但不对它们求和。
 
 <p lang="en">For training, most traffic is an <strong>all-reduce over weight</strong> updates from all nodes of the machine.</p>
 
@@ -338,7 +338,7 @@ TensorFlow 是描述和运行模型计算的机器学习框架。**XLA** 是把�
 
 <a id="20-s563"></a>
 
-**补563 · 应用　TPUv2 集群的二分切面穿过 32 条链路，每条带宽 496 Gbit/s。按文中口径合计约多少？**
+**补563 · 应用　TPUv2 超级计算机的一个二分切面穿过 32 条链路，每条链路计入 496 Gbit/s。按十进制换算，这个切面的总带宽约为多少？**
 
 - A. 15.9 Tbit/s
 - B. 1.98 Tbit/s
@@ -348,9 +348,9 @@ TensorFlow 是描述和运行模型计算的机器学习框架。**XLA** 是把�
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 A**　32 × 496 = 15,872 Gbit/s，按十进制约为 15.9 Tbit/s。这里单位为比特，无需除以 8。
+**答案 A**　32 × 496 = 15 872 Gbit/s，约为 15.9 Tbit/s。1.98 多做了比特到字节的转换，0.496 只计算一条，31.7 重复计算了方向。
 
-<p lang="en">The TPUv2 supercomputer uses a 16x16 2D torus (256 chips), which is <strong>32 links x 496</strong>Gbits/s = 15.9Terabits/s of bisection bandwidth. As a comparison, a separate Infiniband switch (used in CPU clusters) that connected 64 hosts (each with, say, four DSA chips) has 64 ports using “only” 100Gbit/s links and a bisection bandwidth of at most 6.4Terabits/s.</p>
+<p lang="en">The TPUv2 supercomputer uses a 16x16 2D torus (256 chips), which is <strong>32 links x 496</strong>Gbits/s = 15.9Terabits/s of bisection bandwidth.</p>
 
 [原文第 4 页](../markdown/20-TPU.md#p4) · [回看原理](#20-k04) · [返回本题](#20-s563)
 
@@ -360,17 +360,17 @@ TensorFlow 是描述和运行模型计算的机器学习框架。**XLA** 是把�
 
 <a id="20-s269"></a>
 
-**补269 · 基础　TPUv2 的软件栈中，哪个编译器把 TensorFlow 的计算映射到设备执行？**
+**补269 · 基础　在论文描述的 TPUv2 软件栈中，哪个组件负责把 TensorFlow 计算图编译成设备可执行的程序？**
 
-- A. JVM
-- B. NVRTC
-- C. GCC
-- D. XLA
+- A. TensorFlow 前端
+- B. CUDA 编译器 NVCC
+- C. LLVM 的通用 CPU 后端
+- D. XLA 编译器
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 D**　TensorFlow 表达模型计算，XLA 负责面向目标硬件编译并进行算子融合等优化。
+**答案 D**　TensorFlow 前端描述计算，XLA 针对 TPU 进行图优化和代码生成。NVCC 面向 CUDA，通用 CPU 后端也不负责生成 TPU 程序。
 
 <p lang="en">After explaining the TPUv2 architecture, we describe the domain specific language (TensorFlow) and <strong>compiler (XLA)</strong> for TPUv2 and compare the architecture and technology choices for the TPUv2 versus a GPU, the most popular computer for DNN training.</p>
 

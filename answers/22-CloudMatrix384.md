@@ -6,41 +6,38 @@
 
 ### 22-q01　**答案 C**
 
-互联降低通信代价，不能直接消除路由引起的负载倾斜。
+UB 让设备之间能高速交换数据。选择专家由模型的路由器完成，请求分派由调度服务处理，前缀索引由缓存服务维护。这些操作可以利用互联，但决策逻辑各有归属。
 
-[原文第 6–11 页](../markdown/22-CloudMatrix384.md#p6) · [回看原理](../notes/22-CloudMatrix384.md#22-k01) · [重答本题](../questions/22-CloudMatrix384.md#22-q01)
+[原文第 9–10 页](../markdown/22-CloudMatrix384.md#p9) · [回看原理](../notes/22-CloudMatrix384.md#22-k01) · [重答本题](../questions/22-CloudMatrix384.md#22-q01)
 
 <a id="22-a02"></a>
 
 ### 22-q02　**答案 D**
 
-三个职责依次是预填充、解码和缓存。缓存负责状态复用，并不等价于执行下一次解码。
+P 和 D 分别承担预填充与逐步解码，C 保存并提供可复用的缓存状态。编译准备执行程序，通信搬运数据，压缩改变表示方式，都不是这里独立部署的第三个资源池。
 
-[原文第 17–19 页](../markdown/22-CloudMatrix384.md#p17) · [回看原理](../notes/22-CloudMatrix384.md#22-k02) · [重答本题](../questions/22-CloudMatrix384.md#22-q02)
+[原文第 18 页](../markdown/22-CloudMatrix384.md#p18) · [回看原理](../notes/22-CloudMatrix384.md#22-k02) · [重答本题](../questions/22-CloudMatrix384.md#22-q02)
 
 <a id="22-a03"></a>
 
 ### 22-q03　**答案 D**
 
-Dispatch 负责送出，Combine 负责汇集。把两者反过来就弄错了数据方向。
+门控先选出专家，Dispatch 把输入送往相应设备，各专家的前馈网络再进行计算。题中计算已经完成，收回各路输出并按路由权重合并属于 Combine。
 
-[原文第 20–26 页](../markdown/22-CloudMatrix384.md#p20) · [回看原理](../notes/22-CloudMatrix384.md#22-k03) · [重答本题](../questions/22-CloudMatrix384.md#22-q03)
+[原文第 20–21 页](../markdown/22-CloudMatrix384.md#p20) · [回看原理](../notes/22-CloudMatrix384.md#22-k03) · [重答本题](../questions/22-CloudMatrix384.md#22-q03)
 
 <a id="22-a04"></a>
 
 ### 22-q04　**答案 D**
 
-预填充会为前缀各位置计算键和值。命中上下文 KV 缓存后，可以直接取回这些结果，只计算新增部分。模型权重缓存能省去重新加载权重的时间，却没有保存这段具体输入的计算结果。
+预填充会为前缀各位置计算键和值。命中缓存后可以跳过已处理的前缀。权重缓存不保存这次输入的计算结果，解码合批和专家复制也不能直接复用前缀。
 
-[原文第 31–36 页](../markdown/22-CloudMatrix384.md#p31) · [回看原理](../notes/22-CloudMatrix384.md#22-k04) · [重答本题](../questions/22-CloudMatrix384.md#22-q04)
+[原文第 18、32 页](../markdown/22-CloudMatrix384.md#p18) · [回看原理](../notes/22-CloudMatrix384.md#22-k04) · [重答本题](../questions/22-CloudMatrix384.md#22-q04)
 
 <a id="22-a05"></a>
 
 ### 22-q05　**答案 C**
 
-用户已经很快收到首个词元，要衡量之后的生成节奏，应看 TPOT。
-- **TTFT** 衡量从发出请求到收到首个词元要等多久。
-- **TPOT** 衡量首个词元之后，平均生成一个词元要多久。
-- **系统总吞吐量**统计所有请求的产出。即使系统每秒生成很多词元，单个用户仍可能等很久。
+TPOT 衡量后续词元的平均生成间隔。TTFT 只计到首个词元出现，端到端延迟还受输出总长度影响，总吞吐量则汇总多个请求，不能说明单个用户等了多久。
 
-[原文第 39–45 页](../markdown/22-CloudMatrix384.md#p39) · [回看原理](../notes/22-CloudMatrix384.md#22-k05) · [重答本题](../questions/22-CloudMatrix384.md#22-q05)
+[原文第 40 页](../markdown/22-CloudMatrix384.md#p40) · [回看原理](../notes/22-CloudMatrix384.md#22-k05) · [重答本题](../questions/22-CloudMatrix384.md#22-q05)

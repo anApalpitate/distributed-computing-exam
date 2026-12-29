@@ -178,39 +178,39 @@ CXL 是连接处理器和内存等设备的互连标准。HydraRPC 利用它让�
 
 <a id="08-q01"></a>
 
-**1. HydraRPC 主要借助什么传递数据？**
+**1. HydraRPC 的客户端和服务端跨主机传递请求数据时，主要使用哪种存储资源？**
 
-- A. 交换机中的梯度累加器
-- B. 两端各自独立的本地 DRAM 副本
-- C. 两端可访问的 CXL HDM
-- D. 由双方磁盘挂载的共享文件
+- A. 由客户端网卡独占的发送缓存
+- B. 由两端各自维护的本地 DRAM 副本
+- C. 两台主机都能访问的 CXL 设备内存
+- D. 由双方挂载的分布式文件系统
 
 <details>
 <summary>查看答案与依据 · 08-q01</summary>
 
 ### 08-q01　**答案 C**
 
-关键是共享区域和内存访问语义，网内聚合属于另一种思路。
+HydraRPC 将 CXL 主机管理的设备内存（HDM）映射到两端，双方可读写同一片数据。单端网卡缓存和各自的本地副本没有提供这样的共享区域，共享文件则需要另一套访问接口。
 
-[原文第 2–4 页](../markdown/08-HydraRPC.md#p2) · [回看原理](#08-k01) · [重答本题](#08-q01)
+[原文第 2、4 页](../markdown/08-HydraRPC.md#p2) · [回看原理](#08-k01) · [重答本题](#08-q01)
 
 </details>
 
 <a id="08-q02"></a>
 
-**2. HydraRPC 两端把同一片共享内存映射到不同的虚拟起始地址。请求队列里记录对象相对共享区起点的偏移量，有什么用？**
+**2. HydraRPC 两端把同一共享区映射到不同的虚拟起始地址。队列条目为什么记录请求对象相对共享区起点的偏移量？**
 
-- A. 给请求规定超时时间
-- B. 让对方定位共享区中的请求数据
-- C. 取代表示就绪的同步标志
-- D. 指定一次最多能发送多少请求
+- A. 让对方据此判断请求是否写完
+- B. 让对方用自己的基址定位同一个对象
+- C. 让对方据此计算请求的有效字节数
+- D. 让对方按偏移量决定处理顺序
 
 <details>
 <summary>查看答案与依据 · 08-q02</summary>
 
 ### 08-q02　**答案 B**
 
-发送端的虚拟地址在接收端可能无效。若对象距共享区起点 64 字节，接收端用自己的映射基址加 64 就能定位同一对象。偏移只说明位置，对象是否写完仍要靠同步机制判断。
+若偏移为 64 字节，接收方用自己的映射基址加 64 即可定位对象。偏移不说明数据长度、提交顺序或是否写完，这些需要另外的元数据和同步机制。
 
 [原文第 4–5 页](../markdown/08-HydraRPC.md#p4) · [回看原理](#08-k02) · [重答本题](#08-q02)
 
@@ -218,39 +218,39 @@ CXL 是连接处理器和内存等设备的互连标准。HydraRPC 利用它让�
 
 <a id="08-q03"></a>
 
-**3. 在论文所用的 CXL 平台上，两台主机能访问同一片设备内存，但硬件不维护跨主机的缓存一致性。HydraRPC 采用非缓存式访问主要解决什么问题？**
+**3. 论文所用的 CXL 平台允许两台主机访问同一片设备内存，但不维护跨主机缓存一致性。HydraRPC 绕过缓存访问共享区，主要是为了避免哪种情况？**
 
-- A. 消除地址偏移计算
-- B. 保证按请求顺序执行
-- C. 避免所有轮询开销
-- D. 跨主机更新的可见性
+- A. 两台主机为对象选择不同的虚拟地址
+- B. 发送方在收到响应前发出下一条请求
+- C. 接收方轮询空队列而占用处理器
+- D. 接收方从本地缓存读到对方更新前的旧值
 
 <details>
 <summary>查看答案与依据 · 08-q03</summary>
 
 ### 08-q03　**答案 D**
 
-客户端写入新值后，服务端可能仍从自己的缓存读到旧副本。绕过缓存或刷新相关缓存行能让两端通过共享设备内存交换更新。还要约束数据和就绪标志的写入顺序，才能避免接收端过早读取。
+对端写入设备内存后，本机缓存行可能仍保存旧值。绕过缓存有助于看到更新，仍要用屏障约束顺序。地址差异靠偏移解决，在途量靠窗口限制，轮询开销要靠通知机制降低。
 
-[原文第 5 页](../markdown/08-HydraRPC.md#p5) · [回看原理](#08-k03) · [重答本题](#08-q03)
+[原文第 3、5 页](../markdown/08-HydraRPC.md#p3) · [回看原理](#08-k03) · [重答本题](#08-q03)
 
 </details>
 
 <a id="08-q04"></a>
 
-**4. 哪项在文中明确受平台限制、留待后续实现？**
+**4. HydraRPC 的实验平台无法通过邮箱寄存器触发所需的中断。作者因此把哪项设计留给后续工作？**
 
-- A. 通过偏移查找请求
-- B. 使用请求队列
-- C. 基于所述邮箱的 MSI 中断通知
-- D. 共享设备内存
+- A. 在共享区轮询到达标志
+- B. 通过偏移量定位请求数据
+- C. 通过邮箱触发 MSI 通知对端
+- D. 用滑动窗口限制未确认请求
 
 <details>
 <summary>查看答案与依据 · 08-q04</summary>
 
 ### 08-q04　**答案 C**
 
-文中描述了中断构想，也交代了邮箱限制，不能把它当成论文已经验证的通知路径。
+邮箱缺少触发消息信号中断（MSI）的能力，因此这条通知路径只作为设计讨论。读取到达标志、计算共享地址和限制在途请求都不需要邮箱发出中断。
 
 [原文第 5–6 页](../markdown/08-HydraRPC.md#p5) · [回看原理](#08-k04) · [重答本题](#08-q04)
 
@@ -258,11 +258,11 @@ CXL 是连接处理器和内存等设备的互连标准。HydraRPC 利用它让�
 
 <a id="08-q05"></a>
 
-**5. HydraRPC 客户端连续发送请求，已有一批请求尚未收到确认。哪项机制规定同时未确认的请求数上限？**
+**5. HydraRPC 客户端连续发送请求，其中一部分还没收到确认。哪种机制限制同时处于未确认状态的请求数量？**
 
-- A. 共享区域的基地址
-- B. 接收端函数标识
-- C. 缓存行的字节数
+- A. 共享区地址映射
+- B. 到达标志轮询
+- C. 数据区分配器
 - D. 滑动窗口
 
 <details>
@@ -270,7 +270,7 @@ CXL 是连接处理器和内存等设备的互连标准。HydraRPC 利用它让�
 
 ### 08-q05　**答案 D**
 
-每个尚未确认的请求都占一个窗口名额。窗口允许 8 条在途请求、已有 6 条尚未确认时，在新的确认到达前最多再发 2 条。确认到达后，窗口才能向前移动。
+每个未确认请求占据窗口中的一个位置，收到确认后才能继续推进窗口。地址映射用于定位，轮询用于发现消息，分配器管理内存，它们都不按确认进度控制在途数量。
 
 [原文第 6–7 页](../markdown/08-HydraRPC.md#p6) · [回看原理](#08-k05) · [重答本题](#08-q05)
 
@@ -286,19 +286,19 @@ CXL 是连接处理器和内存等设备的互连标准。HydraRPC 利用它让�
 
 <a id="08-s100"></a>
 
-**补100 · 基础　HydraRPC 利用 CXL 共享设备内存时，参与主机通过哪种语义访问数据？**
+**补100 · 基础　HydraRPC 将 CXL 共享区映射到主机地址空间后，应用可以用什么方式直接访问其中的数据？**
 
-- A. 文件语义
-- B. 事务日志语义
-- C. 内存语义
-- D. 消息队列语义
+- A. 打开文件后按偏移读写
+- B. 向远端套接字收发消息
+- C. 执行内存加载和存储指令
+- D. 向块设备提交读写命令
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 C**　映射共享区后，可用加载和存储指令访问。可见性与写入顺序仍需由访问方式和屏障保证。
+**答案 C**　映射后可按内存语义执行 load 和 store。文件、套接字和块设备分别需要文件操作、收发消息和块设备操作，均不是这里的直接访问接口。
 
-<p lang="en">By leveraging CXL, HydraRPC can benefit from memory sharing, <strong>memory semantics</strong>, and high scalability. As a result, expensive network rounds, memory copying, and serialization/deserialization are eliminated.</p>
+<p lang="en">By leveraging CXL, HydraRPC can benefit from memory sharing, <strong>memory semantics</strong>, and high scalability.</p>
 
 [原文第 2 页](../markdown/08-HydraRPC.md#p2) · [回看原理](#08-k01) · [返回本题](#08-s100)
 
@@ -308,19 +308,19 @@ CXL 是连接处理器和内存等设备的互连标准。HydraRPC 利用它让�
 
 <a id="08-s402"></a>
 
-**补402 · 应用　HydraRPC 的消息队列可使用固定大小内存池。大小更灵活的数据区采用什么策略？**
+**补402 · 应用　HydraRPC 可以用固定大小的内存池存放消息队列条目。存放长度不一的消息正文时，数据区采用哪种分配方式？**
 
-- A. 每连接固定一个等长槽
-- B. 直接复用消息队列的固定池
-- C. 每次请求重新映射整个设备
-- D. 两级分配器
+- A. 给每条连接预留一个等长槽
+- B. 直接套用队列条目的固定大小内存池
+- C. 为每次调用重新映射整个设备
+- D. 使用两级内存分配器
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 D**　两级分配器降低了灵活分配的成本。队列条目和数据正文的大小需求不同。
+**答案 D**　正文长度变化较大，两级分配器能降低灵活分配的开销。固定槽和队列内存池适合尺寸固定的对象，反复映射整个设备则把地址映射和对象分配混为一谈。
 
-<p lang="en">For the data area, we employ a <strong>two-tier allocator</strong>, as described in CXL-SHM [48], to alleviate the overhead of flexible allocation. When a physical machine has multiple connections with another physical machine, these connections can share a single message queue.</p>
+<p lang="en">For the data area, we employ a <strong>two-tier allocator</strong>, as described in CXL-SHM [48], to alleviate the overhead of flexible allocation.</p>
 
 [原文第 6 页](../markdown/08-HydraRPC.md#p6) · [回看原理](#08-k02) · [返回本题](#08-s402)
 
@@ -330,7 +330,7 @@ CXL 是连接处理器和内存等设备的互连标准。HydraRPC 利用它让�
 
 <a id="08-s108"></a>
 
-**补108 · 基础　HydraRPC 使用非临时存取后，用哪组指令约束相应的访问顺序？**
+**补108 · 基础　HydraRPC 用非临时指令访问共享区。论文分别用哪对指令约束存储和加载操作的顺序？**
 
 - A. mmap 与 munmap
 - B. send 与 recv
@@ -340,9 +340,9 @@ CXL 是连接处理器和内存等设备的互连标准。HydraRPC 利用它让�
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 D**　sfence 和 lfence 分别用于相应的存储和加载顺序约束。monitor 与 mwait 处理通知和等待。
+**答案 D**　sfence 约束存储，lfence 约束加载。mmap 与 munmap 管理映射，send 与 recv 收发消息，monitor 与 mwait 用于监视和等待，不能替代这里的访存屏障。
 
-<p lang="en">Then it is followed by a memory store/load fence (<strong>sfence/lfence</strong>) to synchronize nontemporal access. We evaluate the latency of these two bypassing caching mechanisms, and they show the same performance.</p>
+<p lang="en">Then it is followed by a memory store/load fence (<strong>sfence/lfence</strong>) to synchronize nontemporal access.</p>
 
 [原文第 5 页](../markdown/08-HydraRPC.md#p5) · [回看原理](#08-k03) · [返回本题](#08-s108)
 
@@ -352,19 +352,19 @@ CXL 是连接处理器和内存等设备的互连标准。HydraRPC 利用它让�
 
 <a id="08-s405"></a>
 
-**补405 · 应用　HydraRPC 先监视环形缓冲区再执行 mwait，预期由什么事件通知等待方有新消息？**
+**补405 · 应用　在 HydraRPC 的优化轮询方案中，处理器先监视环形缓冲区内的指定位置，再执行 mwait。哪件事能通知等待方检查新消息？**
 
-- A. 建立新的 TCP 连接
-- B. 对端修改监视位置
-- C. 本地调整滑动窗口大小
-- D. 重新映射共享内存区域
+- A. 本机分配了一块新的数据区
+- B. 对端写入被监视的内存位置
+- C. 本机增大了发送窗口
+- D. 对端在其他位置更新了统计量
 
 <details>
 <summary>核对答案与原文</summary>
 
-**答案 B**　对端写入被监视的位置后，等待方可被唤醒并检查消息状态。这避免了空闲时不断读取标志。
+**答案 B**　新消息到达时，对端修改受监视的位置，可唤醒等待的处理器去检查消息。分配内存、调整窗口或写入无关地址都没有触及该位置。
 
-<p lang="en">The CPU is then awakened when the <strong>monitored data is modified</strong> by the other party. This approach effectively reduces CPU footprint and improves the performance of memory polling.</p>
+<p lang="en">The CPU is then awakened when the <strong>monitored data is modified</strong> by the other party.</p>
 
 [原文第 5 页](../markdown/08-HydraRPC.md#p5) · [回看原理](#08-k04) · [返回本题](#08-s405)
 
