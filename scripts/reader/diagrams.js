@@ -224,10 +224,14 @@ function paintWalk(box){
   const [sender,receiver]=[...s.lane].map(i=>d.actors[+i-1]);
   const direction=sender===receiver?sender+' · 内部处理':sender+' → '+receiver;
   box.querySelector('.walkTitle').innerHTML=`<strong>${at+1} / ${d.events.length}　${esc(s.action)}</strong><span class="laneHint">${esc(direction)}</span>`;
-  const {page,end,title}=topic.story;
+  const {title}=topic.story;
+  const {page,end}=s;
+  const citation=`本步依据 · 第 ${page}${page===end?'':'–'+end} 页`;
   box.querySelector('.stepText').innerHTML=`<p>${esc(s.detail)}</p>
     <button data-to-text="${s.key}">查看讲解 · ${esc(title)} ${icon('arrow')}</button>
-    <span class="walkPages">本节原文第 ${page}${page===end?'':'–'+end} 页</span>`;
+    <span class="walkPages">${local && c.pdf
+      ? `<a class="pageLink" href="${esc(c.pdf)}#page=${page}" target="_blank" rel="noopener">${citation}</a>`
+      : citation}</span>`;
 }
 function traceTopic(id){
   const box=paper.querySelector(`.walk[data-id="${owner.get(id)}"]`);

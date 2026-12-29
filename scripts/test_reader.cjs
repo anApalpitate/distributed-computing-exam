@@ -248,6 +248,9 @@ async function illustrations(p,mobile){
           check(node.classList.contains('on')===evt.paths.some(v=>v.includes(node.dataset.node)),c.id+' highlight '+i);
         }
         check(find('.stepText p').textContent===evt.detail && find('[data-to-text]').dataset.toText===evt.key,c.id+' detail '+i);
+        const pages=evt.page===evt.end?String(evt.page):evt.page+'–'+evt.end;
+        check(find('.walkPages').textContent==='本步依据 · 第 '+pages+' 页',c.id+' reference '+i);
+        check((find('.walkPages a')?.getAttribute('href')??null)===(location.protocol==='file:'?c.pdf+'#page='+evt.page:null),c.id+' PDF '+i);
         cases++;
       }
       find('[data-focus-links]').click();

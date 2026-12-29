@@ -220,7 +220,7 @@ def paper(data, images):
         topics[target]["questions"].append(
             choice(key, raw.split("\n\n[核对")[0], correct, analysis, "mock", ref)
         )
-    return dict(**data, diagrams=diagrams(n, topics), title=title[5:], pdf=pdf, intro=render(intro),
+    return dict(**data, diagrams=diagrams(n, topics, data["pages"]), title=title[5:], pdf=pdf, intro=render(intro),
                 citation=render(citation).replace('href="../', 'href="'),
                 **guide(data, topics), **narrative(data, topics))
 
