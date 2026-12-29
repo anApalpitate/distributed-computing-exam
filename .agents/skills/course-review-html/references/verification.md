@@ -46,11 +46,14 @@ $env:NODE_PATH = (Resolve-Path ./tmp/reader-qa/node_modules).Path
 ```powershell
 & $py "$skill/scripts/audit_narratives.py" ./index.html --lessons --phrases --outline --pdf-root .
 & $py "$skill/scripts/audit_narratives.py" ./index.html --review 03
+# 有本轮改动前的页面时，按实际篇号对照
+& $py "$skill/scripts/audit_narratives.py" ./index.html --review 03 --before ./tmp/previous.html
 ```
 
 - 依照[初学者的机制讲解](paper-reading.md#初学者的机制讲解)分别检查首次阅读和从题目回看的路径。新版 Exam 的 `check_reading.cjs` 逐段比对内嵌讲稿与默认可见的正文、列表、表格、小标题和篇末证据，`blocks` 统计匹配的正文块。报错的 `知识点-body-序号` 对应源稿从零起算的段落。脚本检查的是具有这些锚点的阅读器，缺少锚点的旧版需按原结构核对。内容即使完整显示，也需人工判断读者能否从前文解释每一项机制。
 - 用课程目录核对 `--outline` 的篇目与小节。按实际篇号逐篇执行 `--review`，按讲稿顺序查看概览、各节原文位置与正文、关联图解动作和题干、篇末证据。新版输出的 `review.visuals` 按稳定 ID 收录文内图表配置，核对图题、数据、推演说明与页码。专用图形中由渲染器计算的细节仍需看实际页面。按题号回查选项与解析。指定篇号只限制展示内容，全课结构仍照常检查。
 - `--pdf-root` 指向包含 `essays/` 的课程根目录。用 PyMuPDF 比较登记页数和本地 PDF 实际页数，检查正文、篇末证据、论文内嵌图表和「另见第 … 页」引用的范围。只有 HTML 时可省略该选项并注明缺少原件。脚本不能发现目录和讲稿共同遗漏的论文，也不能判定引用页是否支持结论。
+- [改稿后的逐篇通读](paper-reading.md#改稿后的逐篇通读)先读当前页面，再结合 `--review` 和 `--before` 查看 `comparison`。`previous` 只列变化或移除项的旧内容，`added` 和 `removed` 列出新增、移除的键。对照范围包括标题、导语、阅读顺序、各节讲稿、篇末证据及文内图表配置。`visual:` 开头的键对应图表。`available: false` 表示旧版没有可对照的这篇讲稿。未变的小节也可能因前文改变而变难，不能只读差异。组件图、渲染后的图表、题解和实际跳转另验。
 - 修订后加 `--before` 核对知识点和题目归属。只改正文时再用题库脚本严格比较，按[导航和版式](#导航和版式)检查默认正文、从题目进入讲解与返回。改到图解时另做下节检查。
 
 ## 文内图表验收

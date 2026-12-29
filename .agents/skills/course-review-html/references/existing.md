@@ -27,7 +27,7 @@
 | 呈现和交互 | `scripts/reader/` 和 `scripts/build_html.py`，入口 `index.html`。检查 `#favorites`、`#practice`、按题定位和笔记金点。保留 `distributed-computing.exam.reader.v1` 下原键与按题号的 `.favorite.`、`.note.`。新增篇目、题型、图像或附件时查找目录匹配、固定总数、特殊题号、入口和测试基线的相应假设。按实际清单更新，勿直接删断言 |
 | 原始材料变动 | 保留 `essays/` 原件。仅在需重新提取时按维护说明运行提取、重排、图像与逐页复核流程。核对 `corrections.json` 依赖的块号。普通讲解改动不用重做英文阅读版 |
 
-逐篇核正文时，用 `essays/文献索引.md`、实际 PDF 和学习页目录核对篇目与版本。按[正文复核流程](paper-reading.md#逐篇复核正文)检查 `guides/narratives/NN.md`，把证据与结论更新到 `audit/讲稿核对.md`。从 `guides/NN.md`、图解步骤和关联题反查缺失的前提。同一结论还可能出现在 `supplement/NN.json`、`notes/` 和篇末证据中。只改讲解时保留题库与步骤 ID，核对生成的 `review/` 和 `index.html`。原文转写检查提示另查 `audit/README.md` 和原页。
+逐篇核正文时，用 `essays/文献索引.md`、实际 PDF 和学习页目录核对篇目与版本。按[正文复核流程](paper-reading.md#逐篇复核正文)检查 `guides/narratives/NN.md`，把证据与结论更新到 `audit/讲稿核对.md`。从 `guides/NN.md`、图解步骤和关联题反查缺失的前提。重建后按[改稿后的逐篇通读](paper-reading.md#改稿后的逐篇通读)检查默认页面。沿用 `audit/讲稿核对.md` 的「改写后的逐篇通读」记录，标明对照版本，按知识点 ID 追踪新旧段落和图表位置。同一结论还可能出现在 `supplement/NN.json`、`notes/` 和篇末证据中。只改讲解时保留题库与步骤 ID，核对生成的 `review/` 和 `index.html`。原文转写检查提示另查 `audit/README.md` 和原页。
 
 文内图表由 `scripts/reader/visuals.js` 和 `visuals.css` 渲染，`paths.js` 放置并组织辨析，`study.js` 负责索引和定位。保留 `-visual` 独立锚点和原段落 ID。表格、矩阵、逐步推演、条形图和时序图优先复用现有类型。增加专用类型时同步校验、渲染、样式、搜索与交互测试。按[文内图表验收](verification.md#文内图表验收)验证，旧版没有该功能时先看实际构建链。
 

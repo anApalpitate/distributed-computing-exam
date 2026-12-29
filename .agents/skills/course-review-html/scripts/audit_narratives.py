@@ -59,6 +59,31 @@ def review_paper(chapter, visuals=None):
                 visuals={k: visuals[k] for k in keys if visuals and k in visuals})
 
 
+def reading_changes(chapter, visuals, before):
+    """Return changed prior material alongside the full current review, keyed by stable ID."""
+    old = next((c for c in before["chapters"] if c["id"] == chapter["id"]), None)
+    if not old or not old.get("order"):
+        return {"available": False}
+
+    def parts(c, charts):
+        items = {k: c.get(k) for k in ("title", "headline", "overview", "order")}
+        topics = {t["id"]: t.get("story") for t in c["topics"]}
+        for key in c["order"]:
+            items[key] = topics.get(key)
+        items[c["id"] + "-evidence"] = c.get("evidence")
+        for key in [*c["order"], c["id"] + "-evidence"]:
+            if key in charts:
+                items["visual:" + key] = charts[key]
+        return items
+
+    prior = parts(old, before.get("visuals") or {})
+    current = parts(chapter, visuals or {})
+    return dict(available=True,
+                added=[k for k in current if k not in prior],
+                removed=[k for k in prior if k not in current],
+                previous={k: v for k, v in prior.items() if k not in current or current[k] != v})
+
+
 def check_cross_references(key, section, limit, note):
     # Exam puts secondary physical pages in the section label, outside page/end.
     for start, end in re.findall(r"另见第\s*(\d+)(?:\s*[-–—]\s*(\d+))?\s*页", section or ""):
@@ -171,7 +196,7 @@ def audit(data, before=None, lessons=False, phrases=False, *, pdf_root=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reader", type=Path)
-    parser.add_argument("--before", type=Path)
+    parser.add_argument("--before", type=Path, help="check previous IDs and, with --review, show changed prior material")
     parser.add_argument("--lessons", action="store_true", help="check overview, grouping and evidence sections")
     parser.add_argument("--phrases", action="store_true", help="flag question-style learning headings and mismatched titles")
     parser.add_argument("--outline", action="store_true", help="print source order and citations")
@@ -180,7 +205,8 @@ def main():
     args = parser.parse_args()
     try:
         data = load(args.reader)
-        rows, errors = audit(data, load(args.before) if args.before else None,
+        before = load(args.before) if args.before else None
+        rows, errors = audit(data, before,
                              args.lessons, args.phrases, pdf_root=args.pdf_root)
     except (ImportError, KeyError, ValueError, OSError, TypeError, AttributeError) as exc:
         print(f"无法读取讲稿数据 {exc}", file=sys.stderr)
@@ -195,6 +221,8 @@ def main():
         else:
             try:
                 report["review"] = review_paper(chapter, data.get("visuals"))
+                if before is not None:
+                    report["comparison"] = reading_changes(chapter, data.get("visuals"), before)
             except (KeyError, TypeError, AttributeError):
                 errors.append(f"{args.review} 无法展开正文，请先修复结构错误")
     print(json.dumps(report, ensure_ascii=False, indent=2))
