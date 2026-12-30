@@ -161,6 +161,7 @@ const studyDesk=(()=>{
     }));
     for(const c of chapters){
       const label=chapterName(c);
+      if(c.isOverview) entries.push({id:c.id,type:'topic',label:c.group,title:'专题总述 · '+label,body:unmarked(c.overview)});
       if(c.file) entries.push({id:c.id,type:'paper',label:c.group+' · '+c.paperType.label,title:label,
         body:[c.origin.venue,c.origin.year,c.origin.team,c.headline,unmarked(c.overview),c.title,c.recall,c.caseTitle,c.case,plain(c.intro),plain(c.citation)].join(' ')});
       if(c.evidence) entries.push({id:c.id+'-evidence',type:'topic',label,
@@ -178,7 +179,7 @@ const studyDesk=(()=>{
         const rpc=t.rpcGuide;
         const lesson=rpc?[rpc.summary,...rpc.sections.flat(),...rpc.rows.flat()]:t.story?.paragraphs;
         entries.push({id:t.id,type:'topic',label,title:t.story?.title||t.label||t.name,
-          body:[lesson?.map(unmarked).join(' '),t.label,plain(supplement(t)),t.keypoint,t.figure,visualText(t.id),...details,...events].filter(Boolean).join(' ')});
+          body:[lesson?.map(unmarked).join(' '),t.story?.check?.map(unmarked).join(' '),t.label,plain(supplement(t)),t.keypoint,t.figure,visualText(t.id),...details,...events].filter(Boolean).join(' ')});
         for(const q of t.questions){
           // Search prompts and choices only. Never return an answer or grading explanation.
           entries.push({id:q.id,type:'quiz',label:label+' · '+q.num,title:q.name,

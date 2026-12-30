@@ -163,6 +163,7 @@ article :not(pre)>code,.markExamples code{
 .inlineCompare>summary{background:color-mix(in srgb,#039775 6%,var(--sheet))}
 .example>summary svg,.inlineCompare>summary svg{flex:none}
 .storyTools{margin-top:4px}
+.example>.prose{padding:12px 14px 0}
 .storyTools button{font-weight:500}
 .storyTools button[data-drill]{border-radius:8px;padding:0 10px}
 .storyTools button[data-drill]:hover{background:var(--tint)}

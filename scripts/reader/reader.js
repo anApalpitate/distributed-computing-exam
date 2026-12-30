@@ -5,8 +5,10 @@ const all = (selector, root=document) => [...root.querySelectorAll(selector)];
 const icon = name => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const esc = str => str.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const questions = c => c.topics.flatMap(t => t.questions);
-const bank = chapters.flatMap(questions);
-const keys = chapters.map(c => c.id);
+// Standalone overviews have reading positions and notes, but no question pool.
+const practiceChapters = chapters.filter(c=>!c.isOverview);
+const bank = practiceChapters.flatMap(questions);
+const keys = practiceChapters.map(c => c.id);
 const storeKey = 'distributed-computing.exam.reader.v1';
 // 笔记独立存储，滚动保存阅读进度时不会重写笔记。
 const noteKey=id=>storeKey+'.note.'+id;
@@ -25,7 +27,7 @@ const states = {all:'全部', todo:'未掌握', done:'已掌握'};
 const outcomes = {all:'不限',wrong:'上次答错',right:'上次答对',unseen:'未核对'};
 const sources = {all:'全部题目', mock:'自编模拟', peer:'同学精选', basic:'精选 · 基础', applied:'精选 · 应用', class:'课堂示例', rpc:'课堂要求 · RPC', extra:'课堂延伸'};
 const groups = [...new Set(chapters.map(c=>c.group))];
-const inGroup = group=>chapters.filter(c=>c.group===group).map(c=>c.id);
+const inGroup = group=>practiceChapters.filter(c=>c.group===group).map(c=>c.id);
 const owner=new Map(chapters.flatMap(c=>noteItems(c).map(item=>[item.id,c.id])));
 const byId=new Map(bank.map(q=>[q.id,q]));
 // The original two banks each assigned 14 IDs per paper through 14, then 13.
@@ -37,7 +39,7 @@ function retiredPeer(id){
 }
 const local=location.protocol==='file:';
 const routes = new Map([
-  ...keys.map(id=>[id,{ids:[id]}]),
+  ...chapters.map(({id})=>[id,{ids:[id]}]),
   ...chapters.filter(c=>c.diagrams).map(c=>[c.id+'-flow',{ids:[c.id],point:c.id+'-flow'}]),
   ...chapters.filter(c=>c.evidence).map(c=>[c.id+'-evidence',{ids:[c.id],point:c.id+'-evidence'}]),
   ['practice',{ids:keys,drill:true,shelf:true}],['rpc',{ids:['rpc'],drill:true,source:'rpc'}],
@@ -309,7 +311,9 @@ function updateProgress(){
   const list=available();
   const count=mastered(list);
   $('navTitle').textContent=state.ids.length===1?'本篇目录':'复习目录';
-  $('progress').textContent=`已掌握 ${count} / ${list.length}`;
+  const overview=visible.length===1&&visible[0].isOverview;
+  $('progress').textContent=overview?'专题总述':`已掌握 ${count} / ${list.length}`;
+  $('meter').hidden=!!overview;
   const choices=list.filter(q=>q.choices);
   $('verified').textContent=choices.length?`单选已核对 ${choices.filter(q=>examRoom.outcome(q)!=='unseen').length} / ${choices.length}`:'';
   $('meter').max=list.length||1;
@@ -463,8 +467,11 @@ function restore(point){
 function remember(){
   clearTimeout(saveTimer);
   const p=position();
-  if(!state.drill&&!$('theoryReturn')) state.readIds=state.ids;
-  if(p&&!$('theoryReturn')) state.places[(state.drill?'practice:':'')+state.ids.join(',')]=p;
+  // An overview remains the current page even when opened from a paper.
+  if(!$('theoryReturn')||visible[0]?.isOverview){
+    if(!state.drill) state.readIds=state.ids;
+    if(p) state.places[(state.drill?'practice:':'')+state.ids.join(',')]=p;
+  }
   save();
 }
 function jump(id){
@@ -488,7 +495,7 @@ function draw(point=null, refresh=true){
   updatePath();
   if(refresh){
     visible=scope().map(c=>({...c,topics:(state.drill?readingOrder(c):c.topics).map(t=>({...t,
-      questions:state.drill?t.questions.filter(matches):t.questions})).filter(t=>(!state.drill && c.file) || t.questions.length)})).filter(c=>c.topics.length);
+      questions:state.drill?t.questions.filter(matches):t.questions})).filter(t=>!state.drill || t.questions.length)})).filter(c=>c.topics.length);
   }
   const first=scope()[0];
   const group=groups.find(g=>inGroup(g).join()===state.ids.join());
@@ -496,7 +503,7 @@ function draw(point=null, refresh=true){
     $('scopeName').innerHTML=`<span class="scopeIndex">${first.id}</span><span class="scopeSpace">　</span><span class="scopeLabel">${esc(first.name)}</span>`;
   }else{
     $('scopeName').textContent=state.ids.length===1?chapterName(first):
-      state.ids.length===keys.length?'全部内容':group||`自选 ${state.ids.length} 篇`;
+      state.ids.join()===keys.join()?'全部内容':group||`自选 ${state.ids.length} 篇`;
   }
   resetWalks();
   paper.innerHTML=state.shelf?sourceShelf():state.drill?practiceCard(state.current||point?.id):visible.map(articleView).join('');
@@ -682,14 +689,15 @@ function showFavorites(){
     '<p class="hint">点击题目下方的书签收藏重点题，之后可在这里按篇查看或集中练习。</p>');
 }
 function chooseScope(){
+  const catalog=state.drill?practiceChapters:chapters;
   dialog('choose','复习范围',
     `<div class="scopeTools"><button data-all>全部内容</button><button id="multi">自选多篇</button></div>
     <p class="typeNote">[易] [中] [难] 表示原文阅读与理解难度。点篇首分类标签可查看同类论文。</p>
     <div id="chapterList">${groups.map((group,i)=>`
       <button class="group" data-route="group-${i+1}">${esc(group)}<small>整个专题 ${icon('arrow')}</small></button>
-      ${chapters.filter(c=>c.group===group).map(c=>`<div>
-      <button data-single="${c.id}" class="${state.ids.includes(c.id)?'chosen':''}">
-        <span data-chapter="${c.id}">${c.file?'第 '+c.id+' 篇':'延伸'}</span><b class="catalogName">${esc(c.name)}${difficultyTag(c)}${paperTag(c)}</b><small>${mastered(questions(c))} / ${questions(c).length}</small></button>
+      ${catalog.filter(c=>c.group===group).map(c=>`<div>
+      <button data-single="${c.id}" class="${state.ids.includes(c.id)?'chosen':''}" aria-pressed="${state.ids.includes(c.id)}">
+        <span data-chapter="${c.id}">${c.file?'第 '+c.id+' 篇':c.isOverview?'总述':'延伸'}</span><b class="catalogName">${esc(c.name)}${difficultyTag(c)}${paperTag(c)}</b>${c.isOverview?'':`<small>${mastered(questions(c))} / ${questions(c).length}</small>`}</button>
       <label hidden><input type="checkbox" name="chapter" value="${c.id}" ${state.ids.includes(c.id)?'checked':''}><b class="catalogName">${esc(chapterName(c))}${difficultyTag(c)}${paperTag(c)}</b></label>
       </div>`).join('')}`).join('')}</div>
     <div class="buttons" id="multiTools" hidden><button data-clear>清空选择</button><button class="primary" id="applyScope">应用范围</button></div>`);
@@ -703,7 +711,7 @@ function chooseFilter(){
     <fieldset><legend>范围</legend>
       <select name="range" aria-label="复习范围"><option value="">当前 · ${esc($('scopeName').textContent)}</option>
         <option value="all">全部内容</option>${groups.map((g,i)=>`<option value="${i}">${esc(g)}</option>`).join('')}
-        ${chapters.map(c=>`<option value="c${c.id}">${esc(chapterName(c))}</option>`).join('')}</select></fieldset>
+        ${practiceChapters.map(c=>`<option value="c${c.id}">${esc(chapterName(c))}</option>`).join('')}</select></fieldset>
     <fieldset><legend>题目来源</legend>${radios('source',sources)}</fieldset>
     <fieldset><legend>题型</legend>${radios('format',{all:'不限',choice:'单选',manual:'自核'})}</fieldset>
     <fieldset><legend>收藏</legend>${radios('collection',{all:'不限',saved:'只看收藏'})}</fieldset>

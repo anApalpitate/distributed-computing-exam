@@ -177,6 +177,35 @@ def narrative(data, topics):
     return dict(headline=heading.split(" · ", 1)[1], overview=summary, order=order, evidence=evidence)
 
 
+def chip_overview(chapters):
+    raw = read(ROOT / "guides/Chips.md").strip()
+    check_headings(raw, "处理器专题总述")
+    opening, *sections = raw.split("\n\n## ")
+    title, summary = opening.split("\n\n")
+    first = next(i for i, c in enumerate(chapters) if c["id"] == "15")
+    group = chapters[first]["group"]
+    papers = [c for c in chapters if c["group"] == group]
+    targets = {t["id"]: c for c in papers for t in c["topics"]}
+    items, covered = [], set()
+    for section in sections:
+        heading, links, *body, prompt, answer = section.split("\n\n")
+        key, name = heading.split(" ", 1)
+        fail(re.fullmatch(r"chips-[a-z]+", key) and body and prompt.startswith("自测 · ")
+             and links.startswith("> "), heading + " 总述格式异常")
+        refs = []
+        for target in links[2:].split():
+            fail(target in targets, heading + " 总述链接异常 " + target)
+            paper = targets[target]
+            covered.add(paper["id"])
+            refs.append([target, paper["id"] + " " + paper["name"]])
+        item = topic(key, name)
+        item["story"] = dict(title=name, paragraphs=body, refs=refs, check=[prompt, answer])
+        items.append(item)
+    fail(covered == {c["id"] for c in papers}, "处理器总述未覆盖全部专题论文")
+    chapters.insert(first, dict(id="chips", name=title.removeprefix("# "), group=group,
+                                isOverview=True, overview=summary, topics=items))
+
+
 def rpc_guide(answer):
     raw = read(ROOT / "guides/RPC.md").strip()
     check_headings(raw, "RPC")
@@ -328,6 +357,7 @@ def library(only=None):
     chapters = [paper(p, images) for p in selected]
     if not only:
         extras(chapters, images)
+        chip_overview(chapters)
     for chapter in chapters:
         if chapter.get("file"):
             supplement.attach(chapter)

@@ -69,7 +69,7 @@ def check():
     interactive = {k for k, v in charts.items() if v["kind"] in {"replay", "csr"}}
     fail(interactive == {"03-k05", "04-k04", "06-k03", "09-k03", "18-k03"}, "交互图表与知识点不符")
     expected.update(interactive)
-    tools = {"search", "practice", "mine", "notes", "exam", "mistakes", "rpc-k01"}
+    tools = {"search", "practice", "mine", "notes", "exam", "mistakes", "rpc-k01", "chips"}
     fail(set(routes) == expected | tools | {"all", "mock", "class", "rpc", "extra", "favorites", "backup", "peer", "glossary", "basic", "applied"},
          "README 入口不全")
     navigation = page.split('<div class="paths"', 1)[1].split('</div>', 1)[0]

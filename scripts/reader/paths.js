@@ -95,25 +95,41 @@ function findings(c){
   return `<section id="${id}" class="paperEvidence" data-point>
     ${sourceLine(s)}<h2>${esc(s.title)}</h2><div class="prose">${textBlocks(id,s)}</div></section>`;
 }
-function printStory(t,index){
+function overviewTools(id,{refs,check}){
+  return `<details class="example" id="${id}-check">
+    <summary>${icon('bulb')}${esc(check[0])} ${icon('down')}</summary>
+    <div class="prose"><p>${studyDesk.annotate(check[1])}</p></div>
+    </details>
+    <div class="storyTools">
+      ${refs.map(([target,label])=>`<button data-related="${target}">${esc(label)} ${icon('arrow')}</button>`).join('')}
+      ${noteButton(id)}
+    </div>${noteBox(id)}`;
+}
+function storyTools(t){
   const id=t.id, s=t.story;
-  const heading=s?.level===3?'h3':'h2';
-  const title=s?.title||t.name;
+  if(s?.refs) return overviewTools(id,s);
   const details=t.blocks.map(([kind,text],j)=>fragment(id+'-'+j,
     kind==='map'?'示例表格':j?'补充说明':'原理笔记',kind,text,false)).join('');
-  const figure=t.figure?`<figure id="${id}-fig" class="workedFigure" data-read-block>
-      ${preview(id,t.figure,t.formula)}<figcaption>${esc(t.figure)}</figcaption></figure>`:'';
-  const body=s?textBlocks(id,s):t.rpcGuide?rpcLesson(t.rpcGuide):studyDesk.supplement(t)+lessonVisuals.figure(id);
-  return `<section id="${id}" class="topic story${heading==='h3'?' subtopic':''}" data-point>
-    ${s?sourceLine(s):'<div class="origin">课堂延伸</div>'}
-    <${heading}>${s?`<span class="sectionIndex" aria-hidden="true">${String(index+1).padStart(2,'0')}</span>`:''}${esc(title)}${noteDot(id)}</${heading}>
-    <div class="prose">${body}</div>${figure}
+  return `
     ${s?`<details class="example" id="${id}-case"><summary>${icon('layers')}延伸 · ${esc(t.label)} ${icon('down')}</summary>
       <div class="routeNodes">${t.nodes.map(v=>`<span>${esc(v)}</span>`).join(icon('arrow'))}</div>${details}</details>`:''}
     ${inlineCompare(id)}
     <div class="storyTools">${s?`<button data-trace="${id}">${icon('map')}图解</button>`:''}
       ${noteButton(id)}
-      <button data-drill="${owner.get(id)}">${t.rpcGuide?'去画图自核':'练本篇'} ${icon('arrow')}</button></div>${noteBox(id)}
+      <button data-drill="${owner.get(id)}">${t.rpcGuide?'去画图自核':'练本篇'} ${icon('arrow')}</button></div>${noteBox(id)}`;
+}
+function printStory(t,index){
+  const id=t.id, s=t.story;
+  const heading=s?.level===3?'h3':'h2';
+  const title=s?.title||t.name;
+  const figure=t.figure?`<figure id="${id}-fig" class="workedFigure" data-read-block>
+      ${preview(id,t.figure,t.formula)}<figcaption>${esc(t.figure)}</figcaption></figure>`:'';
+  const body=s?textBlocks(id,s):t.rpcGuide?rpcLesson(t.rpcGuide):studyDesk.supplement(t)+lessonVisuals.figure(id);
+  return `<section id="${id}" class="topic story${heading==='h3'?' subtopic':''}" data-point>
+    ${s?.refs?'':s?sourceLine(s):'<div class="origin">课堂延伸</div>'}
+    <${heading}>${s?`<span class="sectionIndex" aria-hidden="true">${String(index+1).padStart(2,'0')}</span>`:''}${esc(title)}${noteDot(id)}</${heading}>
+    <div class="prose">${body}</div>${figure}
+    ${storyTools(t)}
     </section>`;
 }
 function rpcLesson({summary,sections,rows}){
@@ -152,23 +168,25 @@ function paperTag(c,clickable=false){
 function articleView(c,index){
   const motif=['data','rpc','model','chip','cluster'][groups.indexOf(c.group)]||'rpc';
   const siblings=state.ids.length===1&&c.file;
-  const prev=chapters[keys.indexOf(c.id)-1],next=chapters[keys.indexOf(c.id)+1];
+  const prev=practiceChapters[keys.indexOf(c.id)-1],next=practiceChapters[keys.indexOf(c.id)+1];
+  const overview=c.file&&chapters.find(item=>item.isOverview&&item.group===c.group);
   const rpc=['04','05','06','07','08','09'].includes(c.id)&&byId.has('rpc-q01');
   return `<article data-chapter="${c.id}" data-pdf="${c.pdf||''}">
     <div class="chapter" id="${c.id}" data-point>
       <div class="breadcrumb"><button data-catalog>${icon('book')}${c.file?`<span>第 ${c.id} 篇</span><i>/</i>`:''}<span class="groupName">${esc(c.group)}</span> ${icon('down')}</button>
-      <button data-drill="${c.id}">${icon('file')}练本篇 · ${questions(c).length}</button>
+      ${c.isOverview?'<span>专题总述</span>':`<button data-drill="${c.id}">${icon('file')}练本篇 · ${questions(c).length}</button>`}
       ${c.file?`<button data-paper-mark="${c.id}"></button>`:''}</div>
       <div class="folio"><svg class="coverArt" viewBox="0 0 246 144" aria-hidden="true"><use href="#art-${motif}"/></svg>
       <div class="paperHeading"><h1>${esc(c.name)}</h1>${difficultyTag(c)}${paperTag(c,true)}</div>
       ${c.headline?`<p class="lead">${esc(c.headline)}</p>`:''}</div>
       ${c.origin?`<div class="paperTeam"><b>研究团队</b><span>${esc(c.origin.team)}</span></div>`:''}
       ${c.overview?`<p class="paperOverview" id="${c.id}-overview" data-read-block>${studyDesk.annotate(c.overview)}</p>`:''}
-      ${!index&&(c.file||c.id==='rpc')?`<div class="readingKey" role="group" aria-label="正文标记">
+      ${!index&&(c.file||c.isOverview||c.id==='rpc')?`<div class="readingKey" role="group" aria-label="正文标记">
         <strong class="concept">重点概念</strong><code>代码与数据</code><span class="math">变量与公式</span>
         <button data-gloss="" aria-haspopup="dialog" aria-label="打开术语表"><span class="hoverHint">悬停或</span>点击虚线查词</button>
       </div>`:''}
       ${rpc?`<button class="rpcIntro" data-related="rpc-k01">${icon('map')}RPC 调用流程 ${icon('arrow')}</button>`:''}
+      ${overview?`<button class="rpcIntro" data-related="${overview.id}">${icon('map')}专题总述 · ${esc(overview.name)} ${icon('arrow')}</button>`:''}
     </div>
     ${readingOrder(c).map(printStory).join('')}${c.evidence?findings(c):''}
     ${c.file?`<section class="finish" id="${c.id}-finish" data-point>
@@ -187,7 +205,7 @@ function articleView(c,index){
     ${siblings&&next?.file?`<button data-neighbor="${next.id}" aria-label="下一篇 ${esc(next.name)}">下一篇 ${icon('arrow')}</button>`:''}</div></div></article>`;
 }
 function scopeShortcuts(){
-  return `<h3>按篇练习</h3>`+chapters.map(c=>`<button data-scope-id="${c.id}">${esc(chapterName(c))}<small>${questions(c).length} 题</small></button>`).join('');
+  return `<h3>按篇练习</h3>`+practiceChapters.map(c=>`<button data-scope-id="${c.id}">${esc(chapterName(c))}<small>${questions(c).length} 题</small></button>`).join('');
 }
 function sourceShelf(){
   const symbols={mock:'file',peer:'layers',class:'star',rpc:'map',extra:'compare'};
@@ -252,7 +270,7 @@ function showRelated(key){
   const oldBack=$('theoryReturn')||$('studyReturn'), places={...state.places};
   const list=visible;
   visit(key);
-  state.readIds=previous.readIds;
+  if(!visible[0]?.isOverview) state.readIds=previous.readIds;
   state.places=places;
   const button=document.createElement('button');
   button.id='theoryReturn';
