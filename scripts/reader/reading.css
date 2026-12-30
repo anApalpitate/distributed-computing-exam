@@ -341,7 +341,9 @@ button.solid{border-radius:10px;box-shadow:0 3px 6px #3245c420}
 }
 #paper .storyTools{gap:10px}
 #paper .storyTools [data-drill]{margin-left:auto}
-#paper .rpcIntro{margin-top:10px}
+#paper .lessonLinks{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#paper .lessonLinks button{max-width:100%;text-align:left;text-wrap:balance}
+#paper .lessonLinks svg{flex:none}
 #paper :is(.primer .studyRow,.links){gap:8px}
 #paper .readingTools{grid-template-columns:repeat(2,minmax(0,1fr))}
 #paper .practiceHead button:not([data-filter]){white-space:nowrap}

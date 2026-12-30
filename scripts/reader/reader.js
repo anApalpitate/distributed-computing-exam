@@ -87,6 +87,15 @@ try {
   Object.assign(state, JSON.parse(localStorage.getItem(storeKey) || '{}'));
   for(const q of bank) if(localStorage.getItem(favoritePrefix+q.id)==='1') favorites.add(q.id);
 } catch { storageWarning(); }
+// The old Pages build placed the RPC overview inside the six-paper reading range.
+const oldRpcRange='04,05,06,07,08,09';
+const oldRpcPoint=state.places[oldRpcRange];
+if(routes.has('rpc-summary')&&['rpc-summary','rpc-terms','rpc-papers'].includes(oldRpcPoint?.id)){
+  state.places['rpc-summary']??={layout:2,id:oldRpcPoint.id,offset:0};
+  delete state.places[oldRpcRange];
+  if(!state.drill&&state.ids.join()===oldRpcRange) state.ids=['rpc-summary'];
+  if(state.readIds?.join()===oldRpcRange) state.readIds=['rpc-summary'];
+}
 // Old section drills keep their paper and current question, but no longer narrow the bank.
 for(const view of [state,state.session,state.practice]){
   if(!view) continue;
@@ -896,6 +905,7 @@ paper.addEventListener('click',e=>{
   if('catalog' in d) chooseScope();
   else if(d.paperMark) togglePaperMark(d.paperMark);
   else if(d.paperType) studyDesk.open('paperType',d.paperType);
+  else if(d.rpcMode) rpcNetwork.switchMode(d.rpcMode);
   else if(d.rpcFold){
     for(const step of all('.rpcMove',paper)) step.open=d.rpcFold==='show';
   }
@@ -981,6 +991,7 @@ function visit(key){
 // INSERT STUDY
 // INSERT MOBILE
 // INSERT VISUALS
+// INSERT RPC_NETWORK
 // INSERT PATHS
 function openRoute(){
   const key=location.hash.slice(1);

@@ -1,0 +1,58 @@
+/* Communication paths on the standalone RPC overview. */
+.rpcSummary{container-type:inline-size;--wire:#2665b4;--cxl:#6942ac}
+.rpcTag{display:inline-block;background:var(--tint);color:var(--accent);white-space:nowrap;border-radius:5px;font-size:13px;font-weight:650;padding:2px 7px;line-height:1.5}
+.rpcModes{display:flex;flex-wrap:wrap;gap:4px;margin:20px 0 10px}
+.rpcModes button{min-height:44px;padding:6px 15px;border-radius:9px;color:var(--copy);font-size:14px;font-weight:600}
+.rpcModes button[aria-pressed=true]{background:var(--blue);color:white;box-shadow:0 2px 5px #334bc126}
+.rpcModes button[aria-pressed=false]:hover{background:var(--nav-bg)}
+#rpc-diagram{margin:0;border:1px solid var(--rule);border-radius:18px;overflow:hidden}
+#rpc-diagram figcaption{padding:13px 20px;font-size:calc(var(--prose) - 2px);line-height:1.75;text-align:left;color:var(--copy);background:var(--aside);border-top:1px solid var(--rule)}
+.rpcScene{display:grid;grid-template-columns:33% 34% 33%;padding:18px;isolation:isolate;
+  background:radial-gradient(circle,#b7cbe54d .85px,transparent 1px) 0 0/15px 15px,linear-gradient(170deg,#f9fbff,#f0f6fe);
+  font-size:15px;line-height:1.4;text-align:center;color:var(--ink)}
+.rpcHost,.rpcMiddle{display:grid;grid-template-rows:38px 98px 43px 90px 43px 98px;align-items:stretch}
+.rpcHost{--host:#3459af;--pale:#e5eeff;border-radius:13px;background:#fff;box-shadow:0 3px 9px #15356c0d,inset 0 0 0 1px #cedcf3;overflow:hidden}
+.rpcB{--host:#086e69;--pale:#d8f4ed}
+.rpcHost>b{display:grid;place-items:center;background:var(--pale);color:var(--host);font-weight:650}
+.rpcDevice,.rpcMiddle>div{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px}
+.rpcChip{display:block;width:58px;height:36px;color:var(--host)}
+.rpcScene small{font-size:13px;color:#53637b}
+.rpcBus{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:var(--host);background:linear-gradient(90deg,transparent,#f3f7fc,transparent)}
+.rpcBus::before{content:'↕';color:var(--wire);font:22px/1 Arial,sans-serif}
+.rpcMiddle{--host:var(--wire);position:relative;grid-template-columns:minmax(0,1fr)}
+.rpcMiddle .rpcChip{width:64px;height:40px}
+.rpcMiddle>div{position:relative}
+.rpcCxl{grid-row:2;--host:var(--cxl)}
+.rpcNet{grid-row:6}
+.rpcFeedback{grid-row:3/6;font-size:14px;line-height:1.6}
+.rpcQueue{height:16px;width:66px;margin:6px 0;border-radius:3px;background:repeating-linear-gradient(90deg,transparent 0 9px,#f6f9ff 9px 11px),linear-gradient(90deg,#c9d6ea 33%,#4976ba 33%)}
+.rpcNet::before,.rpcNet::after,.rpcCxl::before,.rpcCxl::after{content:'';position:absolute;top:17%;width:calc(50% - 35px);height:18px;color:var(--host);
+ background:currentColor;
+ clip-path:polygon(0 3px,calc(100% - 6px) 3px,calc(100% - 6px) 0,100% 4px,calc(100% - 6px) 8px,calc(100% - 6px) 5px,0 5px,0 14px,6px 10px,6px 13px,100% 13px,100% 15px,6px 15px,6px 18px,0 14px)}
+.rpcCxl::before,.rpcNet::before{left:0}
+.rpcCxl::after,.rpcNet::after{right:0}
+.rpcCxl::before,.rpcCxl::after{clip-path:none;background:repeating-linear-gradient(90deg,currentColor 0 6px,transparent 6px 10px) left center/100% 2px no-repeat}
+.rpcScene:is([data-mode=send],[data-mode=read]) .rpcCxl,.rpcScene[data-mode=cxl] .rpcNet{display:none}
+.rpcScene .rpcBus.inactive{visibility:hidden}
+.rpcScene .rpcDevice.inactive{filter:grayscale(1);color:#596780;background:#f6f8fa}
+.rpcScene .rpcDevice.inactive svg{opacity:.55}
+.rpcScene[data-mode=cxl] .rpcFeedback{grid-row:3/7;gap:12px}
+.rpcScene[data-mode=read] .rpcFeedback,.rpcScene[data-mode=send] .rpcFeedback{grid-row:2/6;gap:9px}
+@container (max-width:600px){
+  .rpcScene{padding:10px 6px;font-size:13px}
+  .rpcScene .rpcTag,.rpcScene small,.rpcBus{font-size:12px}
+  .rpcScene .rpcTag{padding-inline:3px}
+  .rpcMiddle .rpcChip{width:44px}
+  .rpcNet::before,.rpcNet::after,.rpcCxl::before,.rpcCxl::after{width:calc(50% - 24px)}
+  .rpcFeedback{font-size:13px}
+  .rpcModes button{flex:auto;padding-inline:6px;font-size:13px}
+  #rpc-diagram figcaption{padding:11px 13px}
+  .rpcBus{gap:2px}
+}
+@container (max-width:370px){
+  .rpcScene{font-size:12px;padding-inline:3px}
+  .rpcScene .rpcTag,.rpcScene small,.rpcBus,.rpcFeedback{font-size:11px}
+  .rpcScene .rpcChip{width:44px}
+  .rpcBus::before{font-size:16px}
+  .rpcModes button{padding:4px 2px;font-size:12px}
+}

@@ -177,33 +177,53 @@ def narrative(data, topics):
     return dict(headline=heading.split(" · ", 1)[1], overview=summary, order=order, evidence=evidence)
 
 
-def chip_overview(chapters):
-    raw = read(ROOT / "guides/Chips.md").strip()
-    check_headings(raw, "处理器专题总述")
+# Each overview precedes its group's first entry, outside the continuous reading range.
+OVERVIEWS = {
+    "01": ("storage", "Storage.md"),
+    "04": ("rpc-summary", "RPCOverview.md"),
+    "10": ("models", "Models.md"),
+    "15": ("chips", "Chips.md"),
+    "22": ("cluster", "Cluster.md"),
+    "more": ("classroom", "Classroom.md"),
+}
+
+
+def group_overview(group, members):
+    slug, file = OVERVIEWS[members[0]["id"]]
+    raw = read(ROOT / "guides" / file).strip()
+    check_headings(raw, group)
     opening, *sections = raw.split("\n\n## ")
     title, summary = opening.split("\n\n")
-    first = next(i for i, c in enumerate(chapters) if c["id"] == "15")
-    group = chapters[first]["group"]
-    papers = [c for c in chapters if c["group"] == group]
-    targets = {t["id"]: c for c in papers for t in c["topics"]}
+    fail(title.startswith("# ") and summary.strip(), file + " 缺少总述标题或导语")
+    targets = {t["id"]: (c, t) for c in members for t in c["topics"]}
     items, covered = [], set()
     for section in sections:
         heading, links, *body, prompt, answer = section.split("\n\n")
         key, name = heading.split(" ", 1)
-        fail(re.fullmatch(r"chips-[a-z]+", key) and body and prompt.startswith("自测 · ")
-             and links.startswith("> "), heading + " 总述格式异常")
+        fail(re.fullmatch(slug.split("-")[0] + r"-[a-z]+", key) and body and prompt.startswith("自测 · ")
+             and answer.strip() and links.startswith("> ") and links[2:].split(), heading + " 总述格式异常")
         refs = []
         for target in links[2:].split():
             fail(target in targets, heading + " 总述链接异常 " + target)
-            paper = targets[target]
-            covered.add(paper["id"])
-            refs.append([target, paper["id"] + " " + paper["name"]])
+            chapter, entry = targets[target]
+            covered.add(chapter["id"])
+            label = chapter["id"] + " " + chapter["name"] if chapter.get("file") else entry["name"]
+            if chapter.get("file") and sum(k.startswith(chapter["id"] + "-") for k in links.split()) > 1:
+                label += " · " + entry["story"]["title"]
+            refs.append([target, label])
         item = topic(key, name)
         item["story"] = dict(title=name, paragraphs=body, refs=refs, check=[prompt, answer])
         items.append(item)
-    fail(covered == {c["id"] for c in papers}, "处理器总述未覆盖全部专题论文")
-    chapters.insert(first, dict(id="chips", name=title.removeprefix("# "), group=group,
-                                isOverview=True, overview=summary, topics=items))
+    fail(covered == {c["id"] for c in members}, group + " 总述未覆盖全部篇目")
+    return dict(id=slug, name=title[2:], group=group, isOverview=True, overview=summary, topics=items)
+
+
+def add_overviews(chapters):
+    groups = {}
+    for c in chapters:
+        groups.setdefault(c["group"], []).append(c)
+    fail({rows[0]["id"] for rows in groups.values()} == OVERVIEWS.keys(), "请核对专题总述与各组首篇")
+    return [item for group, rows in groups.items() for item in [group_overview(group, rows), *rows]]
 
 
 def rpc_guide(answer):
@@ -357,7 +377,7 @@ def library(only=None):
     chapters = [paper(p, images) for p in selected]
     if not only:
         extras(chapters, images)
-        chip_overview(chapters)
+        chapters = add_overviews(chapters)
     for chapter in chapters:
         if chapter.get("file"):
             supplement.attach(chapter)
@@ -425,9 +445,9 @@ def encode_data(data):
 def build_html(only=None):
     parts = {k: read(READER / name) for k, name in
              [("STYLE", "style.css"), ("SCRIPT", "reader.js"), ("ART", "chapter.svg")]}
-    for name in ("diagrams", "study", "exam", "mobile", "paths", "reading", "visuals"):
+    for name in ("diagrams", "study", "exam", "mobile", "paths", "reading", "visuals", "rpc_network"):
         parts["STYLE"] += "\n" + read(READER / f"{name}.css")
-    for name in ("diagrams", "study", "exam", "records", "mobile", "visuals", "paths"):
+    for name in ("diagrams", "study", "exam", "records", "mobile", "visuals", "rpc_network", "paths"):
         marker = "// INSERT " + name.upper()
         fail(parts["SCRIPT"].count(marker) == 1, f"缺少 {name} 脚本入口")
         parts["SCRIPT"] = parts["SCRIPT"].replace(marker, read(READER / f"{name}.js"))

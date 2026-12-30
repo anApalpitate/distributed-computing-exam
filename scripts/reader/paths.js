@@ -169,7 +169,7 @@ function articleView(c,index){
   const motif=['data','rpc','model','chip','cluster'][groups.indexOf(c.group)]||'rpc';
   const siblings=state.ids.length===1&&c.file;
   const prev=practiceChapters[keys.indexOf(c.id)-1],next=practiceChapters[keys.indexOf(c.id)+1];
-  const overview=c.file&&chapters.find(item=>item.isOverview&&item.group===c.group);
+  const overview=!c.isOverview&&chapters.find(item=>item.isOverview&&item.group===c.group);
   const rpc=['04','05','06','07','08','09'].includes(c.id)&&byId.has('rpc-q01');
   return `<article data-chapter="${c.id}" data-pdf="${c.pdf||''}">
     <div class="chapter" id="${c.id}" data-point>
@@ -185,8 +185,11 @@ function articleView(c,index){
         <strong class="concept">重点概念</strong><code>代码与数据</code><span class="math">变量与公式</span>
         <button data-gloss="" aria-haspopup="dialog" aria-label="打开术语表"><span class="hoverHint">悬停或</span>点击虚线查词</button>
       </div>`:''}
-      ${rpc?`<button class="rpcIntro" data-related="rpc-k01">${icon('map')}RPC 调用流程 ${icon('arrow')}</button>`:''}
-      ${overview?`<button class="rpcIntro" data-related="${overview.id}">${icon('map')}专题总述 · ${esc(overview.name)} ${icon('arrow')}</button>`:''}
+      ${c.id==='rpc-summary'?rpcNetwork.render():''}
+      ${overview||rpc?`<div class="lessonLinks">
+        ${overview?`<button data-related="${overview.id}">${icon('book')}专题总述 · ${esc(overview.name)} ${icon('arrow')}</button>`:''}
+        ${rpc?`<button class="rpcIntro" data-related="rpc-k01">${icon('map')}RPC 调用流程 ${icon('arrow')}</button>`:''}
+      </div>`:''}
     </div>
     ${readingOrder(c).map(printStory).join('')}${c.evidence?findings(c):''}
     ${c.file?`<section class="finish" id="${c.id}-finish" data-point>

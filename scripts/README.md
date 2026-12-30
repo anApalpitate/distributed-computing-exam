@@ -124,7 +124,9 @@ $py = ".\.venv\Scripts\python.exe"
 - 速记沿用目录的回忆问题和论文原稿的速记层。跨篇内容维护在 [contrasts.json](../guides/contrasts.json)，每组包含唯一 `id`、`title`、情境问题 `ask`、判断依据 `answer`，以及 `items`。每行按顺序写知识点 ID、对象名称、题干线索和判断条件。依据和练习依照 ID 回到原知识点，换序不改变关联。
 - 当前为 12 组、36 条对照。新增时核对各行的讲解和适用前提，保持 22 篇均有覆盖，每组至少能抽到一道单选。同步修改 [内容检查](./check_reader.py) 与首页说明。情境问题只用于辨析，不重复计入模拟题库。
 
-[处理器专题总述](../guides/Chips.md)使用独立入口 `#chips`。每节保留稳定的 `chips-*` 编号，引用行列出要跳转的论文知识点，最后两段写自测和答案。构建时核对引用是否覆盖第 15–21 篇。总述可单独续读、搜索和记笔记，`#group-4` 仍连续阅读七篇论文。自测不计入题库。
+六个专题的总述分别维护在 [Storage](../guides/Storage.md)、[RPCOverview](../guides/RPCOverview.md)、[Models](../guides/Models.md)、[Chips](../guides/Chips.md)、[Cluster](../guides/Cluster.md) 和 [Classroom](../guides/Classroom.md)。入口由 `build_html.py` 的 `OVERVIEWS` 关联各组首篇。每节保留稳定编号，引用行列出要跳转的知识点，最后两段写自测和答案。构建时核对引用属于本专题且覆盖所有篇目。总述可单独续读、搜索和记笔记，不计入题库或连续阅读范围。
+
+[RPC 通信路径图](./reader/rpc_network.js)保留在 `#rpc-summary`，课堂十步讲解和画图练习仍分别使用 `#rpc-k01` 和 `#rpc`。运行 `node scripts/test_overviews.cjs` 检查独立选择、跳转、图中四种路径和旧位置恢复。可附加站点网址检查已发布版本。
 
 ### 学习页的正文标记
 

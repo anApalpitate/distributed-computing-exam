@@ -53,7 +53,7 @@
 
 ## 数据处理与存储
 
-[连续复习本专题](./index.html#group-1)
+[专题总述 · 从统计销量到提交订单](./index.html#storage) · [连续复习第 01–03 篇](./index.html#group-1)
 
 | 沉浸复习 | 三层笔记 | 合上笔记后试着回答 | 练题 | 解析 | 英文原文 |
 | --- | --- | --- | ---: | --- | ---: |
@@ -63,7 +63,7 @@
 
 ## RPC 与分布式事务
 
-[连续复习本专题](./index.html#group-2)
+[专题总述 · 通信路径与六篇论文对照](./index.html#rpc-summary) · [连续复习第 04–09 篇](./index.html#group-2)
 
 | 沉浸复习 | 三层笔记 | 合上笔记后试着回答 | 练题 | 解析 | 英文原文 |
 | --- | --- | --- | ---: | --- | ---: |
@@ -76,7 +76,7 @@
 
 ## 模型服务与推理
 
-[连续复习本专题](./index.html#group-3)
+[专题总述 · 一道问答题从检索到生成](./index.html#models) · [连续复习第 10–14 篇](./index.html#group-3)
 
 | 沉浸复习 | 三层笔记 | 合上笔记后试着回答 | 练题 | 解析 | 英文原文 |
 | --- | --- | --- | ---: | --- | ---: |
@@ -102,11 +102,15 @@
 
 ## 集群部署
 
-[连续复习本专题](./index.html#group-5)
+[专题总述 · 一篇长文在集群里走过的路径](./index.html#cluster) · [阅读第 22 篇](./index.html#group-5)
 
 | 沉浸复习 | 三层笔记 | 合上笔记后试着回答 | 练题 | 解析 | 英文原文 |
 | --- | --- | --- | ---: | --- | ---: |
 | [在线](https://anapalpitate.github.io/distributed-computing-exam/#22) · [本地](./index.html#22) | [22 CloudMatrix384](./review/22-CloudMatrix384.md) | 预填充、解码、缓存分离后，首字慢和续写慢各看什么？ | [5 题](./questions/22-CloudMatrix384.md) | [解析](./answers/22-CloudMatrix384.md) | [58 页](./markdown/22-CloudMatrix384.md) |
+
+## 课堂延伸
+
+[专题总述 · 一次查价、一次重算与两份购物车](./index.html#classroom) · [连续复习 RDD、Dynamo 与 RPC](./index.html#group-6)
 
 ## 核对与维护
 
