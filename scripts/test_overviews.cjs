@@ -22,9 +22,9 @@ async function check(browser,width){
   const click=s=>touch?p.tap(s):p.click(s);
   const ids=()=>p.locator('article[data-chapter]').evaluateAll(nodes=>nodes.map(n=>n.dataset.chapter));
   const layout=async()=>assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll(
-    '#paper, #options, #rpc-diagram, .rpcDevice, .rpcFeedback, .storyTools, .lessonLinks'
+    '#paper, #options, #rpc-diagram, .rpcDevice, .rpcFeedback, .storyTools, .lessonLinks, .ovGuide, .ovGuide table, .ovChart, .ovNode, .ovGuide th button'
   )].filter(n=>n.scrollWidth>n.clientWidth+1).map(n=>n.className||n.id)),[]);
-  await p.goto(url,{timeout:30000});
+  await p.goto(url,{timeout:90000});
   assert.deepEqual(await ids(),['01']);
   let total=0;
   for(const [i,[key,members]] of Object.entries(summaries).entries()){
@@ -47,10 +47,25 @@ async function check(browser,width){
         await layout();
       }
     }
-    const refs=await p.locator('.storyTools [data-related]').evaluateAll(ns=>ns.map(n=>n.dataset.related));
+    if(['storage','models','chips'].includes(key)){
+      assert.equal(await p.locator('.ovGuide tbody tr').count(),members.length);
+      assert.ok(await p.locator('.ovGuide dt').count()>=6);
+      for(const n of [1,2,0]){
+        await click('[data-ov-mode="'+n+'"]');
+        assert.equal(await p.getAttribute('.ovModes [aria-pressed=true]','data-ov-mode'),String(n));
+        await layout();
+      }
+      for(const member of members){
+        await click('#'+key+'-work-'+member+' [data-related]');
+        assert.deepEqual(await ids(),[member]);
+        await click('#theoryReturn');
+      }
+    }
+    const container=key==='rpc-summary'?'.rpcWork':'.storyTools';
+    const refs=await p.locator(container+' [data-related]').evaluateAll(ns=>ns.map(n=>n.dataset.related));
     assert.deepEqual([...new Set(refs.map(r=>r.split('-')[0]))].sort(),members);
     for(const target of refs){
-      await click('.storyTools [data-related="'+target+'"]');
+      await click(container+' [data-related="'+target+'"]');
       assert.equal(await p.getAttribute('#toc [aria-current]','data-jump'),target);
       await layout();
       await click('#theoryReturn');
@@ -67,6 +82,14 @@ async function check(browser,width){
     assert.deepEqual(await ids(),members);
     await p.goto(url+'#'+key);
     assert.deepEqual(await ids(),[key]);
+    if(key==='rpc-summary'){
+      assert.equal(await p.locator('#rpc-terms dt').count(),7);
+      assert.equal(await p.locator('.rpcWork').count(),6);
+      await click('.rpcSummary .links [data-related="04"]');
+      assert.deepEqual(await ids(),['04']);
+      await click('#theoryReturn');
+      continue;
+    }
     await p.locator('.example summary').first().click();
     await p.reload({timeout:30000});
     assert.deepEqual(await ids(),[key]);

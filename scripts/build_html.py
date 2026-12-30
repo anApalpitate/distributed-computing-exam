@@ -180,7 +180,7 @@ def narrative(data, topics):
 # Each overview precedes its group's first entry, outside the continuous reading range.
 OVERVIEWS = {
     "01": ("storage", "Storage.md"),
-    "04": ("rpc-summary", "RPCOverview.md"),
+    "04": ("rpc-summary", None),
     "10": ("models", "Models.md"),
     "15": ("chips", "Chips.md"),
     "22": ("cluster", "Cluster.md"),
@@ -190,6 +190,10 @@ OVERVIEWS = {
 
 def group_overview(group, members):
     slug, file = OVERVIEWS[members[0]["id"]]
+    if slug == "rpc-summary":
+        # Keep the original interactive lesson and its two public section anchors.
+        return dict(id=slug, name="通信路径与六篇论文对照", group=group, isOverview=True,
+                    topics=[topic("rpc-terms", "高频术语"), topic("rpc-papers", "六篇论文的关注点")])
     raw = read(ROOT / "guides" / file).strip()
     check_headings(raw, group)
     opening, *sections = raw.split("\n\n## ")
@@ -223,7 +227,23 @@ def add_overviews(chapters):
     for c in chapters:
         groups.setdefault(c["group"], []).append(c)
     fail({rows[0]["id"] for rows in groups.values()} == OVERVIEWS.keys(), "请核对专题总述与各组首篇")
-    return [item for group, rows in groups.items() for item in [group_overview(group, rows), *rows]]
+    panels = json.loads(read(ROOT / "guides/overview_panels.json"))
+    result = []
+    for group, members in groups.items():
+        overview = group_overview(group, members)
+        if len(members) >= 3 and overview["id"] != "rpc-summary":
+            panel = panels.pop(overview["id"])
+            owners = {t["id"]: c["id"] for c in members for t in c["topics"]}
+            rows = panel["rows"]
+            fail(len(panel["modes"]) == len(panel["columns"]) == 3 and panel["terms"]
+                 and all(len(row) == 2 and all(row) for row in panel["terms"] + panel["modes"])
+                 and all(len(row) == 3 and all(row) for row in rows)
+                 and sorted(owners.get(row[0], "") for row in rows) == sorted(c["id"] for c in members),
+                 group + " 总述图表缺项或对照链接异常")
+            overview["panel"] = panel
+        result.extend([overview, *members])
+    fail(not panels, "未使用的总述图表 " + str(list(panels)))
+    return result
 
 
 def rpc_guide(answer):
@@ -445,9 +465,9 @@ def encode_data(data):
 def build_html(only=None):
     parts = {k: read(READER / name) for k, name in
              [("STYLE", "style.css"), ("SCRIPT", "reader.js"), ("ART", "chapter.svg")]}
-    for name in ("diagrams", "study", "exam", "mobile", "paths", "reading", "visuals", "rpc_network"):
+    for name in ("diagrams", "study", "exam", "mobile", "paths", "reading", "visuals", "rpc_network", "overviews"):
         parts["STYLE"] += "\n" + read(READER / f"{name}.css")
-    for name in ("diagrams", "study", "exam", "records", "mobile", "visuals", "rpc_network", "paths"):
+    for name in ("diagrams", "study", "exam", "records", "mobile", "visuals", "rpc_network", "overviews", "paths"):
         marker = "// INSERT " + name.upper()
         fail(parts["SCRIPT"].count(marker) == 1, f"缺少 {name} 脚本入口")
         parts["SCRIPT"] = parts["SCRIPT"].replace(marker, read(READER / f"{name}.js"))

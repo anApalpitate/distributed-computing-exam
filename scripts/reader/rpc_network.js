@@ -1,6 +1,23 @@
-// Shared lesson links and data stay in the overview. Only the diagram changes modes.
+// Original Pages overview (e494f4e). The catalog and reader own the standalone route.
 const rpcNetwork=(()=>{
-  const papers=['04','05','06','07','08','09'].map(id=>chapters.find(c=>c.id===id));
+  const papers=[
+    ['04-k02','eRPC','两端软件 ↔ 普通网卡','把短请求交给另一个线程，可能比查表还慢。eRPC 让收包线程直接处理短请求，发送时让网卡直接取数，省去额外复制。'],
+    ['05-k01','FaSST','事务协调者 ↔ 数据节点','沿指针远程读取可能需要多次往返。FaSST 用双边 RDMA 数据报把键发给远端 CPU，让它在本机查完再回复。批量通知网卡还能减少 PCIe 写入。'],
+    ['06-k03','Breakwater','服务端队列 → 客户端','请求来得太快，服务端排队时间就会变长。服务端据此调整请求许可，随响应发回客户端，限制新请求。'],
+    ['07-k03','NEBULA','网卡 → 缓存 → CPU 核','请求到达后还可能等待读内存。让接收缓冲区尽量留在 LLC，再把请求预取到目标核的 L1，减少主存争用和启动等待。'],
+    ['08-k01','HydraRPC','两端 CPU ↔ CXL 共享区','两端直接读写共享对象，减少复制和序列化。发送方要保证接收方看到就绪标志时，数据已经可见。'],
+    ['09-k01','NetRPC','客户端 → 交换机 → 服务器','多台机器同时上报数据，容易挤满通往服务器的链路。应用通过 RPC 接口指定求和等操作，让可编程交换机先聚合。']
+  ];
+  const terms=[
+    ['CPU 与缓存','CPU 执行查表等指令。L1 是靠近核心的一级缓存，LLC 是末级缓存。缓存未命中时，可能要去主存取数据。'],
+    ['内存 / 主存','这组论文里，主机内存通常指由 DRAM 构成的主存，存放索引、记录和收发缓冲区。缓冲区是暂存消息的一段内存。'],
+    ['网卡 NIC 与 PCIe','网卡负责收发包，PCIe 是它连接主机的常用通道。CPU 可经 PCIe 写网卡的门铃寄存器，通知它有新任务。'],
+    ['DMA 与 RDMA','直接内存访问（DMA）让网卡读写本机缓冲区，无需 CPU 逐字节复制。支持远程直接内存访问（RDMA）的网卡叫 RNIC，既能单边读写已授权的远端内存，也能双边收发消息。'],
+    ['RPC 与 RTT','远程过程调用（RPC）让对方执行函数。一次请求发出到应答返回算一次往返，往返时间常写作 RTT。'],
+    ['CXL 与 HDM','CXL 是处理器和设备之间的互连标准。HydraRPC 让两台主机通过 CXL 访问同一块主机管理的设备内存（HDM）。'],
+    ['分布式事务','跨节点的多次操作要一起提交或一起放弃。例如下单要检查价格、扣库存。FaSST 用多次 RPC 完成读写、验证和复制。']
+  ];
+  const sections=[['rpc-summary','专题总结 · 通信路径'],['rpc-terms','高频术语'],['rpc-papers','六篇论文的关注点']];
   const modes={
     all:['全图','蓝色实线经过网卡和交换机，紫色虚线经过 CXL 共享区。两条路径都能实现 RPC。图中编号对应六篇论文。'],
     send:['双边 RPC','A 发送商品编号 42，B 的 CPU 在本机查索引、取库存，再返回 3 件。FaSST 用一次往返完成这次查找，提交整笔事务还需要其他操作。'],
@@ -17,10 +34,7 @@ const rpcNetwork=(()=>{
     };
     return `<svg class="rpcChip" viewBox="0 0 64 40" aria-hidden="true">${faces[kind]}</svg>`;
   }
-  const tag=i=>{
-    const c=papers[i];
-    return `<span class="rpcTag" data-chapter="${c.id}">${c.id} ${esc(c.name)}</span>`;
-  };
+  const tag=i=>`<span class="rpcTag" data-chapter="${papers[i][0].slice(0,2)}">${papers[i][0].slice(0,2)} ${papers[i][1]}</span>`;
   function host(remote){
     const skip=remote&&mode==='read',shared=mode==='cxl',overview=mode==='all';
     return `<div class="rpcHost ${remote?'rpcB':'rpcA'}">
@@ -53,10 +67,31 @@ const rpcNetwork=(()=>{
     for(const btn of all('[data-rpc-mode]',paper)) btn.setAttribute('aria-pressed',String(btn.dataset.rpcMode===mode));
     $('rpc-diagram').innerHTML=diagram();
   }
-  function render(){
-    return `<div class="rpcSummary"><div class="rpcModes" role="group" aria-label="通信路径">${Object.entries(modes).map(([key,[label]])=>
+  function page(){
+    return `<article class="rpcSummary" data-chapter="rpc-summary">
+      <div class="chapter" id="rpc-summary" data-point>
+        <div class="breadcrumb"><button data-catalog>${icon('book')}专题总结　/　论文 04–09 ${icon('down')}</button></div>
+        <h1>RPC 与分布式事务</h1>
+        <p>查一次商品库存，消息怎么传、谁来查表、请求会在哪里排队？</p>
+        <div class="rpcModes" role="group" aria-label="通信路径">${Object.entries(modes).map(([key,[label]])=>
           `<button data-rpc-mode="${key}" aria-pressed="${key===mode}">${label}</button>`).join('')}</div>
-        <figure id="rpc-diagram" aria-live="polite" data-read-block>${diagram()}</figure></div>`;
+        <figure id="rpc-diagram" aria-live="polite" data-read-block>${diagram()}</figure>
+      </div>
+      <section id="rpc-terms" data-point><h2>高频术语</h2>
+        <dl>${terms.map(([name,text],i)=>`<div data-read-block id="rpc-term-${i}"><dt>${name}</dt><dd>${text}</dd></div>`).join('')}</dl>
+      </section>
+      <section id="rpc-papers" data-point><h2>六篇论文的关注点</h2>
+        <p>eRPC 和 FaSST 关注一次调用要做多少工作。请求多了，Breakwater 管发送量，NEBULA 管到达后的分派和取数。HydraRPC 改变传递方式，NetRPC 改变计算位置。</p>
+        ${papers.map(([id,name,where,how],i)=>`<div class="rpcWork" id="rpc-work-${id.slice(0,2)}" data-read-block>
+          <button data-related="${id}" aria-label="阅读 ${name} 对应讲解">${tag(i)}${icon('arrow')}</button>
+          <div><h3>${where}</h3><p>${how}</p></div></div>`).join('')}
+      </section>
+      <div class="links"><button data-jump="rpc-summary">回到参考图</button><button data-related="04">开始读 eRPC ${icon('arrow')}</button></div>
+    </article>`;
   }
-  return {render,switchMode};
+  const toc=()=>`<div class="tocGroup" data-chapter="rpc-summary">${sections.map(([id,title],i)=>
+    `<button class="navRecap" data-jump="${id}">${icon(['map','book','compare'][i])}${title}</button>`).join('')}</div>`;
+  const searchEntry=group=>({id:'rpc-summary',type:'topic',label:'专题总结',title:group+' · 通信路径与六篇论文对照',
+    body:['专题总结','高频术语',...terms.flat(),...papers.flat()].join(' ')});
+  return {page,toc,switchMode,searchEntry};
 })();

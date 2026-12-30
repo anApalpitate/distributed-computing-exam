@@ -279,10 +279,13 @@ function syncQuestionLink(link){
   dot.innerHTML=practiceIcons[result]?icon(practiceIcons[result]):'';
 }
 function toc(c){
+  if(c.id==='rpc-summary') return rpcNetwork.toc();
   // Number topics in the original reading order even when practice filters hide some.
   const order=c.order||chapters.find(ch=>ch.id===c.id).topics.map(t=>t.id);
   return `<div class="tocGroup" data-chapter="${c.id}">
     <button class="navChapter" data-jump="${c.id}">${state.ids.length>1?esc(chapterName(c)):c.file?'篇首 · '+esc(c.name):esc(c.name)}${difficultyTag(c)}</button>
+    ${c.panel?overviewPanels.sections(c).map(({id,title},i)=>
+      `<button class="navRecap" data-jump="${id}">${icon(['map','book','compare'][i])}${esc(title)}</button>`).join(''):''}
     ${readingOrder(c).map(t=>`<div class="navTopic${!state.drill&&t.story?.level===3?' subLink':''}">
       <div class="navHeading"><button class="topicLink" data-jump="${t.id}"><span>${String(order.indexOf(t.id)+1).padStart(2,'0')}</span>${esc(t.story?.title||t.name)}${noteDot(t.id)}</button>
       ${t.questions.length?`<button class="navCount" data-list="${t.id}" aria-controls="list-${t.id}"
@@ -905,6 +908,7 @@ paper.addEventListener('click',e=>{
   if('catalog' in d) chooseScope();
   else if(d.paperMark) togglePaperMark(d.paperMark);
   else if(d.paperType) studyDesk.open('paperType',d.paperType);
+  else if('ovMode' in d) overviewPanels.change(btn);
   else if(d.rpcMode) rpcNetwork.switchMode(d.rpcMode);
   else if(d.rpcFold){
     for(const step of all('.rpcMove',paper)) step.open=d.rpcFold==='show';
@@ -992,6 +996,10 @@ function visit(key){
 // INSERT MOBILE
 // INSERT VISUALS
 // INSERT RPC_NETWORK
+// INSERT OVERVIEWS
+for(const c of chapters.filter(c=>c.panel)){
+  for(const {id} of overviewPanels.sections(c)) routes.set(id,{ids:[c.id],point:id});
+}
 // INSERT PATHS
 function openRoute(){
   const key=location.hash.slice(1);

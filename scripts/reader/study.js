@@ -161,9 +161,14 @@ const studyDesk=(()=>{
     }));
     for(const c of chapters){
       const label=chapterName(c);
+      if(c.id==='rpc-summary'){
+        entries.push(rpcNetwork.searchEntry(c.group));
+        continue;
+      }
       if(c.isOverview) entries.push({id:c.id,type:'topic',label:c.group,title:'专题总述 · '+label,body:unmarked(c.overview)});
       if(c.file) entries.push({id:c.id,type:'paper',label:c.group+' · '+c.paperType.label,title:label,
         body:[c.origin.venue,c.origin.year,c.origin.team,c.headline,unmarked(c.overview),c.title,c.recall,c.caseTitle,c.case,plain(c.intro),plain(c.citation)].join(' ')});
+      if(c.panel) for(const section of overviewPanels.sections(c)) entries.push({...section,type:'topic',label});
       if(c.evidence) entries.push({id:c.id+'-evidence',type:'topic',label,
         title:c.evidence.title,body:c.evidence.paragraphs.map(unmarked).join(' ')+' '+visualText(c.id+'-evidence')});
       if(c.primer){

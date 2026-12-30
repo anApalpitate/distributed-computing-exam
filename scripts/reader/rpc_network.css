@@ -1,6 +1,18 @@
-/* Communication paths on the standalone RPC overview. */
-.rpcSummary{container-type:inline-size;--wire:#2665b4;--cxl:#6942ac}
+.rpcSummary{container-type:inline-size;color:var(--reading);--wire:#2665b4;--cxl:#6942ac}
+.rpcSummary h1{margin:4px 0 10px}
+#paper .rpcSummary p,.rpcSummary dl{font-size:var(--prose);line-height:var(--leading);color:var(--reading)}
+.rpcSummary h2{font-size:calc(var(--prose) + 5px);margin:36px 0 12px;color:var(--ink)}
+.rpcSummary dl,.rpcSummary dd{margin:0}
+.rpcSummary dl>div,.rpcWork{display:grid;grid-template-columns:176px 1fr;gap:12px;border-top:1px solid var(--rule);padding:12px 0}
+.rpcSummary dt,.rpcWork h3{font-weight:650;color:var(--ink)}
+.rpcWork h3{font-size:var(--prose);margin:5px 0 3px}
+.rpcWork{padding:16px 0}
+#rpc-papers>p{margin-bottom:18px}
 .rpcTag{display:inline-block;background:var(--tint);color:var(--accent);white-space:nowrap;border-radius:5px;font-size:13px;font-weight:650;padding:2px 7px;line-height:1.5}
+#paper .rpcWork button[data-related]{background:none;padding:0;justify-self:start;align-self:start;gap:4px}
+#paper .rpcWork button[data-related]:hover{color:var(--blue);text-decoration:underline}
+.rpcWork button .rpcTag{font-size:15px;padding:5px 8px}
+.rpcSummary .links{margin-top:20px;justify-content:space-between}
 .rpcModes{display:flex;flex-wrap:wrap;gap:4px;margin:20px 0 10px}
 .rpcModes button{min-height:44px;padding:6px 15px;border-radius:9px;color:var(--copy);font-size:14px;font-weight:600}
 .rpcModes button[aria-pressed=true]{background:var(--blue);color:white;box-shadow:0 2px 5px #334bc126}
@@ -39,6 +51,8 @@
 .rpcScene[data-mode=cxl] .rpcFeedback{grid-row:3/7;gap:12px}
 .rpcScene[data-mode=read] .rpcFeedback,.rpcScene[data-mode=send] .rpcFeedback{grid-row:2/6;gap:9px}
 @container (max-width:600px){
+  .rpcSummary dl>div,.rpcWork{grid-template-columns:1fr;gap:3px}
+  .rpcWork h3{margin-top:1px}
   .rpcScene{padding:10px 6px;font-size:13px}
   .rpcScene .rpcTag,.rpcScene small,.rpcBus{font-size:12px}
   .rpcScene .rpcTag{padding-inline:3px}

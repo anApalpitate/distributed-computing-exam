@@ -166,6 +166,7 @@ function paperTag(c,clickable=false){
   return `<span class="paperTags">${type}${date}</span>`;
 }
 function articleView(c,index){
+  if(c.id==='rpc-summary') return rpcNetwork.page();
   const motif=['data','rpc','model','chip','cluster'][groups.indexOf(c.group)]||'rpc';
   const siblings=state.ids.length===1&&c.file;
   const prev=practiceChapters[keys.indexOf(c.id)-1],next=practiceChapters[keys.indexOf(c.id)+1];
@@ -185,12 +186,12 @@ function articleView(c,index){
         <strong class="concept">重点概念</strong><code>代码与数据</code><span class="math">变量与公式</span>
         <button data-gloss="" aria-haspopup="dialog" aria-label="打开术语表"><span class="hoverHint">悬停或</span>点击虚线查词</button>
       </div>`:''}
-      ${c.id==='rpc-summary'?rpcNetwork.render():''}
       ${overview||rpc?`<div class="lessonLinks">
         ${overview?`<button data-related="${overview.id}">${icon('book')}专题总述 · ${esc(overview.name)} ${icon('arrow')}</button>`:''}
         ${rpc?`<button class="rpcIntro" data-related="rpc-k01">${icon('map')}RPC 调用流程 ${icon('arrow')}</button>`:''}
       </div>`:''}
     </div>
+    ${c.panel?overviewPanels.render(c):''}
     ${readingOrder(c).map(printStory).join('')}${c.evidence?findings(c):''}
     ${c.file?`<section class="finish" id="${c.id}-finish" data-point>
       <h2>本篇小结</h2><p class="digest">${esc(c.primer.overview)}</p>
